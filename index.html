@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#04070b">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="./icon-64.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ELITE">
 <title>ELITE · история</title>
 <style>
   :root {
@@ -302,6 +309,71 @@
     .lookpanel__foot button { flex: 1 1 40%; }
   }
 
+  @media (orientation: landscape) and (max-height: 520px) {
+    :root { --dash-h: clamp(112px, 32vh, 150px); }
+    .status, .chapter { display: none; }
+    .top { top: 8px; left: 10px; right: 10px; gap: 6px; }
+    .brand { font-size: 11px; letter-spacing: .22em; }
+    .brand span { display: none; }
+    .route { font-size: 10px; letter-spacing: .1em; max-width: 62vw; }
+    .route small { display: none; }
+    .ptitle { top: 38px; left: 10px; font-size: 9.5px; }
+    .foot { top: 8px; right: 8px; bottom: auto; gap: 5px; }
+    .foot .seed { display: none; }
+    .foot button { padding: 3px 6px; font-size: 8px; }
+    .cams { left: 50%; right: auto; width: max-content; max-width: calc(100vw - 16px);
+      bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      justify-content: center; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+      padding: 3px; gap: 1px; scrollbar-width: none; }
+    .cams::-webkit-scrollbar { display: none; }
+    .cams button { flex: 0 0 auto; padding: 5px 6px; font-size: 0; }
+    .cams button::before { content: attr(data-short); font-size: 8.5px; letter-spacing: 0; }
+    .cams em { display: none; }
+    .jumpbtn { right: 8px; bottom: calc(44px + env(safe-area-inset-bottom)); font-size: 8.5px; padding: 5px 8px; letter-spacing: .05em; }
+    .jumpbtn em { display: none; }
+    .log { left: 8px; right: 132px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); max-height: 40px; overflow: hidden; }
+    .log div { font-size: 9.5px; }
+    .dash { height: var(--dash-h); grid-template-columns: 25% 50% 25%; padding-bottom: env(safe-area-inset-bottom); }
+    .dash__l { padding: .5vh 1.2vw; gap: .2vh; }
+    .gauge { gap: 4px; }
+    .gauge > span { width: 13px; font-size: 7.5px; }
+    .gauge > i { height: 5px; max-width: none; }
+    .dash__c { padding: .3vh 1vw; }
+    .dash__c canvas { width: 100%; height: auto; max-height: calc(var(--dash-h) - 16px); }
+    .dash__word { font-size: 7px; letter-spacing: .4em; }
+    .dash__r { padding: .4vh 1vw; }
+    .dash__r .gauge { max-width: 66%; }
+    #compass { width: 38px; height: 38px; right: 1vw; top: .4vh; }
+    .banks { width: 66%; gap: 3px; }
+    .banks i { height: 3px; }
+    .missiles i { width: 9px; height: 13px; }
+    .ecm { font-size: 7px; }
+    .cockpit .reticle { top: 28%; }
+    body.cam-cockpit .cams { bottom: calc(var(--dash-h) + 4px + env(safe-area-inset-bottom)); }
+    body.cam-cockpit .jumpbtn { bottom: calc(var(--dash-h) + 40px + env(safe-area-inset-bottom)); }
+    body.cam-cockpit .log { left: 8px; right: 8px; bottom: calc(var(--dash-h) + 80px + env(safe-area-inset-bottom)); max-height: 40px; }
+    body.cam-cockpit .foot { top: 8px; bottom: auto; }
+    .intro__saturn { display: none; }
+    .intro__boot { margin-bottom: 2px; }
+    .intro__logo { font-size: clamp(28px, 5vw, 46px); }
+    .intro__sub { margin-top: 2px; }
+    .intro__line { margin-top: 8px; }
+    .intro .loadbar { margin-top: 6px; }
+    .intro .prompt { margin-top: 6px; }
+    .intro button { margin-top: 10px; padding: 8px 24px; }
+    .intro__look { margin-top: 8px; padding: 4px 10px; }
+    .intro__hint, .intro .disc { display: none; }
+    .intro.title { padding-left: 6vw; padding-right: 6vw; }
+    .intro.title .intro__logo { font-size: clamp(26px, 4.5vw, 40px); }
+    .galaxymap { padding: 4px; }
+    .galaxymap__head { padding: 6px 10px; font-size: 8px; gap: 6px; }
+    .galaxymap__head b { padding-left: 8px; }
+    .galaxymap__head button { padding: 4px 7px; font-size: 8px; }
+    .galaxymap__foot { padding: 6px 10px; font-size: 8px; gap: 8px; }
+    .lookpanel__box { max-height: 94vh; }
+    .lookpanel__body { max-height: calc(94vh - 104px); overflow: auto; }
+  }
+
   @media (max-width: 390px) {
     .cams button::before { font-size: 8.5px; }
     .route { max-width: 48vw; }
@@ -459,7 +531,7 @@
 <div class="toast" id="toast"></div>
 
 <div class="hud foot">
-  <span class="seed">SEED <span id="seed">—</span> · сборка 11.12 16:54</span>
+  <span class="seed">SEED <span id="seed">—</span> · сборка 11.12 19:51</span>
   <button id="lookOpen">ВИД</button>
   <button id="mute">ЗВУК</button>
 </div>
@@ -474,6 +546,7 @@
   <div class="prompt">LOAD NEW COMMANDER (Y/N)?</div>
   <button id="start">Y · НАЧАТЬ</button>
   <button class="intro__look" id="lookOpenIntro">настройки вида</button>
+  <button class="intro__look" id="installBtn" hidden>установить приложение</button>
   <div class="intro__hint">Управления нет. Только камера: с борта, из кабины, с планеты, со станции — и режиссёр, который решает сам.</div>
   <div class="disc">(C) ACORNSOFT 1984 · посвящается тем, кто летал</div>
 </div>
@@ -4423,6 +4496,31 @@
   window.__look = LOOK;
   applyLook();
 
+  /* PWA: на file:// манифест и sw не нужны, на хостинге — офлайн и установка */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installEvt = e;
+    const b = byId('installBtn');
+    if (b) b.hidden = false;
+  });
+  window.addEventListener('appinstalled', () => {
+    const b = byId('installBtn');
+    if (b) b.hidden = true;
+  });
+  byId('installBtn').addEventListener('click', async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch (e) {}
+    installEvt = null;
+    byId('installBtn').hidden = true;
+  });
+
   /* ── карта галактики ── */
   function drawMap(h) {
     const map = h && h.map;
@@ -4456,7 +4554,7 @@
       g.stroke();
       g.setLineDash([]);
     }
-    const compact = W < 560;
+    const compact = W < 560 || H < 420;
     const cur = map.systems.find((s) => s.current);
     const dst = map.systems.find((s) => s.dest);
     if (cur && dst) {
