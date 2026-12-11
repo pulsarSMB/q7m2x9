@@ -32,13 +32,13 @@
   body:not(.ready) .jumpbtn { display: none; }
   .hud b { font-weight: 500; }
 
-  .top { top: 18px; left: 22px; right: 22px; display: flex; align-items: flex-start; gap: 20px; }
-  .brand { color: var(--accent); letter-spacing: .34em; font-size: 15px; text-shadow: 0 0 14px rgba(94,230,255,.5); }
+  .top { top: 18px; left: 22px; right: 22px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 20px; }
+  .brand { color: var(--accent); letter-spacing: .34em; font-size: 15px; text-shadow: 0 0 14px rgba(94,230,255,.5); justify-self: start; }
   .brand span { display: block; letter-spacing: .18em; font-size: 9px; color: var(--dim2); margin-top: 3px; text-shadow: none; }
-  .route { flex: 1; text-align: center; letter-spacing: .16em; color: #cfe9ff; font-size: 12px; padding-top: 3px; }
+  .route { min-width: 0; text-align: center; letter-spacing: .16em; color: #cfe9ff; font-size: 12px; padding-top: 3px; justify-self: center; }
   .route .arrow { color: var(--dim2); margin: 0 10px; }
   .route small { display: block; color: var(--dim2); letter-spacing: .1em; font-size: 9.5px; margin-top: 4px; }
-  .chapter { color: var(--dim); letter-spacing: .14em; font-size: 10px; text-align: right; padding-top: 4px; }
+  .chapter { color: var(--dim); letter-spacing: .14em; font-size: 10px; text-align: right; padding-top: 4px; justify-self: end; }
 
   .status { top: 22px; right: 22px; width: 214px; padding: 12px 14px;
     background: linear-gradient(180deg, rgba(9,14,22,.82), rgba(9,14,22,.52));
@@ -532,7 +532,7 @@
 <div class="toast" id="toast"></div>
 
 <div class="hud foot">
-  <span class="seed">SEED <span id="seed">—</span> · сборка 11.12 20:03</span>
+  <span class="seed">SEED <span id="seed">—</span> · сборка 11.12 20:12</span>
   <button id="lookOpen">ВИД</button>
   <button id="mute">ЗВУК</button>
 </div>
