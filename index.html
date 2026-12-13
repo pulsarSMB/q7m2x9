@@ -12,6 +12,23 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ELITE">
 <title>ELITE · история</title>
+<meta name="description" content="Рейс по Старым Мирам Elite: торговля, пираты, таргоиды и Raxxla. Корабль летит сам — вы выбираете только камеру.">
+<meta property="og:site_name" content="ELITE">
+<meta property="og:title" content="ELITE · история одного рейса">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pulsarsmb.github.io/q7m2x9/">
+<meta property="og:description" content="Рейс по Старым Мирам Elite: торговля, пираты, таргоиды и Raxxla. Корабль летит сам — вы выбираете только камеру.">
+<meta property="og:image" content="https://pulsarsmb.github.io/q7m2x9/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ELITE: станция, кольца и корабль">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ELITE · история одного рейса">
+<meta name="twitter:description" content="Рейс по Старым Мирам Elite: торговля, пираты, таргоиды и Raxxla. Корабль летит сам — вы выбираете только камеру.">
+<meta name="twitter:image" content="https://pulsarsmb.github.io/q7m2x9/og.jpg">
+<meta name="twitter:image:alt" content="ELITE: станция, кольца и корабль">
 <style>
   :root {
     --accent: #5ee6ff; --dim: #6b7789; --dim2: #3f4a59;
@@ -42,10 +59,18 @@
 
   .status { top: 22px; right: 22px; width: 214px; padding: 12px 14px;
     background: linear-gradient(180deg, rgba(9,14,22,.82), rgba(9,14,22,.52));
-    border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(5px); }
+    border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(5px);
+    pointer-events: auto; }
+  .status__top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .status__name { color: #cfe9ff; letter-spacing: .12em; font-size: 11px; }
   .status__name b { color: var(--accent); }
   .status__ship { color: var(--dim2); letter-spacing: .1em; font-size: 9.5px; margin: 2px 0 9px; }
+  .status__top { cursor: pointer; }
+  .status__toggle { display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; flex: 0 0 20px; padding: 0; font: inherit; font-size: 11px;
+    line-height: 1; color: var(--dim); background: rgba(94,230,255,.04);
+    border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+  .status__toggle:hover { color: var(--accent); border-color: rgba(94,230,255,.4); }
   .row { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; letter-spacing: .06em; margin: 2px 0; }
   .row span { color: var(--dim2); }
   .row b { color: #cfe9ff; font-variant-numeric: tabular-nums; }
@@ -53,10 +78,62 @@
   .bar i { display: block; height: 100%; width: 100%; background: var(--accent); transition: width .4s, background .4s; }
   .bar.low i { background: #ff6b6b; }
   .row.small { font-size: 9.5px; color: var(--dim); }
+  /* манифест трюма: цвет — тот же, что у тары в сцене */
+  .manifest { margin: 5px 0 1px; display: flex; flex-direction: column; gap: 3px; }
+  .manifest__item { display: flex; align-items: center; gap: 6px; font-size: 9.5px; letter-spacing: .03em; color: #b9c9d8; }
+  .manifest__dot { flex: 0 0 6px; width: 6px; height: 6px; border-radius: 1px; background: currentColor;
+    box-shadow: 0 0 7px currentColor; opacity: .9; }
+  .manifest__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .manifest__tons { margin-left: auto; color: #cfe9ff; font-variant-numeric: tabular-nums; }
+  .manifest__empty { color: var(--dim2); font-size: 9.5px; }
+
+  /* Борт командира: отдельно от настроек, раскрывается из статуса */
+  .cmdpanel { position: fixed; z-index: 9; top: 22px; right: 22px; width: 340px;
+    max-height: calc(100vh - 44px); overflow-y: auto; padding: 0 0 10px;
+    background: linear-gradient(180deg, rgba(9,14,22,.96), rgba(9,14,22,.88));
+    border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(9px);
+    box-shadow: 0 20px 70px rgba(0,0,0,.55);
+    opacity: 0; visibility: hidden; transform: translateY(-6px);
+    transition: opacity .22s ease, transform .22s ease, visibility .22s; }
+  .cmdpanel.on { opacity: 1; visibility: visible; transform: none; }
+  .cmdpanel__head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 9px;
+    border-bottom: 1px solid var(--line); cursor: pointer; }
+  .cmdpanel__head > div { display: flex; flex-direction: column; gap: 2px; }
+  .cmdpanel__head span { color: #cfe9ff; letter-spacing: .12em; font-size: 11px; }
+  .cmdpanel__head span b { color: var(--accent); }
+  .cmdpanel__head small { color: var(--dim2); letter-spacing: .1em; font-size: 8.5px; }
+  .cmdpanel__head button { display: inline-flex; align-items: center; justify-content: center;
+    margin-left: auto; width: 22px; height: 22px; flex: 0 0 22px; padding: 0;
+    font: inherit; font-size: 12px; line-height: 1; color: var(--dim);
+    background: rgba(94,230,255,.04); border: 1px solid var(--line);
+    border-radius: 50%; cursor: pointer; }
+  .cmdpanel__head button:hover, .status__toggle:hover { color: var(--accent); border-color: rgba(94,230,255,.45); }
+  .cmdpanel__body { padding: 0 14px; }
+  .cmdbtn { display: none; width: 22px; height: 22px; padding: 0; border-radius: 50%;
+    font-size: 11px; line-height: 1; }
 
   .ptitle { top: 74px; left: 22px; letter-spacing: .26em; color: #cfe9ff; font-size: 12px;
     text-transform: uppercase; text-shadow: 0 0 18px rgba(94,230,255,.28); }
   .ptitle::before { content: ''; display: inline-block; width: 22px; height: 1px; background: var(--accent); vertical-align: middle; margin-right: 10px; opacity: .7; }
+
+  /* карточка «Данные о системе» — как F7 в оригинале */
+  .syscard { top: 104px; left: 22px; width: 342px; padding: 11px 14px 12px;
+    background: linear-gradient(180deg, rgba(9,14,22,.88), rgba(9,14,22,.62));
+    border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(6px);
+    opacity: 0; transform: translateY(-6px); transition: opacity .35s ease, transform .35s ease; }
+  body.ready .syscard { opacity: 0; }
+  body.ready .syscard.on { opacity: 1; transform: none; }
+  .syscard__head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .syscard__head span { color: var(--accent); letter-spacing: .2em; font-size: 12px; }
+  .syscard__head small { color: var(--dim2); letter-spacing: .12em; font-size: 8px; }
+  .syscard__body { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }
+  #sysplanet { width: 92px; height: 92px; display: block; animation: sysspin 26s linear infinite; }
+  @keyframes sysspin { to { transform: rotate(360deg); } }
+  .syscard__rows { min-width: 0; }
+  .syscard__rows .row { margin: 1px 0; font-size: 8.5px; gap: 6px; }
+  .syscard__rows .row b { font-size: 8.5px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .syscard__desc { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line);
+    color: #a8b8c8; font-size: 9.5px; line-height: 1.5; letter-spacing: .02em; }
 
   .log { left: 22px; bottom: 82px; width: min(52vw, 560px); display: flex; flex-direction: column; gap: 4px; }
   .log div { color: #9fb0c2; font-size: 10.5px; letter-spacing: .04em; text-shadow: 0 1px 4px #000;
@@ -205,34 +282,88 @@
   .maplegend i.cur { background: transparent; border: 1px solid #dff6ff; }
   .maplegend i.rax { background: #7dffb0; box-shadow: 0 0 6px #7dffb0; }
 
-  /* настройки вида */
-  .lookpanel { position: fixed; inset: 0; z-index: 25; display: none; align-items: center; justify-content: center;
-    background: rgba(3,6,10,.8); backdrop-filter: blur(4px); }
+  /* настройки: выдвижное окно справа в духе бортового статуса командира.
+     Сцена вне окна резкая, под стеклом окна — размытая. */
+  .lookpanel { position: fixed; inset: 0; z-index: 25; display: none; align-items: stretch; justify-content: flex-end;
+    background: transparent; pointer-events: none; }
   .lookpanel.on { display: flex; }
-  .lookpanel__box { width: min(480px, 92vw); max-height: 90vh; overflow: auto; background: rgba(7,12,19,.98);
-    border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 30px 90px rgba(0,0,0,.65); }
-  .lookpanel__head { display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line);
-    color: var(--accent); letter-spacing: .24em; font-size: 10px; }
-  .lookpanel__head button { margin-left: auto; font: inherit; font-size: 16px; line-height: 1; color: var(--dim);
+  .lookpanel__box { width: min(360px, 92vw); height: calc(100% - 28px); max-height: none; overflow: hidden;
+    margin: 14px 14px 14px 0; box-sizing: border-box;
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg, rgba(9,14,22,.80), rgba(9,14,22,.56));
+    -webkit-backdrop-filter: blur(20px) saturate(.85);
+    backdrop-filter: blur(20px) saturate(.85); border: 1px solid var(--line);
+    border-radius: 8px; box-shadow: -30px 0 80px rgba(0,0,0,.55); pointer-events: auto; position: relative; }
+  .lookpanel__head { flex: 0 0 auto; display: flex; align-items: flex-start; padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--line); }
+  .lookpanel__cmdr { display: block; color: #cfe9ff; letter-spacing: .12em; font-size: 11px; }
+  .lookpanel__cmdr b { color: var(--accent); }
+  .lookpanel__sub { display: block; color: var(--dim2); letter-spacing: .1em; font-size: 9.5px; margin-top: 2px; }
+  .lookpanel__head > #lookClose { margin-left: auto; font: inherit; font-size: 16px; line-height: 1; color: var(--dim);
     background: transparent; border: 0; cursor: pointer; }
-  .lookpanel__body { padding: 4px 18px 10px; }
-  .lookrow { margin: 13px 0; }
-  .lookrow > label { display: flex; justify-content: space-between; color: var(--dim); font-size: 9.5px; letter-spacing: .12em; margin-bottom: 5px; }
+  .looktabs { flex: 0 0 auto; display: flex; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .looktabs button { flex: 1; font: inherit; font-size: 9.5px; letter-spacing: .18em; color: var(--dim);
+    background: transparent; border: 0; border-bottom: 1px solid transparent; padding: 9px 4px; cursor: pointer; }
+  .looktabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 400; }
+  .lookpanel__body { flex: 1 1 auto; overflow-y: auto; padding: 2px 14px 10px; }
+  .lookrow { margin: 9px 0; }
+  .lookrow + .lookrow { border-top: 1px solid rgba(94,230,255,.06); padding-top: 8px; }
+  .lookrow > label:not(.lkcheck) { display: flex; justify-content: space-between; color: var(--dim); font-size: 9.5px; letter-spacing: .12em; margin-bottom: 5px; }
   .lookrow > label b { color: #cfe9ff; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .statusgear { display: flex; flex-direction: column; gap: 3px; }
+  .statusgear .eq { display: flex; justify-content: space-between; gap: 8px; font-size: 9px; letter-spacing: .06em; color: var(--dim2); }
+  .statusgear .eq.on { color: #cfe9ff; }
+  .statusgear .eq b { color: var(--dim2); font-weight: 400; }
+  .statusgear .eq.on b { color: var(--accent); }
+  #statusLog .row b { white-space: normal; overflow: visible; text-overflow: clip; max-width: 68%; line-height: 1.35; }
   .seg { display: flex; gap: 4px; }
   .seg button { flex: 1; font: inherit; font-size: 9.5px; letter-spacing: .06em; color: var(--dim);
     background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 6px 4px; cursor: pointer; }
   .seg button.on { color: #06121a; background: var(--accent); border-color: var(--accent); font-weight: 600; }
   input[type=range] { width: 100%; accent-color: var(--accent); height: 18px; }
+  .lookpanel input[type=range] { -webkit-appearance: none; appearance: none; height: 14px; margin: 3px 0 0;
+    background: transparent; }
+  .lookpanel input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: rgba(94,230,255,.14); }
+  .lookpanel input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -3.5px;
+    border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px rgba(94,230,255,.55); }
+  .lookpanel input[type=range]::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(94,230,255,.14); }
+  .lookpanel input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border: 0; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 8px rgba(94,230,255,.55); }
   .swatches { display: flex; gap: 9px; margin-top: 6px; }
   .swatches button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
   .swatches button.on { border-color: #fff; }
-  .lkcheck { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 9.5px; letter-spacing: .1em; margin: 8px 0; cursor: pointer; }
-  .lkcheck input { accent-color: var(--accent); }
-  .lookpanel__foot { display: flex; gap: 6px; padding: 12px 18px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .lkcheck { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between;
+    gap: 8px; color: var(--dim); font-size: 9.5px; letter-spacing: .1em; margin: 6px 0; cursor: pointer; }
+  .lkcheck input { -webkit-appearance: none; appearance: none; width: 13px; height: 13px; margin: 0;
+    border: 1px solid var(--line); border-radius: 2px; background: transparent; position: relative; cursor: pointer; }
+  .lkcheck input:checked { background: var(--accent); border-color: var(--accent); }
+  .lkcheck input:checked::after { content: ''; position: absolute; left: 3.5px; top: 1px; width: 4px; height: 7px;
+    border: solid #06121a; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .lkcheck input:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .lkhint { color: rgba(120,150,175,.75); font-size: 8.5px; letter-spacing: .04em; line-height: 1.55; margin: 7px 0 0; }
+  .lkwide { width: 100%; font: inherit; font-size: 9.5px; letter-spacing: .08em; color: var(--dim);
+    background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 9px; cursor: pointer; }
+  .lkwide:hover { color: #cfe9ff; border-color: rgba(94,230,255,.4); }
+  .lookpanel__foot { flex: 0 0 auto; display: flex; gap: 6px; padding: 12px 18px; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .lookpanel__foot button { flex: 1; font: inherit; font-size: 9.5px; letter-spacing: .08em; color: var(--dim);
     background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 7px 6px; cursor: pointer; }
   .lookpanel__foot button:hover { color: #cfe9ff; border-color: rgba(94,230,255,.4); }
+  .lkwide + .lkwide { margin-top: 6px; }
+  /* обмен настройками: JSON поверх панели, сцена остаётся видна */
+  .share { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; gap: 10px;
+    padding: 14px 18px; background: #070c13; }
+  .share.on { display: flex; }
+  .share__head { display: flex; align-items: center; color: var(--accent); letter-spacing: .24em; font-size: 10px; }
+  .share__head button { margin-left: auto; font: inherit; font-size: 16px; line-height: 1; color: var(--dim);
+    background: transparent; border: 0; cursor: pointer; }
+  .share textarea { flex: 1 1 auto; min-height: 120px; width: 100%; resize: none; box-sizing: border-box;
+    background: #04080d; color: #cfe9ff; border: 1px solid var(--line); border-radius: 6px; padding: 10px;
+    font: 10px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .share__hint { flex: 0 0 auto; color: var(--dim); font-size: 9px; line-height: 1.55; letter-spacing: .03em; }
+  .share__row { flex: 0 0 auto; display: flex; gap: 6px; }
+  .share__row button { flex: 1; font: inherit; font-size: 9px; letter-spacing: .06em; color: var(--dim);
+    background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 8px 4px; cursor: pointer; }
+  .share__row button:hover { color: #cfe9ff; border-color: rgba(94,230,255,.4); }
   .intro__look { margin-top: 14px; font: inherit; font-size: 9.5px; letter-spacing: .16em; color: var(--dim);
     background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 6px 14px; cursor: pointer; }
   .intro__look:hover { color: var(--accent); border-color: rgba(94,230,255,.4); }
@@ -243,6 +374,9 @@
   @media (max-width: 760px) {
     :root { --dash-h: clamp(140px, 26vh, 200px); }
     .status { display: none; }
+    .cmdbtn { display: inline-block; }
+    .cmdpanel { top: auto; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom));
+      width: auto; max-height: 62vh; border-radius: 12px; }
     .top { top: 10px; left: 10px; right: 10px; gap: 6px; }
     .brand { font-size: 12px; letter-spacing: .24em; }
     .brand span { display: none; }
@@ -251,6 +385,14 @@
     .chapter { display: none; }
     .ptitle { top: 44px; left: 10px; font-size: 10px; }
     .ptitle::before { width: 14px; margin-right: 7px; }
+    .syscard { top: 52px; left: 10px; right: 10px; width: auto; padding: 8px 11px 9px; }
+    .syscard__body { grid-template-columns: 68px 1fr; gap: 7px; }
+    #sysplanet { width: 68px; height: 68px; }
+    .syscard__head { margin-bottom: 5px; }
+    .syscard__head span { font-size: 10px; }
+    .syscard__rows .row { font-size: 8px; }
+    .syscard__rows .row b { font-size: 8px; }
+    .syscard__desc { font-size: 8.5px; max-height: 58px; overflow: hidden; }
     .log { left: 10px; right: 10px; width: auto; bottom: calc(150px + env(safe-area-inset-bottom)); max-height: 30vh; overflow: hidden; }
     .log div { font-size: 10px; }
     .cams { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); transform: none;
@@ -302,7 +444,10 @@
     .galaxymap__foot { padding: 8px 10px; gap: 8px; flex-wrap: wrap; font-size: 8px; }
     .maplegend { display: none; }
     .galaxymap__foot button { margin-left: 0; width: 100%; }
-    .lookpanel__box { width: 94vw; max-height: 94vh; }
+    .lookpanel { align-items: flex-end; }
+    .lookpanel__box { width: 100%; height: 74%; max-height: none; margin: 0;
+      border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0;
+      box-shadow: 0 -30px 80px rgba(0,0,0,.55); }
     .lookpanel__body { padding: 2px 14px 8px; }
     .lookrow { margin: 10px 0; }
     .seg button { font-size: 8.5px; padding: 7px 2px; }
@@ -313,6 +458,9 @@
   @media (orientation: landscape) and (max-height: 520px) {
     :root { --dash-h: clamp(112px, 32vh, 150px); }
     .status, .chapter { display: none; }
+    .cmdbtn { display: inline-block; }
+    .cmdpanel { top: auto; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom));
+      width: auto; max-height: 62vh; border-radius: 12px; }
     .top { top: 8px; left: 10px; right: 10px; gap: 6px; }
     .brand { font-size: 11px; letter-spacing: .22em; }
     .brand span { display: none; }
@@ -371,8 +519,10 @@
     .galaxymap__head b { padding-left: 8px; }
     .galaxymap__head button { padding: 4px 7px; font-size: 8px; }
     .galaxymap__foot { padding: 6px 10px; font-size: 8px; gap: 8px; }
-    .lookpanel__box { max-height: 94vh; }
-    .lookpanel__body { max-height: calc(94vh - 104px); overflow: auto; }
+    .lookpanel { align-items: stretch; }
+    .lookpanel__box { width: min(420px, 60vw); height: calc(100% - 20px); max-height: none;
+      margin: 10px 10px 10px 0; border: 1px solid var(--line); border-radius: 8px; }
+    .lookpanel__body { max-height: none; overflow-y: auto; }
   }
 
   @media (max-width: 390px) {
@@ -429,9 +579,33 @@
 
 <div class="hud ptitle" id="ptitle">ПОГРУЗКА</div>
 
-<aside class="hud status">
-  <div class="status__name">CMDR <b>JAMESON</b></div>
-  <div class="status__ship">КОБРА MK III</div>
+<aside class="hud syscard" id="syscard">
+  <div class="syscard__head">
+    <span id="scName">LAVE</span>
+    <small>ДАННЫЕ О СИСТЕМЕ</small>
+  </div>
+  <div class="syscard__body">
+    <canvas id="sysplanet" width="180" height="180"></canvas>
+    <div class="syscard__rows">
+      <div class="row small"><span>ЭКОНОМИКА</span><b id="scEco">—</b></div>
+      <div class="row small"><span>ПРАВИТЕЛЬСТВО</span><b id="scGov">—</b></div>
+      <div class="row small"><span>ТЕХ. УРОВЕНЬ</span><b id="scTech">—</b></div>
+      <div class="row small"><span>НАСЕЛЕНИЕ</span><b id="scPop">—</b></div>
+      <div class="row small"><span>ПРОДУКТИВНОСТЬ</span><b id="scProd">—</b></div>
+      <div class="row small"><span>РАДИУС</span><b id="scRad">—</b></div>
+      <div class="row small"><span>ВИД</span><b id="scSpec">—</b></div>
+      <div class="row small"><span>КООРДИНАТЫ</span><b id="scCoord">—</b></div>
+    </div>
+  </div>
+  <div class="syscard__desc" id="scDesc"></div>
+</aside>
+
+<aside class="hud status" id="cmdrStatus">
+  <div class="status__top" id="statusToggle" title="Раскрыть борт">
+    <div class="status__name">CMDR <b>JAMESON</b></div>
+    <button class="status__toggle" id="cmdToggle" title="Раскрыть борт">▾</button>
+  </div>
+  <div class="status__ship" id="hudShip">КОБРА MK III</div>
   <div class="row"><span>КРЕДИТЫ</span><b id="cash">100</b></div>
   <div class="row"><span>ТОПЛИВО</span><b id="fuel">7.0</b></div>
   <div class="row"><span>РАНГ</span><b id="rank">HARMLESS</b></div>
@@ -439,6 +613,31 @@
   <div class="bar" id="hullBar"><i id="hullFill"></i></div>
   <div class="row small"><span>КОРПУС</span><b id="hull">100%</b></div>
   <div class="row small"><span>ГРУЗ</span><b id="cargo">—</b></div>
+  <div class="manifest" id="manifest"></div>
+</aside>
+
+<aside class="cmdpanel" id="cmdpanel">
+  <div class="cmdpanel__head" id="cmdHead">
+    <div>
+      <span>CMDR <b>JAMESON</b></span>
+      <small>БОРТ · СНАРЯЖЕНИЕ И ЖУРНАЛ</small>
+    </div>
+    <button id="cmdClose" title="Скрыть подробности" aria-label="Скрыть подробности">▴</button>
+  </div>
+  <div class="cmdpanel__body">
+    <div class="lookrow">
+      <label>КОМАНДИР</label>
+      <div id="statusGrid"></div>
+    </div>
+    <div class="lookrow">
+      <label>СНАРЯЖЕНИЕ</label>
+      <div id="statusGear"></div>
+    </div>
+    <div class="lookrow">
+      <label>ЖУРНАЛ</label>
+      <div id="statusLog"></div>
+    </div>
+  </div>
 </aside>
 
 <aside class="hud log" id="log"></aside>
@@ -459,7 +658,7 @@
 <div class="galaxymap" id="galaxymap">
   <div class="galaxymap__box">
     <div class="galaxymap__head">
-      <span>ГАЛАКТИКА 1 · КАРТА</span>
+      <span id="mapTitle">ГАЛАКТИКА 1 ИЗ 8 · КАРТА</span>
       <b id="maproute">LAVE → DISO</b>
       <b id="mapmeta">РЕЙС 1 · ПРЫЖКОВ 0</b>
       <button id="mapBack">ВЕРНУТЬСЯ К КАМЕРЕ</button>
@@ -474,8 +673,18 @@
 
 <div class="lookpanel" id="lookpanel">
   <div class="lookpanel__box">
-    <div class="lookpanel__head"><span>ВИД</span><button id="lookClose">×</button></div>
-    <div class="lookpanel__body">
+    <div class="lookpanel__head">
+      <div class="lookpanel__id">
+        <span class="lookpanel__cmdr">CMDR <b>JAMESON</b></span>
+        <span class="lookpanel__sub">НАСТРОЙКИ · БОРТ</span>
+      </div>
+      <button id="lookClose">×</button>
+    </div>
+    <div class="looktabs" id="looktabs">
+      <button data-tab="look" class="on">ВИД</button>
+      <button data-tab="world">МИР</button>
+    </div>
+    <div class="lookpanel__body looktab" id="tabLook">
       <div class="lookrow">
         <label>ПЛАНЕТЫ</label>
         <div class="seg" id="segPlanet">
@@ -520,11 +729,85 @@
       <label class="lkcheck"><input type="checkbox" id="lkDust"> ПЫЛЬ СКОРОСТИ</label>
       <label class="lkcheck"><input type="checkbox" id="lkEngine"> СВЕЧЕНИЕ СОПЕЛ</label>
     </div>
-    <div class="lookpanel__foot">
+    <div class="lookpanel__body looktab" id="tabWorld" hidden>
+      <div class="lookrow">
+        <label>МИР И РЕЙС</label>
+        <label class="lkcheck"><input type="checkbox" id="wdOn"> МИР ВКЛЮЧЁН</label>
+        <div class="lkhint">Слухи, трафик, экономика, восемь галактик и сделки с кораблями. Выключено — рейс идёт как в v1: ничего не меняется.</div>
+      </div>
+      <div class="lookrow">
+        <label>СЛУХИ О RAXXLA <b id="vRumor">55%</b></label>
+        <input type="range" id="wdRumor" min="0" max="1" step="0.05">
+        <label class="lkcheck"><input type="checkbox" id="wdRumors"> РЕПЛИКИ В БАРЕ</label>
+      </div>
+      <div class="lookrow">
+        <label>ТОРГОВЫЙ ТРАФИК <b id="vTraffic">55%</b></label>
+        <input type="range" id="wdTraffic" min="0" max="1" step="0.05">
+        <label class="lkcheck"><input type="checkbox" id="wdTrafficOn"> КАРАВАНЫ В ПЕРЕЛЁТЕ</label>
+      </div>
+      <div class="lookrow">
+        <label class="lkcheck"><input type="checkbox" id="wdEconomy"> ЭКОНОМИКА: КУПЛЯ И ПРОДАЖА</label>
+      </div>
+      <div class="lookrow">
+        <label>ГАЛАКТИКИ <b id="vGalaxy">8</b></label>
+        <input type="range" id="wdGalaxy" min="4" max="16" step="1">
+        <label class="lkcheck"><input type="checkbox" id="wdGalaxies"> ВОСЕМЬ ГАЛАКТИК И TIONISLA</label>
+      </div>
+      <div class="lookrow">
+        <label>КОРАБЛИ</label>
+        <label class="lkcheck"><input type="checkbox" id="wdShips"> КОМАНДИР МЕНЯЕТ КОРАБЛЬ</label>
+        <div class="lkhint">Кобра → Боа → Питон → Констриктор → Транспортёр. Сделка видна в логе, в кадре и на панели.</div>
+      </div>
+      <div class="lookrow">
+        <label>АСТЕРОИДЫ <b id="vBelt">30%</b></label>
+        <input type="range" id="wdBelt" min="0" max="1" step="0.05">
+        <label class="lkcheck"><input type="checkbox" id="wdRocks"> ПОЯС, ФОРМЫ, КУВЫРКАНИЕ</label>
+        <div class="lkhint">Ползунок: доля миров с поясом и густота камней. На 30 % пояс примерно в каждом третьем мире, на 0 — почти пусто.</div>
+      </div>
+      <div class="lookrow">
+        <label>ДОБЫЧА <b id="vMine">35%</b></label>
+        <input type="range" id="wdMine" min="0" max="1" step="0.05">
+        <label class="lkcheck"><input type="checkbox" id="wdMining"> ШАХТЁРСКАЯ СЦЕНА</label>
+      </div>
+      <div class="lookrow">
+        <label>СТАНЦИИ</label>
+        <label class="lkcheck"><input type="checkbox" id="wdStations"> КОРИОЛИС И ДОДО</label>
+      </div>
+      <div class="lookrow">
+        <label>МИРЫ И ЗВЁЗДЫ</label>
+        <label class="lkcheck"><input type="checkbox" id="wdWorlds"> ГАЗ, ЛЁД, ПУСТЫНИ, РАЗНЫЕ СОЛНЦА</label>
+      </div>
+      <div class="lookrow">
+        <label>ЗАПРАВКА <b id="vScoop">3.2</b></label>
+        <input type="range" id="wdScoopAt" min="1.5" max="6.5" step="0.1">
+        <label class="lkcheck"><input type="checkbox" id="wdScoop"> СКИММИНГ У СОЛНЦА</label>
+      </div>
+      <div class="lookrow">
+        <label>ПОЛИЦИЯ</label>
+        <label class="lkcheck"><input type="checkbox" id="wdLaw"> КОНТРАБАНДА И СТАТУС OFFENDER</label>
+      </div>
+      <div class="lookrow">
+        <button class="lkwide" id="wdReset">СБРОС МИРА</button>
+        <button class="lkwide" id="wdExport">СКОПИРОВАТЬ НАСТРОЙКИ</button>
+        <button class="lkwide" id="wdImport">ВСТАВИТЬ НАСТРОЙКИ</button>
+        <div class="lkhint">JSON с видом и миром: пришли его мне — я вставлю эти значения по умолчанию в опубликованную версию. Вставка проверяет чужой набор у себя.</div>
+      </div>
+    </div>
+    <div class="lookpanel__foot" id="lookFoot">
       <button data-preset="1984">1984</button>
       <button data-preset="amiga">AMIGA</button>
       <button data-preset="our">НАШ</button>
       <button data-preset="reset">СБРОС</button>
+    </div>
+    <div class="share" id="share">
+      <div class="share__head"><span>CMDR JAMESON · НАСТРОЙКИ</span><button id="shareClose">×</button></div>
+      <textarea id="shareText" spellcheck="false" placeholder="Вставь сюда JSON настроек и нажми «Применить»"></textarea>
+      <div class="share__hint" id="shareHint">Скопируй текст и пришли его в чат — я вставлю эти значения по умолчанию в опубликованную версию. «Применить» — проверить набор у себя.</div>
+      <div class="share__row">
+        <button id="shareCopyBtn">КОПИРОВАТЬ</button>
+        <button id="shareApplyBtn">ПРИМЕНИТЬ</button>
+        <button id="shareDoneBtn">ЗАКРЫТЬ</button>
+      </div>
     </div>
   </div>
 </div>
@@ -532,7 +815,8 @@
 <div class="toast" id="toast"></div>
 
 <div class="hud foot">
-  <span class="seed">SEED <span id="seed">—</span> · сборка 13.12 15:37</span>
+  <span class="seed">SEED <span id="seed">—</span> · сборка 13.12 20:51</span>
+  <button id="cmdBtn" class="cmdbtn" title="Борт командира">▾</button>
   <button id="lookOpen">ВИД</button>
   <button id="mute">ЗВУК</button>
 </div>
@@ -1416,7 +1700,7 @@
 
       /* формат вершин: грань — pos3 nrm3 alpha color3; ребро — A3 B3 end side color3 alpha */
       const SCF = 10, SCE = 12, EV = 6;
-      const MAX_SFACE = 16000, MAX_SEDGE = 6000, MAX_DFACE = 5000, MAX_DEDGE = 8000;
+      const MAX_SFACE = 16000, MAX_SEDGE = 6000, MAX_DFACE = 5000, MAX_DEDGE = 12000;
 
       const stFaceBuf = new Float32Array(MAX_SFACE * 3 * SCF);
       const stEdgeBuf = new Float32Array(MAX_SEDGE * EV * SCE);
@@ -2122,10 +2406,12 @@
   const GAS  = { deep: [0.26,0.17,0.15], low: [0.50,0.31,0.19], mid: [0.76,0.57,0.33], high: [0.94,0.86,0.68], ice: [0.96,0.94,0.90] };
   const ICE  = { deep: [0.10,0.20,0.28], low: [0.26,0.46,0.58], mid: [0.56,0.76,0.86], high: [0.84,0.94,0.98], ice: [0.95,0.99,1.0] };
   const RAX  = { deep: [0.07,0.17,0.14], low: [0.11,0.34,0.27], mid: [0.18,0.56,0.42], high: [0.40,0.84,0.60], ice: [0.72,1.0,0.86] };
-  const PALETTES = { rock: ROCK, gas: GAS, ice: ICE, raxxla: RAX };
+  const OCEAN = { deep: [0.02,0.07,0.16], low: [0.04,0.17,0.34], mid: [0.10,0.36,0.52], high: [0.32,0.58,0.44], ice: [0.88,0.96,1.0] };
+  const DESERT = { deep: [0.16,0.10,0.07], low: [0.34,0.21,0.11], mid: [0.58,0.38,0.19], high: [0.82,0.66,0.40], ice: [0.93,0.90,0.82] };
+  const PALETTES = { rock: ROCK, gas: GAS, ice: ICE, raxxla: RAX, ocean: OCEAN, desert: DESERT };
 
   /* Планета: сфера с рельефом и цветом по высоте.
-     kind: rock | gas | ice | raxxla. level 3 — 1280 граней, этого хватает
+     kind: rock | gas | ice | ocean | desert | raxxla. level 3 — 1280 граней, этого хватает
      для силуэта и проволочного узора, а печётся она один раз на систему. */
   function planet(seed, opts = {}) {
     const kind = opts.kind || 'rock';
@@ -2152,7 +2438,7 @@
             : band < 0.62 ? MIX(pal.low, pal.mid, (band - 0.24) / 0.38)
             : MIX(pal.mid, pal.high, (band - 0.62) / 0.38);
       } else {
-        const sea = 0.42;
+        const sea = kind === 'ocean' ? 0.58 : kind === 'desert' ? 0.32 : 0.42;
         if (h < sea) col = MIX(pal.deep, pal.low, h / sea);
         else if (h < 0.58) col = MIX(pal.low, pal.mid, (h - sea) / 0.16);
         else col = MIX(pal.mid, pal.high, Math.min(1, (h - 0.58) / 0.30));
@@ -2173,10 +2459,45 @@
     return { v, e: facesToEdges(base.f), t: base.f, n, nv: v.map((p) => nrm(p)), c };
   }
 
+  /* Астероид: та же икосфера, но мелкая, рваная и вытянутая. Пять-шесть
+     таких форм на систему читаются как настоящий пояс, а не как два
+     одинаковых камня. level 0 — 20 граней, как у оригинального
+     астероида; level 1 (80) — только для крупного камня. */
+  function asteroid(seed, opts = {}) {
+    const level = opts.level == null ? 0 : opts.level;
+    const R = opts.radius || 1;
+    const amp = opts.amp == null ? 0.34 : opts.amp;
+    const freq = opts.freq || 2.2;
+    let base = icosahedron();
+    for (let i = 0; i < level; i++) base = subdivide(base.v, base.f);
+    const h = (p) => fbm(p[0] * freq + (seed & 255) * 0.37, p[1] * freq, p[2] * freq, seed, 3);
+    const sx = 1 + (hash3(seed, 1, 2, 3) - 0.5) * 0.75;
+    const sy = 1 + (hash3(seed, 4, 5, 6, 7) - 0.5) * 0.75;
+    const sz = 1 + (hash3(seed, 8, 9, 10, 11) - 0.5) * 0.75;
+    const v = base.v.map((p) => {
+      const rr = R * (1 + (h(p) - 0.5) * 2 * amp);
+      return [p[0] * rr * sx, p[1] * rr * sy, p[2] * rr * sz];
+    });
+    const c = v.map((p) => {
+      const t = Math.min(1, Math.max(0, h(p)));
+      return MIX([0.15, 0.13, 0.12], [0.55, 0.49, 0.41], t);
+    });
+    const n = base.f.map(([a, b, d]) => {
+      const ux = v[b][0]-v[a][0], uy = v[b][1]-v[a][1], uz = v[b][2]-v[a][2];
+      const wx = v[d][0]-v[a][0], wy = v[d][1]-v[a][1], wz = v[d][2]-v[a][2];
+      let nx = uy*wz-uz*wy, ny = uz*wx-ux*wz, nz = ux*wy-uy*wx;
+      const cx = (v[a][0]+v[b][0]+v[d][0])/3, cy = (v[a][1]+v[b][1]+v[d][1])/3, cz = (v[a][2]+v[b][2]+v[d][2])/3;
+      if (nx*cx + ny*cy + nz*cz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      return nrm([nx, ny, nz]);
+    });
+    return { v, e: facesToEdges(base.f), t: base.f, n, nv: v.map((p) => nrm(p)), c };
+  }
+
   /* Кольцо планеты: плоское, чуть наклонённое — как у газовых гигантов. */
   function ring(inner, outer, opts = {}) {
     const seg = opts.segments || 96;
     const seed = opts.seed || 7;
+    const col = opts.color || [0.55, 0.52, 0.48];
     const v = [], c = [], f = [];
     for (let i = 0; i < seg; i++) {
       const a = i / seg * Math.PI * 2;
@@ -2184,7 +2505,6 @@
       const rIn = inner * (1 + (fbm(ca*3, sa*3, 0.5, seed, 2) - 0.5) * 0.08);
       const rOut = outer * (1 + (fbm(ca*3, sa*3, 1.5, seed, 2) - 0.5) * 0.06);
       v.push([rIn*ca, 0, rIn*sa], [rOut*ca, 0, rOut*sa]);
-      const col = [0.55, 0.52, 0.48];
       c.push(col, col);
     }
     for (let i = 0; i < seg; i++) {
@@ -2245,6 +2565,30 @@
     return { v, e: facesToEdges(f), f, n, c };
   }
 
+  /* Поколенческий корабль: длинный шестигранный корпус с рёбрами
+     шпангоутов. Низкополигональный; в сцене рисуется каркасом. */
+  function generation() {
+    const v = [], c = [], f = [];
+    const N = 6;
+    const rings = [[-1, 0.10], [-0.72, 0.19], [-0.28, 0.24], [0.22, 0.22], [0.68, 0.16], [1, 0.08]];
+    for (let r = 0; r < rings.length; r++) {
+      const [z, rad] = rings[r];
+      for (let i = 0; i < N; i++) {
+        const a = i / N * Math.PI * 2 + Math.PI / N;
+        v.push([Math.cos(a) * rad, Math.sin(a) * rad, z]);
+        const t = 0.26 + 0.08 * Math.sin(r * 1.7 + i);
+        c.push([t, t * 0.94, t * 0.82]);
+      }
+    }
+    for (let r = 0; r + 1 < rings.length; r++) {
+      for (let i = 0; i < N; i++) {
+        const j = (i + 1) % N;
+        f.push([r * N + i, r * N + j, (r + 1) * N + j, (r + 1) * N + i]);
+      }
+    }
+    return { v, e: facesToEdges(f), t: [], n: [], c };
+  }
+
   /* Сетка координат планеты: параллели и меридианы линиями. Это третье
      представление — плотный шар, каркас из треугольников или глобус. */
   function graticule(latStep = 20, lonStep = 30, seg = 48) {
@@ -2279,7 +2623,7 @@
     return { v, e: facesToEdges(f), f, n: null, c: null };
   }
 
-  window.CELESTIAL = { planet, ring, thargoid, thargon, crate, graticule, fbm };
+  window.CELESTIAL = { planet, asteroid, ring, thargoid, thargon, generation, crate, graticule, fbm };
 })();
 
 </script>
@@ -2777,24 +3121,267 @@
     return a - Math.PI;
   }
 
-  /* ── данные вселенной ── */
-  const SYSTEMS = [
-    'Lave','Diso','Leesti','Zaonce','Reorte','Riedquat','Tionisla','Orerve',
-    'Isinor','Onrira','Arques','Ensoreus','Xeer','Orrere','Anlama','Uszaa',
-    'Ribilebi','Vetitice','Teveri','Qubeen','Isdibi','Erlage','Inera','Dihn',
-    'Oresri','Tibedied','Zaalela','Bemaera','Celeste','Rontra'
+  /* ── вселенная: три сида и восьмиричная машина ──
+     В 1984 вся галактика выводится из трёх 16-битных чисел. Система
+     сдвигается трибоначчи-твистом, имя собирается из двухбуквенных
+     токенов, данные — из битов тех же сидов. Никаких таблиц миров. */
+  const NAME_TOKENS = [
+    'AL','LE','XE','GE','ZA','CE','BI','SO','US','ES','AR','MA',
+    'IN','DI','RE','A?','ER','AT','EN','BE','RA','LA','VE','TI',
+    'ED','OR','QU','AN','TE','IS','RI','ON'
   ];
+  const START_SEED = [0x5A4A, 0x0248, 0xB753]; // Tibedied, система 0
+  function twistSeed(s) {
+    return [s[1], s[2], (s[0] + s[1] + s[2]) & 0xffff];
+  }
+  function twist4(s) {
+    for (let i = 0; i < 4; i++) s = twistSeed(s);
+    return s;
+  }
+  function rol8(b) { return ((b << 1) | (b >> 7)) & 0xff; }
+  function nextGalaxySeed(s) {
+    const out = [];
+    for (const v of s) out.push(rol8(v & 0xff) | (rol8((v >> 8) & 0xff) << 8));
+    return out;
+  }
+  function seedName(s) {
+    const n = (s[0] & 0x40) ? 4 : 3;
+    let cur = s, out = '';
+    for (let i = 0; i < n; i++) {
+      const tok = (cur[2] >> 8) & 0x1f;
+      if (tok) out += NAME_TOKENS[tok].replace('?', '');
+      cur = twistSeed(cur);
+    }
+    return out;
+  }
+  function titleName(s) {
+    s = s.toLowerCase();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
 
-  const ECO = ['Сельское хозяйство','Промышленность','Богатый','Бедный','Средний','Туризм'];
+  const ECO8 = [
+    'Богатая промышленность','Средняя промышленность','Бедная промышленность',
+    'Преимущественно промышленность','Преимущественно сельское хозяйство',
+    'Богатое сельское хозяйство','Среднее сельское хозяйство','Бедное сельское хозяйство'
+  ];
+  const SPECIES_A1 = ['Большие','Свирепые','Малые'];
+  const SPECIES_A2 = ['Зелёные','Красные','Жёлтые','Синие','Чёрные','Безвредные'];
+  const SPECIES_A3 = ['Склизкие','Пучеглазые','Рогатые','Костлявые','Толстые','Пушистые'];
+  const SPECIES_T = ['Грызуны','Лягушки','Ящерицы','Лобстеры','Птицы','Гуманоиды','Кошки','Насекомые'];
+  function speciesFor(s) {
+    const s0hi = s[0] >> 8, s1hi = s[1] >> 8, s2hi = s[2] >> 8, s2lo = s[2] & 0xff;
+    if (!(s2lo & 0x80)) return 'Люди-колонисты';
+    const a1 = (s2hi >> 2) & 7, a2 = (s2hi >> 5) & 7, a3 = (s0hi ^ s1hi) & 7;
+    let out = '';
+    if (a1 < 3) out += SPECIES_A1[a1] + ' ';
+    if (a2 < 6) out += SPECIES_A2[a2] + ' ';
+    if (a3 < 6) out += SPECIES_A3[a3] + ' ';
+    out += SPECIES_T[((s2hi & 3) + a3) & 7];
+    return out;
+  }
+  /* Десять Старых Миров узнаются по канонической строке; это
+     оверрайды, как миссионные подсказки в оригинале. Остальные
+     описания собираются из тех же сидов, что и данные. */
+  const DESC_OVERRIDE = {
+    Lave: 'Lave is most famous for its vast rain forests and the Laveian tree grub.',
+    Diso: 'This planet is mildly noted for its ancient Ouza tulip plantations but ravaged by frequent earthquakes.',
+    Leesti: 'The planet Leesti is reasonably fabled for Zero-G cricket and Leestiian evil juice.',
+    Riedquat: 'This planet is most notable for its fabulous cuisine but beset by occasional civil war.',
+    Tionisla: "This world is very notable for its inhabitants' ingrained shyness.",
+    Zaonce: 'This planet is a tedious place.',
+    Isinor: 'This world is very fabled for its unusual oceans.',
+    Reorte: "This planet is mildly fabled for its inhabitants' eccentric love for tourists but plagued by deadly earthquakes.",
+    Orerve: 'This planet is a dull place.',
+    Ensoreus: 'This planet is a tedious little planet.'
+  };
+  const DESC_ADJ = ['fabled','noted','famous','well known','notable'];
+  const DESC_ADV = ['very','most','mildly','reasonably',''];
+  const DESC_THING = [
+    'vast rain forests','ancient ruins','strange oceans','endless deserts',
+    'great ice fields','famous distilleries','old shipyards','quiet monasteries',
+    'rich coral reefs','peculiar fungi','deep crystal caves','high wind farms'
+  ];
+  const DESC_TAIL = [
+    'its unusual tides','the local cuisine','its ancient poetry','strange radio signals',
+    'the annual dust storms','a peculiar native species','its endless bureaucracy',
+    'the smell of the sea','its old orbital docks','the songs of its miners'
+  ];
+  function nameAdj(name) {
+    return name.replace(/[aeiou]+$/i, '') + 'ian';
+  }
+  function descFor(sys) {
+    if (DESC_OVERRIDE[sys.name]) return DESC_OVERRIDE[sys.name];
+    const r = mulberry32((sys.seed[1] ^ (sys.seed[2] * 0x9e3779b1) ^ 0x51ed270b) >>> 0);
+    const adv = pick(r, DESC_ADV);
+    const adj = pick(r, DESC_ADJ);
+    const thing = pick(r, DESC_THING);
+    const tail = pick(r, DESC_TAIL);
+    if (sys.pop < 0.4 && sys.tech < 5) return 'This planet is a dull place.';
+    if (sys.eco <= 1 && sys.pop > 5) return 'This planet is a tedious little planet.';
+    return sys.name + ' is ' + (adv ? adv + ' ' : '') + adj + ' for its ' + thing +
+      ' and ' + tail + '.';
+  }
+  function makeSystem(seed, index, galaxy) {
+    const s0hi = seed[0] >> 8, s0lo = seed[0] & 0xff;
+    const s1hi = seed[1] >> 8, s1lo = seed[1] & 0xff;
+    const s2hi = seed[2] >> 8;
+    const gov = (s1lo >> 3) & 7;
+    let eco = s0hi & 7;
+    if (gov <= 1) eco |= 2; // анархия и феодализм не бывают богатыми
+    const techStored = ((~eco) & 7) + (s1hi & 3) + Math.ceil(gov / 2);
+    const pop = techStored * 4 + eco + gov + 1; // десятые доли миллиарда
+    return {
+      name: titleName(seedName(seed)), seed, index, galaxy,
+      eco, gov, tech: techStored + 1, pop: pop / 10,
+      productivity: (((~eco) & 7) + 3) * (gov + 4) * pop * 8,
+      radius: ((s2hi & 15) + 11) * 256 + s1hi,
+      x: s1hi, y: s0hi >> 1, gx: s1hi, gy: s0hi,
+      species: speciesFor(seed)
+    };
+  }
+  const GALAXY_SEEDS = [START_SEED];
+  for (let g = 1; g < 8; g++) GALAXY_SEEDS.push(nextGalaxySeed(GALAXY_SEEDS[g - 1]));
+  const GALAXIES = GALAXY_SEEDS.map((seed0, g) => {
+    let s = seed0;
+    const out = [];
+    for (let i = 0; i < 256; i++) {
+      out.push(makeSystem(s, i, g));
+      s = twist4(s);
+    }
+    return out;
+  });
+  const SYS_INDEX = GALAXIES.map((arr) => {
+    const m = {};
+    for (const sys of arr) m[sys.name] = sys;
+    return m;
+  });
+
   const GOV = ['Анархия','Феодализм','Мультиправительство','Диктатура','Коммунизм','Конфедерация','Демократия','Корпорация'];
 
-  const COMMODITIES = [
-    { name: 'Пища', eco: 0 }, { name: 'Текстиль', eco: 0 }, { name: 'Спиртное', eco: 0 },
-    { name: 'Пушнина', eco: 0 }, { name: 'Компьютеры', eco: 1 }, { name: 'Машины', eco: 1 },
-    { name: 'Сплавы', eco: 1 }, { name: 'Оружие', eco: 1 }, { name: 'Минералы', eco: 3 },
-    { name: 'Радиоактивные', eco: 3 }, { name: 'Предметы роскоши', eco: 2 },
-    { name: 'Драгоценные камни', eco: 2 }, { name: 'Наркотики', eco: 4 }, { name: 'Рабы', eco: 4 }
+  /* 17 товаров из QQ23: база, экономический фактор, единица, базовый
+     запас и маска разброса. Цена и количество считаются по формулам
+     оригинала, а не по таблице цен. */
+  const MARKET_ITEMS = [
+    { name: 'Пища',              base: 19,  factor: -2, unit: 'т',  qty: 6,   mask: 0x01, legal: true  },
+    { name: 'Текстиль',          base: 20,  factor: -1, unit: 'т',  qty: 10,  mask: 0x03, legal: true  },
+    { name: 'Радиоактивные',     base: 65,  factor: -3, unit: 'т',  qty: 2,   mask: 0x07, legal: true  },
+    { name: 'Рабы',              base: 40,  factor: -5, unit: 'т',  qty: 226, mask: 0x1f, legal: false },
+    { name: 'Спиртное',          base: 83,  factor: -5, unit: 'т',  qty: 251, mask: 0x0f, legal: true  },
+    { name: 'Предметы роскоши',  base: 196, factor: 8,  unit: 'т',  qty: 54,  mask: 0x03, legal: true  },
+    { name: 'Наркотики',         base: 235, factor: 29, unit: 'т',  qty: 8,   mask: 0x78, legal: false },
+    { name: 'Компьютеры',        base: 154, factor: 14, unit: 'т',  qty: 56,  mask: 0x03, legal: true  },
+    { name: 'Машины',            base: 117, factor: 6,  unit: 'т',  qty: 40,  mask: 0x07, legal: true  },
+    { name: 'Сплавы',            base: 78,  factor: 1,  unit: 'т',  qty: 17,  mask: 0x1f, legal: true  },
+    { name: 'Оружие',            base: 124, factor: 13, unit: 'т',  qty: 29,  mask: 0x07, legal: false },
+    { name: 'Пушнина',           base: 176, factor: -9, unit: 'т',  qty: 220, mask: 0x3f, legal: true  },
+    { name: 'Минералы',          base: 32,  factor: -1, unit: 'т',  qty: 53,  mask: 0x03, legal: true  },
+    { name: 'Золото',            base: 97,  factor: -1, unit: 'кг', qty: 66,  mask: 0x07, legal: true  },
+    { name: 'Платина',           base: 171, factor: -2, unit: 'кг', qty: 55,  mask: 0x1f, legal: true  },
+    { name: 'Драгоценные камни', base: 45,  factor: -1, unit: 'г',  qty: 250, mask: 0x0f, legal: true  },
+    { name: 'Чужие артефакты',   base: 53,  factor: 15, unit: 'т',  qty: 192, mask: 0x07, legal: true  }
   ];
+  const COMMODITIES = MARKET_ITEMS;
+
+  /* Вид товара: цвет и тара. Один и тот же ящик для пищи и оружия
+     превращал трюм в абстракцию; теперь груз читается глазом и в
+     сцене, и в манифесте на панели командира. */
+  const GOODS = {
+    'Пища':             { color: [0.58, 0.82, 0.36], pack: 'canister' },
+    'Текстиль':         { color: [0.82, 0.70, 0.48], pack: 'canister' },
+    'Спиртное':         { color: [0.96, 0.60, 0.26], pack: 'canister' },
+    'Пушнина':          { color: [0.58, 0.40, 0.28], pack: 'canister' },
+    'Компьютеры':       { color: [0.30, 0.82, 0.92], pack: 'canister' },
+    'Машины':           { color: [0.62, 0.72, 0.80], pack: 'canister' },
+    'Сплавы':           { color: [0.76, 0.82, 0.88], pack: 'plate' },
+    'Оружие':           { color: [0.94, 0.34, 0.30], pack: 'canister' },
+    'Минералы':         { color: [0.64, 0.56, 0.42], pack: 'splinter' },
+    'Радиоактивные':    { color: [0.48, 1.00, 0.38], pack: 'canister' },
+    'Предметы роскоши': { color: [1.00, 0.80, 0.30], pack: 'canister' },
+    'Драгоценные камни':{ color: [0.82, 0.50, 1.00], pack: 'canister' },
+    'Наркотики':        { color: [0.78, 0.34, 0.88], pack: 'canister' },
+    'Рабы':             { color: [0.42, 0.62, 1.00], pack: 'pod' },
+    'Золото':           { color: [1.00, 0.84, 0.30], pack: 'canister' },
+    'Платина':          { color: [0.86, 0.92, 1.00], pack: 'canister' },
+    'Чужие артефакты':  { color: [0.40, 1.00, 0.72], pack: 'canister' }
+  };
+  const GOODS_DEFAULT = { color: [0.72, 0.82, 0.92], pack: 'crate' };
+  function goodsOf(name) { return GOODS[name] || GOODS_DEFAULT; }
+
+  /* ── мир: всё, что можно включить и покрутить ──
+     По умолчанию выключено: рейс остаётся тем, что собран в v1-base.
+     Включённый мир добавляет слухи, трафик, экономику, галактики и
+     сделки с кораблями. Каждый флаг и ползунок живёт в панели «МИР». */
+  const WORLD_DEFAULT = {
+    on: true,
+    rumors: true,   rumorChance: 0.55,
+    traffic: true,  trafficDensity: 0.55,
+    economy: true,  priceSpread: 0.5,
+    galaxies: true, galaxyEvery: 8,
+    ships: true,
+    rocks: true,    beltDensity: 0.3,
+    stations: true,
+    worlds: true,
+    mining: true,   miningChance: 0.35,
+    scoop: true,    scoopAt: 3.2,
+    law: true
+  };
+
+  /* Звёзды: от жёлтой до красного гиганта. Размер — это спрайт короны,
+     форма планет от него не зависит, но свет и цвет системы меняются. */
+  const STARS = [
+    { color: [1.00, 0.82, 0.55], size: 380 },
+    { color: [1.00, 0.62, 0.38], size: 340 },
+    { color: [0.94, 0.96, 1.00], size: 300 },
+    { color: [0.62, 0.80, 1.00], size: 280 },
+    { color: [1.00, 0.44, 0.28], size: 520 },
+    { color: [0.99, 0.74, 0.56], size: 250 }
+  ];
+
+  /* Что считается контрабандой на досмотре. */
+  const CONTRABAND = ['Наркотики', 'Рабы', 'Оружие'];
+  const PRICE_BASE = {};
+  for (const it of MARKET_ITEMS) PRICE_BASE[it.name] = it.base * 0.4;
+
+  /* Слухи в баре. Не подсказка и не квест — то, что говорят, когда
+     рядом садится человек, которого больше никто не видел. */
+  const RUMORS = [
+    'Бармен: «Raxxla? Половина зала смеётся, половина оглядывается.»',
+    'Пилот у стойки: «Тёмное Колесо не ищет Raxxla. Оно закрывает туда дорогу.»',
+    'Старик в углу: «Восемь галактик. На краю каждой — кольцо. Я видел одно.»',
+    'Ремонтник: «Привод с ограничителем туда не дотянет. Просили снять — больше клиента не видел.»',
+    'Радио: обрывок записи — «координаты не передаются словами».',
+    'Штурман: «В навигационном компьютере есть дыра. Туда вписывают не систему, а слух.»',
+    'Торговец: «Дед ходил за край карты. Вернулся без груза и без вопросов.»',
+    'Девушка с грузового дока: «Raxxla — не планета. Это то, что остаётся, когда всё продал.»'
+  ];
+
+  /* Корабли на рынке: командир меняет их сам, по деньгам. Сдаёт старый
+     с потерей, берёт следующий. Наблюдатель только видит новый корпус. */
+  const SHIP_CATALOG = [
+    { name: 'Кобра Mk III', price: 900,  cargo: 20, scale: 4.8 },
+    { name: 'Боа',          price: 1500,  cargo: 30, scale: 5.4 },
+    { name: 'Питон',        price: 15000, cargo: 40, scale: 5.2 },
+    { name: 'Констриктор',  price: 35000, cargo: 25, scale: 5.0 },
+    { name: 'Транспортёр',  price: 80000, cargo: 60, scale: 7.2 }
+  ];
+  const TRADE_IN = 0.65;
+  const GEAR_CATALOG = [
+    { id: 'cargoBay', name: 'ГРУЗОВОЙ ОТСЕК', tech: 1,  price: 400  },
+    { id: 'ecm',      name: 'ECM SYSTEM',      tech: 2,  price: 600  },
+    { id: 'beam',     name: 'BEAM LASER',      tech: 4,  price: 1000 },
+    { id: 'scoop',    name: 'FUEL SCOOP',      tech: 5,  price: 525  },
+    { id: 'escape',   name: 'ESCAPE CAPSULE',  tech: 6,  price: 1000 },
+    { id: 'bomb',     name: 'ENERGY BOMB',     tech: 7,  price: 900  },
+    { id: 'energy',   name: 'EXTRA ENERGY UNIT', tech: 8, price: 1500 },
+    { id: 'docking',  name: 'DOCKING COMPUTER', tech: 9, price: 1500 },
+    { id: 'galDrive', name: 'GALACTIC HYPERDRIVE', tech: 10, price: 5000 },
+    { id: 'military', name: 'MILITARY LASER',  tech: 10, price: 6000 },
+    { id: 'mining',   name: 'MINING LASER',    tech: 10, price: 800  }
+  ];
+
+  /* Торговый трафик: караван и эскорт, идущие своей дорогой. */
+  const TRAFFIC_LEADERS = ['Транспортёр', 'Питон', 'Боа'];
+  const TRAFFIC_ESCORTS = ['Вайпер', 'Сайдвиндер', 'Кобра Mk I', 'Аддер'];
 
   const RANKS = ['HARMLESS','MOSTLY HARMLESS','POOR','AVERAGE','ABOVE AVERAGE','COMPETENT','DANGEROUS','DEADLY','ELITE'];
   const RANK_AT = [0, 2, 5, 9, 14, 20, 28, 38, 50];
@@ -2802,25 +3389,11 @@
   const PIRATE_NAMES = ['Крайт','Вайпер','Мамба','Гекко','Боа','Кобра Mk I','Аддер','Фер-де-Ланс'];
   const PIRATE_CN = { 'Крайт': 'Крайт', 'Вайпер': 'Вайпер', 'Мамба': 'Мамба', 'Гекко': 'Гекко', 'Боа': 'Боа', 'Кобра Mk I': 'Кобра', 'Аддер': 'Аддер', 'Фер-де-Ланс': 'Фер-де-Ланс' };
 
-  /* Данные Старых Миров: то, что игрок 1984-го помнит наизусть.
-     Остальные системы считаются из имени, как и раньше. */
-  const SYSTEM_LORE = {
-    Lave:     { eco: 'Сельское хозяйство', gov: 'Демократия', tech: 5,  pop: '2.5 млрд', desc: 'Lave. Родной дом Lave Radio и первая станция многих командиров.' },
-    Diso:     { eco: 'Сельское хозяйство', gov: 'Демократия', tech: 5,  pop: '1.9 млрд', desc: 'Diso. Кукурузные поля, старая станция и тихие орбиты.' },
-    Leesti:   { eco: 'Промышленность', gov: 'Корпорация', tech: 11, pop: '5.0 млрд', desc: 'Leesti. Корпоративный промышленный мир, дым и доки.' },
-    Riedquat: { eco: 'Бедный', gov: 'Анархия', tech: 5,  pop: '2.0 млрд', desc: 'Riedquat. Анархия: здесь не спрашивают документов.' },
-    Tionisla: { eco: 'Богатый', gov: 'Демократия', tech: 12, pop: '3.4 млрд', desc: 'Tionisla. На орбите — кладбище кораблей.' },
-    Zaonce:   { eco: 'Богатый', gov: 'Корпорация', tech: 12, pop: '3.0 млрд', desc: 'Zaonce. Деньги, заводы и очень вежливая полиция.' },
-    Isinor:   { eco: 'Сельское хозяйство', gov: 'Конфедерация', tech: 7, pop: '1.5 млрд', desc: 'Isinor. Тихий аграрный мир под конфедерацией.' },
-    Reorte:   { eco: 'Сельское хозяйство', gov: 'Демократия', tech: 6, pop: '2.2 млрд', desc: 'Reorte. Старый мир, фермы и верфи.' },
-    Orerve:   { eco: 'Сельское хозяйство', gov: 'Феодализм', tech: 4, pop: '1.1 млрд', desc: 'Orerve. Феодальные поместья и старые обычаи.' },
-    Ensoreus: { eco: 'Промышленность', gov: 'Корпорация', tech: 10, pop: '4.0 млрд', desc: 'Ensoreus. Промышленный улей корпораций.' }
-  };
-
   const TITLES = {
     dock: 'Погрузка', launch: 'Старт', transit: 'Перелёт', jump: 'Гиперпрыжок',
     arrival: 'Прибытие', pirates: 'Пираты', combat: 'Бой', quiet: 'Тишина',
-    approach: 'Заход на планету', docking: 'Стыковка', witchspace: 'Ведьм-пространство',
+    mining: 'Добыча', scoop: 'Заправка',
+    approach: 'Заход на планету', docking: 'Стыковка', witchspace: 'Ведьмин космос',
     raxxla: 'RAXXLA'
   };
 
@@ -2862,6 +3435,7 @@
   }
 
   window.EliteStory = {
+    WORLD_DEFAULT: Object.assign({}, WORLD_DEFAULT),
     create(opts) {
       opts = opts || {};
       const seed = (opts.seed == null) ? (Math.floor(Math.random() * 1e9)) : (opts.seed >>> 0);
@@ -2883,105 +3457,384 @@
       const MESH = {
         cobra: shipMesh('Кобра Mk III'),
         station: coriolisMesh(),
+        dodo: shipMesh('Додо'),
         asteroid: shipMesh('Астероид'),
         boulder: shipMesh('Валун'),
+        mamba: shipMesh('Мамба'),
+        generation: window.CELESTIAL.generation(),
         pirate: PIRATE_NAMES.map((n) => ({ name: n, mesh: shipMesh(n) })).filter((p) => p.mesh),
         thargoid: window.CELESTIAL.thargoid(),
         thargon: window.CELESTIAL.thargon(),
         crate: window.CELESTIAL.crate(1),
         canister: shipMesh('Канистра'),
         pod: shipMesh('Спасательная капсула'),
+        /* Оригинальные грузовые формы: SHIP_PLATE (Alloys, item 9),
+           SHIP_SPLINTER (Minerals, item 12) и SHIP_ESCAPE_POD (Slaves,
+           item 3). Вершины и рёбра взяты из блупринтов, грани не нужны —
+           это плоские/рваные предметы, их рисуем каркасом. */
+        plate: {
+          name: 'Плита',
+          v: [[-15, -22, -9], [-15, 38, -9], [19, 32, 11], [10, -46, 6]],
+          e: [[0, 1], [1, 2], [2, 3], [3, 0]], n: [], t: []
+        },
+        splinter: {
+          name: 'Осколок',
+          v: [[-24, -25, 16], [0, 12, -10], [11, -6, 2], [12, 42, 7]],
+          e: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [3, 1]], n: [], t: []
+        },
         viper: shipMesh('Вайпер'),
         graticule: window.CELESTIAL.graticule()
+      };
+
+      /* Слот станции в нормализованных координатах меша: движок приводит
+         меш к единичному радиусу от центра масс, поэтому и плоскость слота
+         надо считать там же. Иначе Додо садится мимо своего проёма. */
+      function normStation(mesh, slotZ, hw, hh) {
+        const n = mesh.v.length;
+        let cx = 0, cy = 0, cz = 0;
+        for (const q of mesh.v) { cx += q[0]; cy += q[1]; cz += q[2]; }
+        cx /= n; cy /= n; cz /= n;
+        let rad = 0;
+        for (const q of mesh.v) rad = Math.max(rad, Math.hypot(q[0]-cx, q[1]-cy, q[2]-cz));
+        rad = rad || 1;
+        return { mesh, slotZ: (slotZ - cz) / rad, slotHW: hw / rad, slotHH: hh / rad };
+      }
+      const STATION_TYPES = {
+        coriolis: normStation(MESH.station, 160, 15, 33),
+        dodo: MESH.dodo ? normStation(MESH.dodo, 196, 16, 32) : null
       };
 
       const S = {
         t: 0, seed, chapter: 0,
         look: { planet: 'solid', ship: 'wire', fill: 1, edge: 1, dust: true, engine: false, shipColor: [0.70, 0.94, 1] },
+        world: Object.assign({}, WORLD_DEFAULT, opts.world || {}),
+        galaxy: 1, jumpsInGalaxy: 0, bannerSeq: 0, banner: null,
         phase: 'dock', pt: 0, dur: 15,
         sys: null, from: 'Lave', dest: 'Diso',
         ship: {
           pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, pitch: 0, roll: 0,
           hull: 100, shieldF: 100, shieldA: 100, energy: 100, laserHeat: 0, cabin: 21,
-          missiles: 4, fuel: 7.0, cash: 100.0, kills: 0, cargo: null, legal: 'CLEAN'
+          missiles: 3, fuel: 7.0, cash: 100.0, kills: 0, cargo: null, legal: 'CLEAN'
         },
+        playerShip: 'Кобра Mk III', playerMesh: null, shipValue: 900, shipScale: SHIP_SCALE, cargoMax: 20,
+        baseCargo: 20,
+        gear: {
+          cargoBay: false, ecm: false, laser: 'pulse', scoop: false, escape: false,
+          bomb: false, energy: false, docking: false, galDrive: false, mining: false
+        },
+        lastTradeChapter: -99, bestTrade: 0, bestTradeName: '',
         crates: [], pirates: [], thargoids: [], thargons: [], police: null,
+        traffic: [], trafficSpawned: false, trafficNear: false, rumor: null, raxxlaHints: 0,
+        mineRock: null, mine: null, mined: false, scooped: false, scanWarn: false, jettison: [],
+        light: [0.88, 0.42, 0.14],
         lasers: [], sparks: [], wake: [], dust: [], missiles: [], loot: [], ecm: null, ecmCd: 0,
         log: [], events: [], statics: [], staticsVersion: 0,
         camMode: 'auto', shot: null, cam: null,
         background: [0.012, 0.016, 0.030], starsOn: true,
         witch: false, flash: 0, shake: 0,
-        seenThargoid: false, seenRaxxla: false, raxxlaDue: false, jumpsSinceRaxxla: 0,
-        jumps: 0, nextJumpEvent: null, visited: { Lave: 1 }, route: ['Lave'],
+        seenThargoid: false, seenRaxxla: false, seenGeneration: false, seenCougar: false, seenHermit: false,
+        cougar: null, raxxlaGalaxy: 0, raxxlaDue: false, jumpsSinceRaxxla: 0,
+        jumps: 0, jumpDistance: 0, fist: 0, nextJumpEvent: null, visited: { '1:Lave': 1 }, route: ['Lave'],
         piratesPending: false, combatOutcome: null,
         title: 'Погрузка', start: true, intro: true
       };
+      S.playerMesh = MESH.cobra;
       S.ship.cargo = { name: 'Пища', tons: 12 };
       S.log = [];
 
+      function systemOf(name) {
+        const arr = GALAXIES[clamp(S.galaxy - 1, 0, GALAXIES.length - 1)];
+        return SYS_INDEX[clamp(S.galaxy - 1, 0, GALAXIES.length - 1)][name] || null;
+      }
       function info(name) {
-        const L = SYSTEM_LORE[name];
-        if (L) return { economy: L.eco, government: L.gov, tech: L.tech, pop: L.pop, desc: L.desc };
-        const h = hashStr(name);
+        const sys = systemOf(name);
+        if (!sys) {
+          return {
+            economy: 'НЕИЗВЕСТНО', government: 'НЕИЗВЕСТНО', tech: 1,
+            pop: '—', desc: '', eco: 0, gov: 0, productivity: 0, radius: 0,
+            species: '—', x: 0, y: 0, gx: 0, gy: 0
+          };
+        }
         return {
-          economy: ECO[h % ECO.length],
-          government: GOV[(h >>> 3) % GOV.length],
-          tech: 1 + ((h >>> 7) % 12),
-          pop: (0.2 + ((h >>> 11) % 90) / 10).toFixed(1) + ' млрд'
+          economy: ECO8[sys.eco], government: GOV[sys.gov], tech: sys.tech,
+          pop: sys.pop.toFixed(1) + ' млрд', desc: descFor(sys),
+          eco: sys.eco, gov: sys.gov, productivity: sys.productivity,
+          radius: sys.radius, species: sys.species,
+          x: sys.x, y: sys.y, gx: sys.gx, gy: sys.gy, index: sys.index
+        };
+      }
+      function ecoIndex(inf) { return inf && inf.eco != null ? inf.eco : 0; }
+      function systemNames() {
+        return GALAXIES[clamp(S.galaxy - 1, 0, GALAXIES.length - 1)].map((x) => x.name);
+      }
+      function distanceLy(a, b) {
+        const A = systemOf(a), B = systemOf(b);
+        if (!A || !B) return 0;
+        return Math.round(Math.hypot((A.x - B.x) * 0.4, (A.y - B.y) * 0.4) * 10) / 10;
+      }
+
+      /* ── экономика ──
+         Цена и запас считаются по формулам QQ23: база, маска, экономика.
+         Цена живёт до следующего прибытия, запас меняется от сделок. */
+      const MARKET_CACHE = {};
+      function marketRandom(sys) {
+        const r = mulberry32((sys.seed[1] ^ (sys.seed[2] << 8) ^ 0x51ed270b) >>> 0);
+        return Math.floor(r() * 256) & 0xff;
+      }
+      function marketOf(name) {
+        const key = S.galaxy + ':' + name;
+        if (MARKET_CACHE[key]) return MARKET_CACHE[key];
+        const sys = systemOf(name);
+        if (!sys) {
+          const empty = {};
+          for (const it of MARKET_ITEMS) empty[it.name] = { price: it.base * 0.4, qty: 0, unit: it.unit, legal: it.legal };
+          MARKET_CACHE[key] = empty;
+          return empty;
+        }
+        const random = marketRandom(sys);
+        const out = {};
+        for (const it of MARKET_ITEMS) {
+          const price = Math.max(0.1, Math.round(((it.base + (random & it.mask) + sys.eco * it.factor) * 4 / 10) * 10) / 10);
+          let qty = it.qty + (random & it.mask) - sys.eco * it.factor;
+          if (qty < 0) qty = 0; else qty %= 64;
+          out[it.name] = { price, qty, unit: it.unit, legal: it.legal };
+        }
+        MARKET_CACHE[key] = out;
+        return out;
+      }
+      /* Запас обновляется при каждом заходе на станцию: иначе маршрут
+         вырабатывается досуха и торговля умирает. Цена не меняется. */
+      function refreshMarket(name) {
+        const sys = systemOf(name);
+        if (!sys) return;
+        const m = marketOf(name);
+        const random = marketRandom(sys);
+        for (const it of MARKET_ITEMS) {
+          let qty = it.qty + (random & it.mask) - sys.eco * it.factor;
+          if (qty < 0) qty = 0; else qty %= 64;
+          m[it.name].qty = qty;
+        }
+      }
+      /* Куда везти: только достижимые системы, только товар со стоком.
+         Из верхушки маржи выбираем не строго лучший, а случайный. */
+      function chooseCargo() {
+        const here = marketOf(S.sys.name);
+        const range = (S.world.on && S.world.scoop) ? 7 : Math.max(0.5, S.ship.fuel);
+        const cands = [];
+        for (const c of MARKET_ITEMS) {
+          const cost = here[c.name].price;
+          const stock = here[c.name].qty;
+          if (stock <= 0 || cost <= 0) continue;
+          for (const n of systemNames()) {
+            if (n === S.sys.name) continue;
+            const d = distanceLy(S.sys.name, n);
+            if (d > range + 0.01) continue;
+            const sale = marketOf(n)[c.name].price;
+            if (sale > cost) cands.push({ name: c.name, dest: n, cost, sale, dist: d });
+          }
+        }
+        cands.sort((a, b) => ((b.sale - b.cost) / Math.max(1, b.dist)) - ((a.sale - a.cost) / Math.max(1, a.dist)));
+        const top = cands.slice(0, Math.min(8, cands.length));
+        const c = top.length ? pick(rng, top) : null;
+        if (!c) {
+          const near = systemNames().filter((n) => n !== S.sys.name).sort((a, b) => distanceLy(S.sys.name, a) - distanceLy(S.sys.name, b));
+          const dest = near[0] || S.sys.name;
+          return { name: 'Пища', dest, cost: here['Пища'].price, sale: marketOf(dest)['Пища'].price, tons: 1, dist: distanceLy(S.sys.name, dest) };
+        }
+        const stock = here[c.name].qty;
+        const tons = Math.max(1, Math.min(S.cargoMax, stock, 5 + Math.floor(rng() * 13)));
+        return { name: c.name, dest: c.dest, cost: c.cost, sale: c.sale, tons, dist: c.dist };
+      }
+
+      /* Груз — не одно название, а манифест: в трюм попадают канистры из
+         боя, и каждую надо продать по её собственной цене. */
+      function cargoMix(c) {
+        if (!c) return {};
+        if (c.mix) return c.mix;
+        if (!c.name || !c.tons) return {};
+        return { [c.name]: { tons: c.tons, cost: c.cost == null ? 0 : c.cost } };
+      }
+      function cargoLabel(c) {
+        const mix = cargoMix(c);
+        const keys = Object.keys(mix);
+        let tons = 0;
+        for (const k of keys) tons += mix[k].tons;
+        return { name: keys.length === 0 ? '—' : (keys.length > 1 ? 'Разное' : keys[0]), tons };
+      }
+      /* Манифест для панели: каждая строка со своим цветом. Сортировка по
+         тоннажу, чтобы самое ценное не пряталось за «Разным». */
+      function cargoManifest(c) {
+        const mix = cargoMix(c);
+        const out = [];
+        for (const name of Object.keys(mix)) {
+          out.push({ name, tons: mix[name].tons, color: goodsOf(name).color });
+        }
+        out.sort((a, b) => b.tons - a.tons || a.name.localeCompare(b.name));
+        return out;
+      }
+      /* Какой товар грузят сейчас — для цвета ящиков в доке. */
+      function cargoPickName() {
+        const mix = cargoMix(S.ship.cargo);
+        const names = Object.keys(mix);
+        if (!names.length) return 'Пища';
+        let total = 0;
+        for (const n of names) total += mix[n].tons;
+        let r = rng() * total;
+        for (const n of names) {
+          r -= mix[n].tons;
+          if (r <= 0) return n;
+        }
+        return names[0];
+      }
+      function setCargo(name, tons, cost, at) {
+        S.ship.cargo = { name, tons, cost, at, mix: { [name]: { tons, cost } } };
+      }
+      function addCargo(name, n, cost) {
+        const c = S.ship.cargo || (S.ship.cargo = { name, tons: 0 });
+        if (!c.mix) c.mix = cargoMix(c);
+        const it = c.mix[name] || (c.mix[name] = { tons: 0, cost: cost == null ? 0 : cost });
+        it.tons += n;
+        const label = cargoLabel(c);
+        c.name = label.name;
+        c.tons = label.tons;
+      }
+
+      /* Карта: настоящие координаты из сидов, 1 клетка = 0.4 св. года. */
+      function mapPoint(name) {
+        const sys = systemOf(name);
+        if (sys) return { x: sys.x / 255, y: sys.y / 127 };
+        return { x: 0.92, y: 0.08 };
+      }
+      function mapData() {
+        const names = systemNames().slice();
+        if (S.seenRaxxla && S.raxxlaGalaxy === S.galaxy && names.indexOf('Raxxla') < 0) names.push('Raxxla');
+        const systems = names.map((n) => {
+          const p = mapPoint(n);
+          const d = S.sys ? distanceLy(S.sys.name, n) : 0;
+          return {
+            name: n, x: p.x, y: p.y,
+            visited: !!S.visited[S.galaxy + ':' + n],
+            current: !!S.sys && S.sys.name === n,
+            dest: n === S.dest,
+            dist: d, reachable: d <= S.ship.fuel + 0.01
+          };
+        });
+        const route = S.route.map((n) => Object.assign({ name: n }, mapPoint(n)));
+        return {
+          systems, route, jumps: S.jumps, from: S.from, dest: S.dest,
+          raxxla: !!S.seenRaxxla, thargoid: !!S.seenThargoid,
+          galaxy: S.galaxy, galaxies: GALAXIES.length,
+          fuel: S.ship.fuel, destDist: S.sys ? distanceLy(S.sys.name, S.dest) : 0,
+          reach: S.ship.fuel
         };
       }
 
-      function ecoIndex(inf) { return Math.max(0, ECO.indexOf(inf.economy)); }
-
-      /* Карта галактики: положения систем выводятся из имени, поэтому
-         карта одного seed всегда одна и та же. */
-      const MAP_POINTS = {};
-      function mapPoint(name) {
-        if (MAP_POINTS[name]) return MAP_POINTS[name];
-        const r = mulberry32(hashStr(name) ^ 0x9e3779b9);
-        const a = r() * TAU, rad = 0.06 + Math.sqrt(r()) * 0.34;
-        const p = { x: 0.5 + Math.cos(a) * rad * 1.18, y: 0.5 + Math.sin(a) * rad * 0.92 };
-        MAP_POINTS[name] = p;
-        return p;
-      }
-      function mapData() {
-        const names = SYSTEMS.slice();
-        if (S.seenRaxxla && names.indexOf('Raxxla') < 0) names.push('Raxxla');
-        const systems = names.map((n) => {
-          const p = mapPoint(n);
-          return { name: n, x: p.x, y: p.y, visited: !!S.visited[n], current: !!S.sys && S.sys.name === n, dest: n === S.dest };
-        });
-        const route = S.route.map((n) => Object.assign({ name: n }, mapPoint(n)));
-        return { systems, route, jumps: S.jumps, from: S.from, dest: S.dest, raxxla: !!S.seenRaxxla, thargoid: !!S.seenThargoid };
+      /* Мир системы: тип планеты выбирается по экономике, но с разбросом,
+         иначе «сельское хозяйство» всегда океан, а «промышленность» —
+         всегда серый камень. */
+      function planetKindFor(inf, roll) {
+        const eco = ecoIndex(inf);
+        if (eco === 0 || eco === 5) return roll < 0.48 ? 'gas' : roll < 0.78 ? 'ocean' : 'desert';
+        if (eco === 1 || eco === 6) return roll < 0.45 ? 'ocean' : roll < 0.75 ? 'rock' : 'desert';
+        if (eco === 2 || eco === 7) return roll < 0.50 ? 'desert' : roll < 0.78 ? 'rock' : 'ice';
+        return roll < 0.38 ? 'rock' : roll < 0.62 ? 'ice' : roll < 0.82 ? 'desert' : 'gas';
       }
 
       /* ── система ── */
       function buildSystem(name, kind) {
         const isRax = kind === 'raxxla';
-        const sd = (hashStr(name) ^ seed) >>> 0;
+        const sd = (hashStr(name) ^ seed ^ (S.galaxy > 1 ? S.galaxy * 0x9e3779b1 : 0)) >>> 0;
         const r = mulberry32(sd);
-        const planetR = isRax ? 230 : 150 + r() * 80;
+        const inf = info(name);
+        const worlds = !!(S.world.on && S.world.worlds);
+        const pKind = isRax ? 'raxxla' : (worlds ? planetKindFor(inf, r()) : 'rock');
+        const planetR = isRax ? 230 : (pKind === 'gas' ? 200 + r() * 90 : 150 + r() * 80);
         const planetPos = isRax ? [-420, -110, -980] : [-300 + (r()-0.5)*160, -60 + (r()-0.5)*70, -640 - r()*160];
-        const stationPos = [planetPos[0] + 300 + r()*80, planetPos[1] + 50, planetPos[2] + 380];
+        /* Станция выше поверхности на добрый радиус: слот смотрит на
+           планету, но вылет и заход не должны упираться в неё. */
+        const stationPos = [planetPos[0] + 520 + r()*100, planetPos[1] + 70, planetPos[2] + 660];
         const moonPos = [planetPos[0] + 620, planetPos[1] + 180, planetPos[2] - 260];
         const jumpPos = [1650, 360, 1150];
-        const sunPos = [planetPos[0] + 1900, planetPos[1] + 900, planetPos[2] + 300];
+        /* Направление на солнце разное от системы к системе: свет на
+           планете и станции тоже становится своим. */
+        let sunPos;
+        if (worlds) {
+          const sa = r() * TAU, sr = 1700 + r() * 900;
+          sunPos = [planetPos[0] + Math.cos(sa) * sr, planetPos[1] + 500 + r() * 900, planetPos[2] + Math.sin(sa) * sr];
+        } else {
+          sunPos = [planetPos[0] + 1900, planetPos[1] + 900, planetPos[2] + 300];
+        }
+        const star = worlds ? STARS[((hashStr(name + ':star') ^ seed) >>> 0) % STARS.length] : STARS[0];
 
-        const planet = window.CELESTIAL.planet(sd, { kind: isRax ? 'raxxla' : 'rock', radius: 1, level: 3 });
-        const moon = window.CELESTIAL.planet(sd ^ 0x9e37, { kind: 'ice', radius: 1, level: 2 });
-        const ring = isRax ? window.CELESTIAL.ring(1.55, 2.25, { segments: 120, seed: sd }) : null;
+        const planet = window.CELESTIAL.planet(sd, { kind: pKind, radius: 1, level: 3 });
+        const moonKind = worlds ? pick(r, ['ice', 'rock', 'desert', 'ocean']) : 'ice';
+        const moon = window.CELESTIAL.planet(sd ^ 0x9e37, { kind: moonKind, radius: 1, level: 2 });
+        let ring = null, ringRot = [0.42, 0.25, 0.1];
+        if (isRax) ring = window.CELESTIAL.ring(1.55, 2.25, { segments: 120, seed: sd });
+        else if (worlds && pKind === 'gas' && r() < 0.6) {
+          ring = window.CELESTIAL.ring(1.5 + r()*0.3, 2.0 + r()*0.55, { segments: 110, seed: sd, color: [0.64, 0.58, 0.47] });
+          ringRot = [r()*0.6 - 0.1, r()*TAU, (r()-0.5)*0.5];
+        }
 
         const asteroids = [];
+        const beltRocks = [];
         if (!isRax) {
-          const belt = 7;
-          for (let i = 0; i < belt; i++) {
-            const a = r() * TAU, d = 980 + r() * 620;
-            asteroids.push({
-              mesh: r() < 0.5 ? MESH.asteroid : MESH.boulder,
-              pos: [planetPos[0] + Math.cos(a) * d, planetPos[1] + (r()-0.5)*300, planetPos[2] + Math.sin(a) * d * 0.8],
-              scale: 2.5 + r() * 3.5,
-              rot: [r()*TAU, r()*TAU, r()*TAU]
-            });
+          if (S.world.on && S.world.rocks) {
+            const dens = clamp(S.world.beltDensity == null ? 0.3 : S.world.beltDensity, 0, 1);
+            /* Ползунок — доля миров с поясом: 0.3 значит примерно каждый
+               третий, 1 — все. Густота растёт вместе с ним, но число
+               камней внутри пояса всё равно своё. */
+            const chance = dens;
+            if (r() < chance) {
+              const rich = 0.35 + dens * 0.65;
+              const flavor = r();
+              let count = Math.round(6 + rich * 26 + (r() - 0.5) * 10);
+              if (flavor < 0.25) count = Math.max(5, Math.round(count * 0.55));
+              else if (flavor > 0.8) count = Math.round(count * 1.35);
+              /* Два оригинала (9 и 7 вершин) и два процедурных низких
+                 камня: 20 граней вместо 80 — пояс читается как в 1984-м. */
+              const shapes = [
+                MESH.asteroid, MESH.boulder,
+                ...[0, 1].map((i) => window.CELESTIAL.asteroid((sd ^ (i * 0x9e3779b1)) >>> 0, { level: 0 }))
+              ];
+              for (let i = 0; i < count; i++) {
+                const a = r() * TAU, d = planetR * (2.0 + r() * 2.2);
+                const y = (r() - 0.5) * planetR * 0.55;
+                beltRocks.push({
+                  mesh: shapes[i % shapes.length],
+                  a, d, y,
+                  pos: [planetPos[0] + Math.cos(a) * d, planetPos[1] + y, planetPos[2] + Math.sin(a) * d * 0.84],
+                  rot: [r()*TAU, r()*TAU, r()*TAU],
+                  spin: [(r()-0.5)*0.5, (r()-0.5)*0.4, (r()-0.5)*0.35],
+                  speed: (0.008 + r()*0.018) * (r() < 0.5 ? -1 : 1),
+                  scale: 3 + r() * 15,
+                  color: [0.44 + r()*0.12, 0.40 + r()*0.10, 0.36 + r()*0.08]
+                });
+              }
+            } else {
+              /* без пояса обычно пусто, но иногда — пара одиночных камней */
+              const lone = dens > 0.1 && r() < 0.3 ? 1 + Math.floor(r() * 3) : 0;
+              for (let i = 0; i < lone; i++) {
+                const a = r() * TAU, d = planetR * (1.6 + r() * 2.0);
+                asteroids.push({
+                  mesh: r() < 0.5 ? MESH.asteroid : MESH.boulder,
+                  pos: [planetPos[0] + Math.cos(a) * d, planetPos[1] + (r()-0.5)*planetR*0.6, planetPos[2] + Math.sin(a) * d * 0.8],
+                  scale: 3 + r() * 7,
+                  rot: [r()*TAU, r()*TAU, r()*TAU]
+                });
+              }
+            }
+          } else {
+            const belt = 7;
+            for (let i = 0; i < belt; i++) {
+              const a = r() * TAU, d = 980 + r() * 620;
+              asteroids.push({
+                mesh: r() < 0.5 ? MESH.asteroid : MESH.boulder,
+                pos: [planetPos[0] + Math.cos(a) * d, planetPos[1] + (r()-0.5)*300, planetPos[2] + Math.sin(a) * d * 0.8],
+                scale: 2.5 + r() * 3.5,
+                rot: [r()*TAU, r()*TAU, r()*TAU]
+              });
+            }
           }
         }
 
@@ -2989,21 +3842,81 @@
           { kind: 'planet', mesh: planet, pos: planetPos, scale: planetR, alpha: 1 }
         ];
         if (!isRax) staticBase.push({ kind: 'moon', mesh: moon, pos: moonPos, scale: 22 + r()*14, alpha: 1 });
-        if (ring) staticBase.push({ kind: 'ring', mesh: ring, pos: planetPos, scale: planetR * 1.18, rot: [0.42, 0.25, 0.1], faces: false, edgeAlpha: 0.62 });
+        if (ring) staticBase.push({ kind: 'ring', mesh: ring, pos: planetPos, scale: planetR * 1.18, rot: ringRot, faces: false, edgeAlpha: 0.62 });
         for (const a of asteroids) staticBase.push({ kind: 'rock', mesh: a.mesh, pos: a.pos, rot: a.rot, scale: a.scale, alpha: 1, edgeAlpha: 0.26 });
 
+        /* Tionisla: кладбище кораблей. Мёртвые корпуса на орбите — не
+           событие и не награда, просто место, куда однажды прилетаешь. */
+        const graveyard = [];
+        if (S.world.on && S.world.galaxies && !isRax && name === 'Tionisla' && S.galaxy === 1) {
+          const hulks = ['Питон', 'Боа', 'Транспортёр', 'Кобра Mk I', 'Кобра Mk III'];
+          const center = [planetPos[0] + planetR * 0.30, planetPos[1] + planetR * 0.10, planetPos[2] + planetR * 1.6];
+          for (let i = 0; i < 16; i++) {
+            const a = r() * TAU, d = planetR * (0.35 + r() * 1.1);
+            const p = [center[0] + Math.cos(a) * d, center[1] + (r() - 0.5) * planetR * 0.9, center[2] + Math.sin(a) * d * 0.85];
+            graveyard.push(p);
+            staticBase.push({
+              kind: 'hulk', mesh: shipMesh(pick(r, hulks)), faces: false, edges: true,
+              pos: p, rot: [r() * TAU, r() * TAU, r() * TAU], scale: 9 + r() * 10,
+              color: [0.66, 0.74, 0.82], alpha: 1, edgeAlpha: 0.3
+            });
+          }
+        }
+
+        const stationKind = (!isRax && S.world.on && S.world.stations && inf.tech >= 10)
+          ? 'dodo' : 'coriolis';
+        const st = STATION_TYPES[stationKind] || STATION_TYPES.coriolis;
+        /* Редкие встречи: пиратская база в камне и мёртвый поколенческий
+           корабль. Оба — статика системы, поэтому видны и с камеры, и
+           при обычном облёте. */
+        let hermit = null;
+        if (!isRax && S.world.on && S.world.stations && S.world.rocks &&
+            beltRocks.length && rng() < 0.10) {
+          const a = rng() * TAU, d = planetR * (2.1 + rng() * 0.8);
+          const pos = [planetPos[0] + Math.cos(a) * d, planetPos[1] + (rng() - 0.5) * planetR * 0.4,
+                       planetPos[2] + Math.sin(a) * d * 0.84];
+          const n = unit(sub(planetPos, pos));
+          let rv = unit(crs(n, UP));
+          if (len(rv) < 0.1) rv = [1, 0, 0];
+          hermit = {
+            pos, n, r: rv, u: unit(crs(rv, n)),
+            scale: 26 + rng() * 16, rot: [rng() * TAU, rng() * TAU, rng() * TAU]
+          };
+          staticBase.push({
+            kind: 'hermit', mesh: MESH.asteroid, pos, rot: hermit.rot, scale: hermit.scale,
+            color: [0.62, 0.56, 0.46], alpha: 0.55, edgeAlpha: 0.45
+          });
+        }
+        let generation = null;
+        if (!isRax && S.world.on && S.world.worlds && rng() < 0.035) {
+          const a = rng() * TAU, d = 900 + rng() * 600;
+          const pos = [planetPos[0] + Math.cos(a) * d, planetPos[1] + 180 + rng() * 160,
+                       planetPos[2] + Math.sin(a) * d * 0.8];
+          generation = { pos, scale: 48 + rng() * 30, rot: [rng() * TAU, rng() * TAU, rng() * TAU] };
+          staticBase.push({
+            kind: 'generation', mesh: MESH.generation, pos, rot: generation.rot,
+            scale: generation.scale, faces: false, edges: true,
+            color: [0.52, 0.62, 0.72], alpha: 1, edgeAlpha: 0.32
+          });
+        }
         const sys = {
-          name, kind: isRax ? 'raxxla' : 'normal', info: info(name),
-          planet: { pos: planetPos, R: planetR }, moon: { pos: moonPos, R: 26 },
-          station: { pos: stationPos, R: STATION_SCALE, rot: 0 },
-          sun: { pos: sunPos, size: isRax ? 420 : 380, color: isRax ? [0.55, 0.95, 0.75] : [1.0, 0.82, 0.55] },
-          jump: { pos: jumpPos }, staticBase, statics: []
+          name, kind: isRax ? 'raxxla' : 'normal', info: inf,
+          planet: { pos: planetPos, R: planetR, kind: pKind }, moon: { pos: moonPos, R: 26, kind: moonKind },
+          station: {
+            pos: stationPos, R: STATION_SCALE, rot: 0, kind: stationKind,
+            mesh: st.mesh, slotZ: st.slotZ, slotHW: st.slotHW, slotHH: st.slotHH
+          },
+          sun: { pos: sunPos, size: isRax ? 420 : star.size, color: isRax ? [0.55, 0.95, 0.75] : star.color },
+          light: unit(sub(sunPos, planetPos)),
+          jump: { pos: jumpPos }, staticBase, statics: [], graveyard, belt: beltRocks,
+          hermit, generation
         };
         return sys;
       }
 
       function setSystem(sys) {
         S.sys = sys;
+        S.light = sys.light || [0.88, 0.42, 0.14];
         S.staticBase = sys.staticBase || [];
         restyleStatics();
         S.staticsVersion++;
@@ -3035,22 +3948,37 @@
       }
 
       function stationPose() {
-        const rot = [0.10, 0.35, S.t * 0.32];
+        const st0 = S.sys.station;
+        /* Слот смотрит на планету: ось «планета—станция» задаёт нормаль,
+           а S.t * 0.32 катит сам слот вокруг неё. */
+        let rx = 0.10, ry = 0.35;
+        const planet = S.sys.planet;
+        if (planet) {
+          const n0 = unit(sub(planet.pos, st0.pos));
+          rx = Math.asin(clamp(-n0[1], -1, 1));
+          ry = Math.atan2(n0[0], n0[2]);
+        }
+        const rot = [rx, ry, S.t * 0.32];
         const R = rotM(rot[0], rot[1], rot[2]);
         return {
           rot,
           n: rotV(R, [0, 0, 1]),   // наружу из слота
           u: rotV(R, [0, 1, 0]),
           r: rotV(R, [1, 0, 0]),
-          pos: S.sys.station.pos,
-          R: S.sys.station.R
+          pos: st0.pos,
+          R: st0.R,
+          kind: st0.kind || 'coriolis',
+          mesh: st0.mesh || MESH.station,
+          slotZ: st0.slotZ == null ? SLOT_Z : st0.slotZ,
+          slotHW: st0.slotHW == null ? SLOT_HW : st0.slotHW,
+          slotHH: st0.slotHH == null ? SLOT_HH : st0.slotHH
         };
       }
       /* Плоскость слота и точки на его оси. d — смещение от плоскости
          слота наружу (плюс) или внутрь станции (минус). */
       function slotMouth() {
         const st = stationPose();
-        return { p: add(st.pos, mul(st.n, st.R * SLOT_Z)), n: st.n, u: st.u, r: st.r, rot: st.rot, st };
+        return { p: add(st.pos, mul(st.n, st.R * st.slotZ)), n: st.n, u: st.u, r: st.r, rot: st.rot, st };
       }
       function stationOut(d) {
         const m = slotMouth();
@@ -3070,21 +3998,54 @@
         if (p === 'dock') { S.fadeIn = 1; }
         if (p === 'jump') S.shot = { name: 'ship', until: S.t + 6 };
         if (p === 'witchspace') S.shot = { name: 'thargoid', until: S.t + 8 };
-        if (p === 'docking') S.shot = { name: 'station', until: S.t + 7 };
+        if (p === 'docking') {
+          S.shot = { name: 'station', until: S.t + 7 };
+          /* Проверки оригинала: угол входа 26°, крен слота 33.6°. */
+          const sl = stationOut(80);
+          const f = forward(S.ship);
+          const R = rotM(S.ship.pitch, S.ship.yaw, S.ship.roll || 0);
+          const up = rotV(R, [0, 1, 0]);
+          S.dockAngle = Math.acos(clamp(dot(f, mul(sl.n, -1)), -1, 1)) * 180 / Math.PI;
+          S.dockRoll = Math.acos(clamp(dot(up, sl.u), -1, 1)) * 180 / Math.PI;
+          if (!S.dockComputer && (S.dockAngle > 26 || S.dockRoll > 33.6)) S.dockScrape = true;
+        }
         if (p === 'approach') {
           const st = stationPose();
           S.approachFrom = Math.max(160, dot(sub(S.ship.pos, st.pos), st.n));
+          /* заход не строго по оси: командир выравнивается уже у самого
+             канала, как при ручной посадке. Смещение гаснет к воротам. */
+          S.dockComputer = !!S.gear.docking;
+          S.dockSide = rng() < 0.5 ? -1 : 1;
+          S.dockScrape = rng() < (S.dockComputer ? 0.04 : 0.28);
+          S.scraped = false;
+          S.approachSide = S.dockSide * (38 + rng() * 58) * (S.dockComputer ? 0.7 : 1.25);
+          S.approachUp = (rng() - 0.5) * 26;
         }
         if (p === 'launch') {
+          /* Таможня оригинала: BAD = (рабы + наркотики) * 2 + оружие;
+             FIST поднимается до этого значения при вылете. */
+          const bad = contrabandScore();
+          if (bad > S.fist) {
+            S.fist = bad;
+            updateLegal();
+            say('Таможня: контрабанда в трюме. Статус ' + S.ship.legal + '.', 'warn');
+          }
           const sl = stationOut(36);
           S.launchRings = [];
           for (let i = 0; i < 16; i++) {
             S.launchRings.push({ c: add(sl.p, mul(sl.n, 10 + i * 13)), r: 1.8 + i * 1.05, n: sl.n, u: sl.u, rv: sl.r });
           }
+          /* На старте камера — за кормой, в тоннель; режиссёр не режет
+             кадр, пока корабль не пройдёт кольца. */
+          S.shot = { name: 'launch', until: S.t + 9 };
         }
         if (p === 'combat') S.shot = { name: 'ship', until: S.t + 6 };
         if (p === 'raxxla') S.shot = { name: 'raxxla', until: S.t + 9 };
-        if (p === 'witchspace') { S.witch = true; S.background = [0.004, 0.022, 0.012]; S.starsOn = false; setSystem({ name: 'ВЕДЬМ-ПРОСТРАНСТВО', kind: 'witch', info: {}, planet: { pos: [0,0,-900], R: 1 }, moon: { pos: [0,0,0], R: 1 }, station: { pos: [0,0,0], R: 1 }, sun: { pos: [0,0,-3000], size: 1, color: [0,1,0] }, jump: { pos: [0,0,0] }, statics: [] }); }
+        if (p === 'transit') spawnTraffic();
+        if (p === 'jump') S.traffic = [];
+        if (p === 'mining') S.shot = { name: 'mining', until: S.t + 10 };
+        if (p === 'scoop') S.shot = { name: 'scoop', until: S.t + 10 };
+        if (p === 'witchspace') { S.witch = true; S.background = [0.004, 0.022, 0.012]; S.starsOn = false; setSystem({ name: 'ВЕДЬМИН КОСМОС', kind: 'witch', info: {}, planet: { pos: [0,0,-900], R: 1 }, moon: { pos: [0,0,0], R: 1 }, station: { pos: [0,0,0], R: 1 }, sun: { pos: [0,0,-3000], size: 1, color: [0,1,0] }, jump: { pos: [0,0,0] }, statics: [] }); }
         else if (S.witch) { S.witch = false; S.background = [0.012, 0.016, 0.030]; S.starsOn = true; }
       }
 
@@ -3099,6 +4060,7 @@
       setSystem(startSys);
       S.sys.name = 'Lave';
       S.dest = 'Diso';
+      setCargo('Пища', 12, marketOf('Lave')['Пища'].price, 'Lave');
       const startSlot = stationOut(36);
       S.ship.pos = startSlot.p;
       S.ship.yaw = Math.atan2(startSlot.n[0], startSlot.n[2]);
@@ -3171,6 +4133,255 @@
         const u0 = rotV(R, [0, 1, 0]), r0 = rotV(R, [1, 0, 0]);
         const roll = -Math.atan2(dot(upAim, r0), dot(upAim, u0));
         b.roll = angleLerp(b.roll || 0, roll, 1 - Math.exp(-dt * 2.1));
+      }
+
+      /* ── корабли в мире ── */
+      function showBanner(text, sub) {
+        S.banner = { text, sub: sub || '', id: ++S.bannerSeq };
+      }
+
+      /* Слухи о Raxxla: 2–3 реплики в баре, пока идёт погрузка. Каждый
+         слух приближает легенду — она должна быть заслужена. */
+      function scheduleRumors() {
+        S.rumor = null;
+        const W = S.world;
+        if (!W.on || !W.rumors || S.seenRaxxla || S.chapter < 1) return;
+        if (rng() > clamp(W.rumorChance == null ? 0.55 : W.rumorChance, 0, 1)) return;
+        const pool = RUMORS.slice();
+        const lines = [];
+        const n = 2 + (rng() < 0.5 ? 1 : 0);
+        while (lines.length < n && pool.length) {
+          lines.push(pool.splice(Math.floor(rng() * pool.length) % pool.length, 1)[0]);
+        }
+        S.rumor = { lines, i: 0, next: 2.4 };
+        S.raxxlaHints = Math.min(3, (S.raxxlaHints || 0) + 1);
+      }
+
+      /* Караван идёт своей дорогой мимо корабля — к точке прыжка или
+         от неё. Он не стреляет и не мешает рейсу, он просто есть. */
+      function spawnTraffic(near) {
+        const W = S.world;
+        if (!W.on || !W.traffic) return;
+        if (near ? S.trafficNear : S.trafficSpawned) return;
+        if (near) S.trafficNear = true; else S.trafficSpawned = true;
+        const dens = clamp(W.trafficDensity == null ? 0.55 : W.trafficDensity, 0, 1);
+        if (rng() > 0.25 + dens * 0.75) return;
+        const fwd = forward(S.ship);
+        const side = unit(crs(fwd, UP));
+        /* караван пересекает курс впереди, а не висит сбоку: так его видно
+           и из кабины, и общим планом. Ставим его на середине пути к точке
+           прыжка: корабль догоняет караван через несколько секунд. */
+        const mid = near ? S.ship.pos : lerp3(S.ship.pos, S.sys.jump.pos, 0.42 + rng() * 0.16);
+        const spread = 210 + rng() * 150;
+        const tgt = add(mid, add(add(mul(fwd, near ? 60 : 240), mul(side, spread)), [0, rnd(rng, -60, 140), 0]));
+        const convoys = dens > 0.65 && rng() < 0.55 ? 2 : 1;
+        const names = [];
+        for (let k = 0; k < convoys; k++) {
+          const leaderName = pick(rng, TRAFFIC_LEADERS);
+          const mesh = shipMesh(leaderName);
+          if (!mesh) continue;
+          names.push(leaderName);
+          const start = add(mid, add(add(mul(fwd, near ? 300 + rng() * 120 : rnd(rng, -260, -80)), mul(side, -spread - rng() * 150)), [0, rnd(rng, -70, 140), 0]));
+          const leader = {
+            mesh, name: leaderName, pos: start, vel: [0, 0, 0], yaw: 0, pitch: 0, roll: 0,
+            t: 0, speed: 75 + rng() * 40, scale: leaderName === 'Транспортёр' ? 9.5 : 8.0,
+            tgt: add(tgt, [rnd(rng, -150, 150), rnd(rng, -40, 60), rnd(rng, -150, 150)])
+          };
+          const nEsc = 1 + (dens > 0.35 && rng() < 0.7 ? 1 : 0);
+          for (let e = 0; e < nEsc; e++) {
+            S.traffic.push({
+              mesh: shipMesh(pick(rng, TRAFFIC_ESCORTS)),
+              pos: add(start, [rnd(rng, -26, 26), rnd(rng, -10, 10), rnd(rng, -26, 26)]),
+              vel: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, t: 0, scale: 5.5,
+              off: [(e ? 1 : -1) * (9 + rng() * 7), 0, 5 + rng() * 9], lead: leader
+            });
+          }
+          S.traffic.push(leader);
+        }
+        if (names.length && rng() < 0.5) {
+          say('Караван: ' + names.join(', ') + '. Идёт к точке прыжка.', 'info');
+        }
+      }
+      function updateTraffic(dt) {
+        for (const b of S.traffic) {
+          b.t += dt;
+          if (b.lead) {
+            const f = forward(b.lead);
+            const side = unit(crs(f, UP));
+            const tgt = add(b.lead.pos, add(add(mul(side, b.off[0]), mul(UP, b.off[1])), mul(f, b.off[2])));
+            flyBody(b, tgt, len(b.lead.vel) || b.lead.speed || 80, dt, 0.9, 1.4);
+          } else {
+            flyBody(b, b.tgt, b.speed || 80, dt, 0.55, 1.2);
+          }
+        }
+        S.traffic = S.traffic.filter((b) => b.t < 50 && (!b.lead || b.lead.t < 50));
+      }
+
+      /* Пояс вращается вокруг планеты, камни кувыркаются. Считаем здесь,
+         а не в сцене: сцена только рисует. */
+      function updateBelt(dt) {
+        const sys = S.sys;
+        if (!sys || !sys.belt || !sys.belt.length) return;
+        const pp = sys.planet.pos;
+        for (const b of sys.belt) {
+          b.a += b.speed * dt;
+          b.pos[0] = pp[0] + Math.cos(b.a) * b.d;
+          b.pos[1] = pp[1] + b.y;
+          b.pos[2] = pp[2] + Math.sin(b.a) * b.d * 0.84;
+          b.rot[0] += b.spin[0] * dt;
+          b.rot[1] += b.spin[1] * dt;
+          b.rot[2] += b.spin[2] * dt;
+        }
+      }
+
+      /* ── добыча ── */
+      function startMining() {
+        const f = forward(S.ship), side = unit(crs(f, UP));
+        S.mineRock = {
+          mesh: window.CELESTIAL.asteroid((S.seed ^ 0x51ed270b) >>> 0, { level: 0 }),
+          scale: 8 + rng() * 4,
+          pos: add(S.ship.pos, add(mul(f, 70), mul(side, 16))),
+          rot: [rng()*TAU, rng()*TAU, rng()*TAU],
+          spin: [0.08, 0.12, 0.05]
+        };
+        S.mine = { t: 0, hit: 0, broken: false, chunks: [] };
+        sound('mining');
+      }
+      function breakRock() {
+        const rk = S.mineRock, m = S.mine;
+        if (!rk || !m) return;
+        m.broken = true;
+        for (let i = 0; i < 7; i++) {
+          const d = unit([rnd(rng,-1,1), rnd(rng,-0.4,0.9), rnd(rng,-1,1)]);
+          m.chunks.push({
+            mesh: rk.mesh, pos: rk.pos.slice(), vel: mul(d, 8 + rng() * 16),
+            rot: [rng()*TAU, rng()*TAU, rng()*TAU],
+            spin: [(rng()-0.5)*1.6, (rng()-0.5)*1.4, (rng()-0.5)*1.2],
+            scale: rk.scale * (0.10 + rng() * 0.14)
+          });
+        }
+        const ore = ['Минералы', 'Минералы', 'Драгоценные камни', 'Радиоактивные'];
+        for (let i = 0; i < 4; i++) {
+          S.loot.push({
+            pos: add(rk.pos, [rnd(rng,-6,6), rnd(rng,-4,6), rnd(rng,-6,6)]),
+            vel: [rnd(rng,-5,5), rnd(rng,1,6), rnd(rng,-5,5)],
+            rot: [rng()*TAU, rng()*TAU, rng()*TAU],
+            spin: [rnd(rng,-1,1), rnd(rng,-1,1), rnd(rng,-1,1)],
+            name: ore[i], t: 0, pod: false, scale: 1.2
+          });
+        }
+        sparkBurst(rk.pos, [1, 0.7, 0.3], 30, true);
+        sound('crack');
+        say('Порода треснула. Руда и осколки рядом.', 'good');
+      }
+
+      /* ── контрабанда ── */
+      function contrabandTons() {
+        const mix = cargoMix(S.ship.cargo);
+        let n = 0;
+        for (const k of CONTRABAND) if (mix[k]) n += mix[k].tons;
+        return n;
+      }
+      /* BAD из оригинала: (рабы + наркотики) * 2 + оружие. */
+      function contrabandScore() {
+        const mix = cargoMix(S.ship.cargo);
+        const tons = (k) => (mix[k] ? mix[k].tons : 0);
+        return Math.min(255, (tons('Рабы') + tons('Наркотики')) * 2 + tons('Оружие'));
+      }
+      function legalName(f) {
+        return f >= 50 ? 'FUGITIVE' : f > 0 ? 'OFFENDER' : 'CLEAN';
+      }
+      function updateLegal() {
+        S.ship.legal = legalName(S.fist);
+      }
+      function dumpContraband() {
+        const c = S.ship.cargo;
+        if (!c || !c.mix) return 0;
+        let dumped = 0;
+        for (const k of CONTRABAND) {
+          const it = c.mix[k];
+          if (!it) continue;
+          dumped += it.tons;
+          delete c.mix[k];
+        }
+        if (!dumped) return 0;
+        const label = cargoLabel(c);
+        c.name = label.name;
+        c.tons = label.tons;
+        c.cost = 0;
+        for (let i = 0; i < Math.min(5, dumped); i++) {
+          S.jettison.push({
+            name: i % 2 ? 'Рабы' : 'Наркотики',
+            pos: add(S.ship.pos, [rnd(rng,-8,8), rnd(rng,-4,8), rnd(rng,-8,8)]),
+            vel: add(mul(forward(S.ship), -14 - rng()*8), [rnd(rng,-4,4), rnd(rng,-2,4), rnd(rng,-4,4)]),
+            rot: [rng()*TAU, rng()*TAU, rng()*TAU], spin: [0.6, 0.5, 0.4], t: 0, scale: 1.2
+          });
+        }
+        return dumped;
+      }
+      function beginJump() {
+        setPhase('jump', 9);
+        S.nextJumpEvent = chooseJumpEvent();
+        sound('charge');
+        if (S.nextJumpEvent === 'thargoid') say('Сканер: помеха в ведьмином космосе...', 'warn');
+      }
+
+      /* Сделка с кораблём: командир копит, сдаёт старый корпус и берёт
+         следующий. Не чаще раза в три рейса, иначе это не событие. */
+      function maybeBuyGear() {
+        if (!S.world.on || !S.world.economy) return;
+        const tech = (S.sys.info && S.sys.info.tech) || 1;
+        const cash = S.ship.cash;
+        /* ракеты: по одной, не каждый заход */
+        if (S.ship.missiles < 4 && cash > 80 && rng() < 0.45) {
+          S.ship.missiles++;
+          S.ship.cash -= 30;
+          say('Куплена ракета: 30 CR. В подвеске ' + S.ship.missiles + '.', 'info');
+        }
+        const cands = GEAR_CATALOG.filter((g) => {
+          if (tech < g.tech || S.gear[g.id] || S.ship.cash < g.price + 220) return false;
+          if (g.id === 'beam' && S.gear.laser !== 'pulse') return false;
+          if (g.id === 'military' && S.gear.laser !== 'beam') return false;
+          if (g.id === 'mining' && S.gear.laser === 'military') return false;
+          return true;
+        });
+        if (!cands.length || rng() > 0.62) return;
+        const g = pick(rng, cands);
+        S.ship.cash -= g.price;
+        S.gear[g.id] = true;
+        if (g.id === 'cargoBay') S.cargoMax = S.baseCargo + 15;
+        if (g.id === 'beam' || g.id === 'military') S.gear.laser = g.id;
+        if (g.id === 'mining') S.gear.mining = true;
+        say('Куплено: ' + g.name + ' — ' + g.price + ' CR.', 'good');
+        sound('load');
+      }
+      function maybeTradeShip() {
+        const W = S.world;
+        if (!W.on || !W.ships) return;
+        if (S.chapter < 2) return;
+        if (S.chapter - S.lastTradeChapter < 3) return;
+        const i = SHIP_CATALOG.findIndex((s) => s.name === S.playerShip);
+        const next = SHIP_CATALOG[i + 1];
+        if (!next) return;
+        const tradeIn = Math.round(S.shipValue * TRADE_IN);
+        const cost = Math.max(0, next.price - tradeIn);
+        if (S.ship.cash < cost) return;
+        /* На станции не каждый день есть нужный корпус. */
+        if (rng() < 0.45) return;
+        const prev = S.playerShip;
+        S.ship.cash -= cost;
+        S.playerShip = next.name;
+        S.playerMesh = shipMesh(next.name) || S.playerMesh;
+        S.shipScale = next.scale;
+        S.shipValue = next.price;
+        S.baseCargo = next.cargo;
+        S.cargoMax = next.cargo + (S.gear.cargoBay ? 15 : 0);
+        S.lastTradeChapter = S.chapter;
+        S.shot = { name: 'ship', until: S.t + 6 };
+        showBanner(next.name.toUpperCase(), 'новый корабль');
+        say('Сделка: ' + prev + ' сдана за ' + tradeIn + ' CR, куплен ' + next.name + ' за ' + next.price + ' CR.', 'good');
+        say('Трюм ' + next.cargo + ' т. Баланс ' + Math.round(S.ship.cash) + ' CR.', 'info');
+        sound('load');
       }
 
       /* ── частицы ── */
@@ -3297,12 +4508,13 @@
           p.fire -= dt;
           const aimDir = unit(sub(add(S.ship.pos, mul(S.ship.vel, 0.18)), p.pos));
           const align = dot(forward(p), aimDir);
-          if (p.fire <= 0 && S.phase === 'combat' && align > 0.85 && dist < 300) {
+          const safe = S.sys && S.sys.station && len(sub(p.pos, S.sys.station.pos)) < 420;
+          if (!safe && p.fire <= 0 && S.phase === 'combat' && align > 0.85 && dist < 300) {
             p.fire = 0.7 + rng() * 1.2;
             fireLaser(add(p.pos, mul(forward(p), 2.4)), S.ship.pos, [1, 0.32, 0.22], 3 + rng() * 4.5, S.ship, 'enemy');
           }
           p.missileCd -= dt;
-          if (p.missileCd <= 0 && S.phase === 'combat' && p.hp < p.maxHp * 0.65 && dist > 35 && dist < 320) {
+          if (!safe && p.missileCd <= 0 && S.phase === 'combat' && p.hp < p.maxHp * 0.65 && dist > 35 && dist < 320) {
             p.missileCd = 14 + rng() * 6;
             launchMissile(p);
           }
@@ -3312,6 +4524,16 @@
 
       function updateCombat(dt) {
         /* игрок сам ведёт бой: доворачивает корпусом, а не «смотрит» на цель */
+        if (S.gear.bomb && S.ship.hull < 42 && S.pirates.length >= 2) {
+          S.gear.bomb = false;
+          for (const p of S.pirates) { p.hp = 0; explode(p.pos); }
+          S.pirates = [];
+          S.flash = 1;
+          S.shake = Math.max(S.shake, 1);
+          sound('explosion');
+          say('Энергобомба. Всё вокруг — в пыль.', 'warn');
+          S.shot = { name: 'ship', until: S.t + 6 };
+        }
         S.ship.fireCd = (S.ship.fireCd || 0) - dt;
         const target = nearestPirate();
         if (target) {
@@ -3331,7 +4553,8 @@
           if (S.ship.fireCd <= 0 && align > 0.84 && dist < 260) {
             S.ship.fireCd = 0.36 + rng() * 0.26;
             S.ship.laserHeat = Math.min(255, S.ship.laserHeat + 26);
-            fireLaser(add(S.ship.pos, mul(forward(S.ship), 3)), target.pos, [0.35, 0.95, 1], 7 + rng() * 5, target, 'ship');
+            const lm = S.gear.laser === 'military' ? 1.65 : S.gear.laser === 'beam' ? 1.25 : 1;
+            fireLaser(add(S.ship.pos, mul(forward(S.ship), 3)), target.pos, [0.35, 0.95, 1], (7 + rng() * 5) * lm, target, 'ship');
             sound('laser');
           }
         } else {
@@ -3370,6 +4593,7 @@
         sound('missile');
       }
       function triggerEcm() {
+        if (!S.gear.ecm) return;
         if (S.ecmCd > 0 || S.ship.energy < 25) return;
         S.ecm = { t: 0, life: 1.15, r0: 3, r1: 15 };
         S.ecmCd = 9;
@@ -3404,7 +4628,7 @@
             m.life = 99;
             continue;
           }
-          if (m.side !== 'player' && dist < 85 && S.ecmCd <= 0) { triggerEcm(); break; }
+          if (m.side !== 'player' && dist < 85 && S.ecmCd <= 0 && S.gear.ecm) { triggerEcm(); break; }
         }
         S.missiles = S.missiles.filter((m) => m.life < 12);
       }
@@ -3460,8 +4684,10 @@
         if (S.raxxlaDue) { S.raxxlaDue = false; return 'raxxla'; }
         S.jumpsSinceRaxxla++;
         /* Raxxla — не каждый рейс: слух должен накопиться. Но если
-           наблюдатель очень терпелив, легенда обязана случиться. */
-        if (!S.seenRaxxla && S.chapter >= 3 && (S.jumpsSinceRaxxla >= 9 || rng() < 0.10)) {
+           наблюдатель очень терпелив, легенда обязана случиться.
+           Услышанные в баре слухи сокращают ожидание. */
+        const wait = Math.max(4, 9 - Math.min(3, S.raxxlaHints || 0));
+        if (!S.seenRaxxla && S.chapter >= 3 && (S.jumpsSinceRaxxla >= wait || rng() < 0.10)) {
           S.jumpsSinceRaxxla = 0;
           return 'raxxla';
         }
@@ -3472,8 +4698,21 @@
 
       function doJumpSwap() {
         S.jumps++;
+        if (S.fist > 0) {
+          S.fist >>= 1;
+          updateLegal();
+          if (S.fist === 0) say('Запись чиста: статус CLEAN.', 'good');
+        }
+        /* Сброс сразу: иначе следующий прыжок через рейс молча пропускался -
+           фаза 'jump' видела S.jumped = true и уходила в прибытие без
+           смены системы. Ошибка жила с самого начала. */
+        S.jumped = false;
         S.from = S.sys.name;
         S.flash = 1;
+        if (S.world.on && S.world.scoop) {
+          const d = S.jumpDistance || distanceLy(S.from, S.dest) || 1;
+          S.ship.fuel = Math.max(0, S.ship.fuel - d);
+        }
         sound('jump');
         if (S.nextJumpEvent === 'raxxla') {
           const rx = buildSystem('Raxxla', 'raxxla');
@@ -3483,7 +4722,8 @@
           S.ship.vel = [0,0,0];
           S.shot = { name: 'raxxla', until: S.t + 9 };
           S.seenRaxxla = true;
-          S.visited.Raxxla = 1;
+          S.raxxlaGalaxy = S.galaxy;
+          S.visited[S.galaxy + ':Raxxla'] = 1;
           S.route.push('Raxxla');
           if (S.route.length > 24) S.route.shift();
           setPhase('raxxla', 24);
@@ -3493,10 +4733,25 @@
           sound('raxxla');
           return;
         }
+        /* Восемь галактик: каждые N прыжков карта меняется целиком. */
+        const W = S.world;
+        S.jumpsInGalaxy++;
+        if (W.on && W.galaxies && S.jumpsInGalaxy >= clamp(W.galaxyEvery == null ? 8 : W.galaxyEvery, 4, 20)) {
+          S.jumpsInGalaxy = 0;
+          S.galaxy = S.galaxy >= GALAXIES.length ? 1 : S.galaxy + 1;
+          S.fist = 0;
+          updateLegal();
+          S.route.length = 0;
+          S.dest = pick(rng, systemNames());
+          showBanner('ГАЛАКТИКА ' + S.galaxy, 'восемь и ни одной знакомой звезды');
+          say('Прыжок через галактику. Это уже не прежние звёзды.', 'warn');
+          say('Галактика ' + S.galaxy + ' из ' + GALAXIES.length + '. Карта пересчитана.', 'info');
+          sound('raxxla');
+        }
         const destName = S.dest;
         const sys = buildSystem(destName, 'normal');
         setSystem(sys);
-        S.visited[destName] = 1;
+        S.visited[S.galaxy + ':' + destName] = 1;
         S.route.push(destName);
         if (S.route.length > 24) S.route.shift();
         S.ship.pos = add(sys.jump.pos, [-420, -90, -300]);
@@ -3504,38 +4759,141 @@
         setPhase('arrival', 10);
         say('Прибытие: ' + destName + '. ' + S.sys.info.economy + ', ' + S.sys.info.government.toLowerCase() + '.', 'info');
         if (S.sys.info.desc) say(S.sys.info.desc, 'info');
+        if (W.on && W.galaxies && destName === 'Tionisla' && S.galaxy === 1) {
+          say('Tionisla: кладбище кораблей. Мёртвые корпуса держат орбиту.', 'info');
+          S.shot = { name: 'graveyard', until: S.t + 14 };
+        }
+        if (S.sys.hermit && rng() < 0.72) {
+          S.seenHermit = true;
+          S.shot = { name: 'hermit', until: S.t + 12 };
+          say('Rock Hermit: камень с огнями. Пиратская база, не станция.', 'warn');
+        }
+        if (S.sys.generation && !S.seenGeneration) {
+          S.seenGeneration = true;
+          S.shot = { name: 'generation', until: S.t + 16 };
+          say('Поколенческий корабль. Мёртв, но ещё держит курс.', 'info');
+        }
+        if (!S.seenCougar && rng() < 0.035) {
+          S.seenCougar = true;
+          S.cougar = {
+            pos: add(sys.station.pos, [rng() * 80 - 40, 20, rng() * 80 - 40]),
+            vel: mul(unit([rng() - 0.5, 0.1, rng() - 0.5]), 90),
+            t: 0, life: 9
+          };
+          S.shot = { name: 'cougar', until: S.t + 9 };
+          say('Cougar. Один раз за рейс — и уже ушёл.', 'good');
+          sound('alert');
+        }
         S.piratesPending = rng() < 0.72;
       }
 
       /* ── глава ── */
       function nextChapter() {
         S.chapter++;
-        const profit = Math.round(S.ship.cargo.tons * (12 + rng() * 22));
+        const sh = S.ship;
         const beforeRank = rank();
-        S.ship.cash += profit;
-        S.ship.hull = Math.min(100, S.ship.hull + 28);
-        S.ship.fuel = 7.0;
+        const W = S.world;
+        const econ = !!(W.on && W.economy);
+        const cargo = sh.cargo || { name: 'Пища', tons: 0 };
+        if (econ) {
+          refreshMarket(S.sys.name);
+          /* Груз продан по цене системы, куплен был по цене прежней.
+             Маржа — то, что видно в логе, а не абстрактный «доход». */
+          const market = marketOf(S.sys.name);
+          const mix = cargoMix(cargo);
+          const keys = Object.keys(mix);
+          let revenue = 0, costTotal = 0, tonsTotal = 0;
+          const rows = [];
+          for (const k of keys) {
+            const it = mix[k];
+            const sale = market[k] ? market[k].price : (PRICE_BASE[k] || 20);
+            revenue += sale * it.tons;
+            costTotal += (it.cost || 0) * it.tons;
+            tonsTotal += it.tons;
+            rows.push({ name: k, tons: it.tons, sale });
+            if (market[k]) market[k].qty += it.tons;
+          }
+          sh.cash += Math.round(revenue);
+          const margin = tonsTotal ? (revenue - costTotal) / tonsTotal : 0;
+          const profit = Math.round(revenue - costTotal);
+          if (profit > S.bestTrade) {
+            S.bestTrade = profit;
+            S.bestTradeName = keys.length ? keys.join(' + ') : '—';
+          }
+          rows.sort((a, b) => b.tons - a.tons);
+          const detail = rows.slice(0, 3).map((x) => x.name + ' ' + x.tons + '×' + x.sale.toFixed(1)).join(', ');
+          say('Продано в ' + S.sys.name + ': ' + tonsTotal + ' т. ' + detail + (rows.length > 3 ? '…' : '') +
+              '. Маржа ' + (margin >= 0 ? '+' : '') + margin.toFixed(1) + ' CR/т.', 'good');
+          say('Баланс ' + Math.round(sh.cash) + ' CR.', 'info');
+        } else {
+          const revenue = Math.round(cargo.tons * (12 + rng() * 22));
+          sh.cash += revenue;
+          say('Груз продан: +' + revenue + ' CR. Баланс ' + Math.round(sh.cash) + ' CR.', 'good');
+        }
+        if (S.fist > 0) {
+          say('Статус ' + sh.legal + ' (' + S.fist + '). Каждый прыжок снижает запись вдвое.', 'warn');
+        }
+        sh.hull = Math.min(100, sh.hull + 28);
+        /* Топливо: 2 Cr за световой год. Командир заправляется, если
+           есть деньги, но иногда бережёт кредиты и идёт к солнцу. */
+        if (S.world.on && S.world.scoop) {
+          const need = Math.max(0, 7 - sh.fuel);
+          const buy = (sh.cash > 40 && rng() < 0.55) ? need : Math.min(need, 0.5);
+          const cost = buy * 2;
+          if (buy > 0 && sh.cash >= cost) {
+            sh.cash -= cost;
+            sh.fuel = Math.min(7, sh.fuel + buy);
+            if (buy > 0.6) say('Топливо: ' + sh.fuel.toFixed(1) + ' св. лет, −' + Math.round(cost) + ' CR.', 'info');
+          } else {
+            sh.fuel = Math.min(7, sh.fuel + 0.5);
+          }
+        } else {
+          sh.fuel = 7.0;
+        }
         const ns = stationOut(36);
-        S.ship.pos = ns.p;
-        S.ship.vel = [0,0,0];
-        S.ship.yaw = Math.atan2(ns.n[0], ns.n[2]);
-        S.ship.pitch = Math.asin(clamp(-ns.n[1], -1, 1));
-        S.ship.roll = 0;
+        sh.pos = ns.p;
+        sh.vel = [0,0,0];
+        sh.yaw = Math.atan2(ns.n[0], ns.n[2]);
+        sh.pitch = Math.asin(clamp(-ns.n[1], -1, 1));
+        sh.roll = 0;
         S.wake = []; S.missiles = []; S.ecm = null; S.lasers = []; S.loot = []; S.police = null; S.launchRings = null;
         S.pirates = []; S.thargoids = []; S.thargons = []; S.lasers = []; S.sparks = []; S.crates = [];
-        const others = SYSTEMS.filter((n) => n !== S.sys.name);
+        S.traffic = []; S.trafficSpawned = false; S.trafficNear = false;
+        S.mined = false; S.scooped = false; S.scanWarn = false;
+        S.mineRock = null; S.mine = null; S.jettison = [];
         S.from = S.sys.name;
-        S.dest = pick(rng, others);
-        const eco = ecoIndex(S.sys.info);
-        const pool = COMMODITIES.filter((c) => Math.abs(c.eco - eco) <= 1);
-        const c = pick(rng, pool.length ? pool : COMMODITIES);
-        S.ship.cargo = { name: c.name, tons: 5 + Math.floor(rng() * 16) };
-        setPhase('dock', 15);
+        /* командир мог скопить на новый корпус — тогда и трюм другой */
+        maybeTradeShip();
+        maybeBuyGear();
+        if (econ) {
+          const load = chooseCargo();
+          S.dest = load.dest;
+          S.jumpDistance = load.dist || distanceLy(S.sys.name, load.dest);
+          const here = marketOf(S.sys.name);
+          let tons = load.tons;
+          const price = here[load.name] ? here[load.name].price : load.cost;
+          if (price > 0) tons = Math.min(tons, Math.max(0, Math.floor((sh.cash - 30) / price)));
+          if (tons <= 0) tons = 0;
+          sh.cash -= tons * price;
+          if (here[load.name]) here[load.name].qty = Math.max(0, here[load.name].qty - tons);
+          setCargo(load.name, tons, price, S.sys.name);
+          say('Погрузка: ' + tons + ' т ' + load.name.toLowerCase() + ' по ' + price.toFixed(1) + ' CR.', 'info');
+          if (load.dest !== S.from) say('Курс на ' + load.dest + ': там ' + load.sale.toFixed(1) + ' CR/т.', 'info');
+        } else {
+          const others = systemNames().filter((n) => n !== S.sys.name && distanceLy(S.sys.name, n) <= 7);
+          S.dest = pick(rng, others);
+          S.jumpDistance = distanceLy(S.sys.name, S.dest);
+          const c = pick(rng, MARKET_ITEMS);
+          const tons = Math.max(1, Math.min(S.cargoMax, 5 + Math.floor(rng() * 16)));
+          sh.cargo = { name: c.name, tons };
+          say('Станция «' + S.sys.name + '»: ' + tons + ' т ' + c.name.toLowerCase() + '. Погрузка.', 'info');
+        }
+        if (S.forceDest) { S.dest = S.forceDest; S.forceDest = null; }
         S.crateTimer = 0;
-        say('Груз продан: +' + profit + ' CR. Баланс ' + Math.round(S.ship.cash) + ' CR.', 'good');
+        setPhase('dock', 15);
+        scheduleRumors();
         const afterRank = rank();
         if (afterRank !== beforeRank) say('Новый ранг: ' + afterRank + '.', 'good');
-        say('Станция «' + S.sys.name + '»: ' + S.ship.cargo.tons + ' т ' + c.name.toLowerCase() + '. Погрузка.', 'info');
         sound('load');
       }
 
@@ -3562,10 +4920,18 @@
               const a = rng() * TAU;
               const mouth = stationOut(6);
               S.crates.push({
+                name: cargoPickName(),
                 pos: add(mouth.p, add(mul(mouth.r, Math.cos(a) * 5), mul(mouth.u, Math.sin(a) * 5))),
                 from: null, t: 0, scale: 0.26 + rng() * 0.14,
                 to: add(sh.pos, add(add(mul(sl.r, rnd(rng,-1.7,1.7)), mul(sl.u, -2.2)), mul(sl.n, rnd(rng,-0.4,0.4))))
               });
+            }
+            /* бар: слухи идут своей очередью, пока идёт погрузка */
+            if (S.rumor && S.pt >= S.rumor.next) {
+              const line = S.rumor.lines[S.rumor.i++];
+              if (line) say(line, 'info');
+              S.rumor.next = S.pt + 3.4;
+              if (S.rumor.i >= S.rumor.lines.length) S.rumor = null;
             }
             if (S.pt > S.dur) {
               setPhase('launch', 9);
@@ -3576,7 +4942,13 @@
             break;
           }
           case 'launch': {
-            steer(dt, stationOut(360).p, 95, 1.3);
+            /* Проходим весь тоннель, затем уходим в сторону: планета
+               остаётся позади/сбоку, а не в лоб. */
+            const sl = stationOut(300);
+            const target = S.pt < 2.6
+              ? sl.p
+              : add(sl.p, add(mul(sl.r, 220), mul(sl.n, -40)));
+            steer(dt, target, 95, 1.3);
             if (S.pt > S.dur) {
               setPhase('transit', 18);
               say('Курс на точку прыжка. ' + S.sys.name + ' → ' + S.dest + '.', 'info');
@@ -3585,12 +4957,32 @@
           }
           case 'transit': {
             steer(dt, S.sys.jump.pos, 150, 1.2);
-            if (S.pt > S.dur) {
-              setPhase('jump', 9);
-              S.nextJumpEvent = chooseJumpEvent();
-              sound('charge');
-              if (S.nextJumpEvent === 'thargoid') say('Сканер: помеха в ведьм-пространстве...', 'warn');
+            if (S.pt > 6 && !S.trafficNear) spawnTraffic(true);
+            /* топливо кончается — сворачиваем к солнцу, потом прыжок */
+            const jumpNeed = S.jumpDistance || distanceLy(S.sys.name, S.dest);
+            if (S.world.on && S.world.scoop && !S.scooped &&
+                (S.ship.fuel < (S.world.scoopAt == null ? 3.2 : S.world.scoopAt) ||
+                 (jumpNeed > 0 && S.ship.fuel < jumpNeed - 0.05))) {
+              S.scooped = true;
+              S.fuelLine = false;
+              setPhase('scoop', 16);
+              say('Топлива не хватает на прыжок. Идём к солнцу.', 'warn');
+              sound('fuel');
+              break;
             }
+            if (S.pt > S.dur) beginJump();
+            break;
+          }
+          case 'scoop': {
+            const sun = S.sys.sun;
+            const away = unit(sub(S.ship.pos, sun.pos));
+            steer(dt, add(sun.pos, mul(away, 320)), 320, 1.3);
+            S.ship.fuel = Math.min(7, S.ship.fuel + dt * 0.6);
+            if (S.pt > 3.5 && !S.fuelLine) {
+              S.fuelLine = true;
+              say('Корона. Топливо принято: ' + S.ship.fuel.toFixed(1) + ' св. лет.', 'good');
+            }
+            if (S.pt > S.dur) { S.fuelLine = false; beginJump(); }
             break;
           }
           case 'jump': {
@@ -3602,7 +4994,7 @@
               if (S.nextJumpEvent === 'thargoid') {
                 setPhase('witchspace', 18);
                 spawnThargoids();
-                say('Таргоны! Ведьм-пространство не отпускает.', 'warn');
+                say('Таргоиды! Ведьмин космос не отпускает.', 'warn');
                 sound('witchspace');
               } else {
                 doJumpSwap();
@@ -3620,7 +5012,8 @@
             const tt = S.thargoids[0];
             if (tt && S.ship.fireCd <= 0) {
               S.ship.fireCd = 0.35;
-              fireLaser(S.ship.pos, tt.pos, [0.35, 0.95, 1], 7 + rng() * 5, tt, 'ship');
+              const lm = S.gear.laser === 'military' ? 1.65 : S.gear.laser === 'beam' ? 1.25 : 1;
+              fireLaser(S.ship.pos, tt.pos, [0.35, 0.95, 1], (7 + rng() * 5) * lm, tt, 'ship');
               sound('laser');
             }
             if (S.pt > S.dur) {
@@ -3660,19 +5053,66 @@
             break;
           }
           case 'arrival': {
-            steer(dt, stationOut(650).p, 120, 1.2);
+            steer(dt, stationOut(380).p, 120, 1.2);
             if (S.pt > S.dur) {
-              if (S.piratesPending || S.forcePirates) {
+              const canMine = S.world.on && S.world.rocks && S.world.mining &&
+                S.sys.belt && S.sys.belt.length && !S.mined &&
+                rng() < clamp(S.world.miningChance == null ? 0.35 : S.world.miningChance, 0, 1);
+              if (canMine) {
+                S.mined = true;
+                startMining();
+                setPhase('mining', 20);
+                say('Пояс густой. Командир выбирает камень побольше.', 'info');
+              } else if (S.piratesPending || S.forcePirates) {
                 S.forcePirates = false;
                 spawnPirates(1 + (rng() < 0.72 ? 1 : 0));
                 setPhase('pirates', 8);
                 say('Пираты! ' + S.pirates.map((p) => PIRATE_CN[p.name] || p.name).join(', ') + '.', 'warn');
                 sound('alert');
               } else {
-                setPhase('quiet', 7);
+                const dirty = S.world.on && S.world.law && contrabandTons() > 0;
+                setPhase('quiet', dirty ? 13 : 7);
                 say('Тишина. Только звёзды и пыль.', 'info');
-                S.police = { pos: add(S.ship.pos, [-110, 30, -150]), vel: [0,0,0], yaw: 0, pitch: 0, roll: 0, t: 0 };
-                if (rng() < 0.55) say('Полицейский Вайпер: сканирование. Статус: чист.', 'info');
+                S.police = { pos: add(S.ship.pos, [-110, 30, -150]), vel: [0,0,0], yaw: 0, pitch: 0, roll: 0, t: 0, done: false, stop: false };
+                if (!(S.world.on && S.world.law) && rng() < 0.55) {
+                  say('Полицейский Вайпер: сканирование. Статус: чист.', 'info');
+                }
+              }
+            }
+            break;
+          }
+          case 'mining': {
+            const rk = S.mineRock, m = S.mine;
+            if (!rk || !m) { setPhase('approach', 16); break; }
+            m.t += dt;
+            if (!m.broken) {
+              const away = unit(sub(S.ship.pos, rk.pos));
+              steer(dt, add(rk.pos, mul(away, 46)), 18, 1.4);
+              faceDir(S.ship, unit(sub(rk.pos, S.ship.pos)), dt, 2.0);
+              rk.rot[0] += rk.spin[0] * dt;
+              rk.rot[1] += rk.spin[1] * dt;
+              rk.rot[2] += rk.spin[2] * dt;
+              m.hit -= dt;
+              if (m.hit <= 0) {
+                m.hit = 0.3;
+                sparkBurst(lerp3(S.ship.pos, rk.pos, 0.9), [1, 0.75, 0.35], 2, false);
+                S.ship.laserHeat = Math.min(255, S.ship.laserHeat + 12);
+                sound('mining');
+              }
+              if (m.t > 5.5) breakRock();
+            } else {
+              for (const c of m.chunks) {
+                c.pos = add(c.pos, mul(c.vel, dt));
+                c.vel = mul(c.vel, Math.max(0, 1 - dt * 0.5));
+                c.rot[0] += c.spin[0] * dt;
+                c.rot[1] += c.spin[1] * dt;
+                c.rot[2] += c.spin[2] * dt;
+              }
+              if (m.t > 16) {
+                S.mineRock = null;
+                S.mine = null;
+                setPhase('approach', 16);
+                say('Курс на станцию ' + S.sys.name + '.', 'info');
               }
             }
             break;
@@ -3698,24 +5138,73 @@
             if (S.police) {
               S.police.t += dt;
               flyBody(S.police, add(S.ship.pos, [150, -25, 240]), 80, dt, 1.2);
-              if (S.police.t > 8) S.police = null;
+              if (S.world.on && S.world.law && !S.police.done && S.police.t > 2.5) {
+                S.police.done = true;
+                if (contrabandTons() > 0) {
+                  S.police.stop = true;
+                  S.scanWarn = true;
+                  say('Сканер станции: контрабанда в трюме. Досмотр.', 'warn');
+                  sound('alert');
+                } else if (S.fist > 0) {
+                  say('Полицейский Вайпер: статус ' + S.ship.legal + '. Запись снижается прыжками.', 'warn');
+                } else {
+                  say('Полицейский Вайпер: сканирование. Статус: чист.', 'info');
+                }
+              }
+              if (S.police.stop && S.police.t > 6) {
+                const dumped = dumpContraband();
+                S.police.stop = false;
+                S.scanWarn = false;
+                S.fist = Math.max(S.fist, 10);
+                updateLegal();
+                if (dumped > 0) say('Груз сброшен: ' + dumped + ' т. Статус ' + S.ship.legal + ' (10).', 'warn');
+                else say('Досмотр: трюм чист, но запись ' + S.ship.legal + ' остаётся.', 'warn');
+                sound('alert');
+              }
+              if (S.police.t > (S.world.on && S.world.law ? 10 : 8)) S.police = null;
             }
-            if (S.pt > S.dur) { setPhase('approach', 16); say('Заход на планету ' + S.sys.name + '.', 'info'); }
+            if (S.pt > S.dur) {
+              S.scanWarn = false;
+              setPhase('approach', 16);
+              say('Заход на планету ' + S.sys.name + '.', 'info');
+            }
             break;
           }
           case 'approach': {
             const k = clamp(S.pt / S.dur, 0, 1);
             const from = S.approachFrom || 400;
             const sl = stationOut(from + (80 - from) * k);
-            steer(dt, sl.p, 62, 1.1);
-            alignRoll(S.ship, sl.u, dt * 0.6);
+            /* боковое смещение гаснет к воротам: сначала заход с курса,
+               потом выравнивание по каналу. Скорость тоже падает —
+               командир не влетает в слот на полном ходу. */
+            const pull = (1 - k) * (1 - k);
+            const target = add(sl.p, add(
+              mul(sl.r, (S.approachSide || 0) * pull),
+              mul(sl.u, (S.approachUp || 0) * pull)
+            ));
+            steer(dt, target, 62 - 46 * k, 1.1);
+            alignRoll(S.ship, sl.u, dt * 0.8);
             if (S.pt > S.dur) { setPhase('docking', 8); say('Стыковка. Добро пожаловать.', 'info'); sound('dock'); }
             break;
           }
           case 'docking': {
             const sl = stationOut(-34);
-            steer(dt, sl.p, 30, 1.3);
-            alignRoll(S.ship, sl.u, dt);
+            const off = S.dockScrape
+              ? S.dockSide * (S.dockComputer ? 0.35 : 0.82) * sl.st.slotHW * sl.st.R
+              : 0;
+            const target = add(sl.p, mul(sl.r, off));
+            steer(dt, target, S.dockComputer ? 28 : 24, 1.4);
+            alignRoll(S.ship, sl.u, dt * 1.2);
+            if (S.dockScrape && !S.scraped && S.pt > 1.8) {
+              S.scraped = true;
+              S.ship.shieldF = Math.max(0, S.ship.shieldF - 28);
+              S.ship.hull = Math.max(18, S.ship.hull - 7);
+              const hit = add(stationOut(2).p, mul(sl.r, off));
+              sparkBurst(hit, [1, 0.72, 0.35], 24, true);
+              sound('hit');
+              say('Кромка слота. Угол ' + Math.round(S.dockAngle || 0) + '°, крен ' +
+                  Math.round(S.dockRoll || 0) + '°. Щит -28, корпус -7.', 'warn');
+            }
             if (S.pt > S.dur) nextChapter();
             break;
           }
@@ -3723,6 +5212,23 @@
 
         /* ракеты живут и вне боя: пущенная не должна замирать в воздухе */
         updateMissiles(dt);
+        updateTraffic(dt);
+        updateBelt(dt);
+        if (S.cougar) {
+          S.cougar.t += dt;
+          S.cougar.pos = add(S.cougar.pos, mul(S.cougar.vel, dt));
+          if (S.cougar.t > S.cougar.life) S.cougar = null;
+        }
+        /* сброшенный контрабандный груз дрейфует и больше не подбирается */
+        for (const j of S.jettison) {
+          j.t += dt;
+          j.pos = add(j.pos, mul(j.vel, dt));
+          j.vel = mul(j.vel, Math.max(0, 1 - dt * 0.3));
+          j.rot[0] += j.spin[0] * dt;
+          j.rot[1] += j.spin[1] * dt;
+          j.rot[2] += j.spin[2] * dt;
+        }
+        S.jettison = S.jettison.filter((j) => j.t < 12);
 
         /* частицы и лучи */
         const sh = S.ship;
@@ -3755,10 +5261,13 @@
         }
         /* системы корабля: щиты, энергия, лазер, ECM */
         sh.energy = Math.min(100, sh.energy + dt * 6);
-        sh.shieldF = Math.min(100, sh.shieldF + dt * 2.4);
-        sh.shieldA = Math.min(100, sh.shieldA + dt * 1.8);
+        const regen = S.gear.energy ? 1.6 : 1;
+        sh.shieldF = Math.min(100, sh.shieldF + dt * 2.4 * regen);
+        sh.shieldA = Math.min(100, sh.shieldA + dt * 1.8 * regen);
         sh.laserHeat = Math.max(0, sh.laserHeat - dt * 42);
-        sh.cabin = 21 + Math.sin(S.t * 0.3) * 1.5 + sh.laserHeat * 0.03;
+        sh.cabin = S.phase === 'scoop' ? 64 + Math.sin(S.t * 0.8) * 5
+          : S.phase === 'mining' ? 30 + sh.laserHeat * 0.12
+          : 21 + Math.sin(S.t * 0.3) * 1.5 + sh.laserHeat * 0.03;
         S.ecmCd = Math.max(0, S.ecmCd - dt);
         if (S.ecm) { S.ecm.t += dt; if (S.ecm.t > S.ecm.life) S.ecm = null; }
 
@@ -3776,9 +5285,8 @@
           c.rot = [c.rot[0] + c.spin[0] * dt, c.rot[1] + c.spin[1] * dt, c.rot[2] + c.spin[2] * dt];
           if (dist < 3.0) {
             c.dead = true;
-            if (S.ship.cargo && S.ship.cargo.tons < 20) {
-              S.ship.cargo.tons++;
-              if (S.ship.cargo.name !== c.name) S.ship.cargo.name = 'Разное';
+            if (S.ship.cargo && S.ship.cargo.tons < S.cargoMax) {
+              addCargo(c.name, 1, 0);
               sound('scoop');
               say('Подобрана канистра: ' + c.name + ' (+1 т).', 'good');
             } else {
@@ -3788,6 +5296,26 @@
         }
         S.loot = S.loot.filter((c) => !c.dead);
 
+        /* Аварийная капсула: один раз спасает от неминуемой смерти и
+           очищает запись, как ESCAPE в оригинале. */
+        if (S.ship.hull <= 20 && S.gear.escape && S.phase !== 'dock' && S.phase !== 'docking') {
+          S.gear.escape = false;
+          S.fist = 0;
+          updateLegal();
+          S.ship.hull = 90;
+          S.ship.shieldF = 100;
+          S.ship.shieldA = 100;
+          S.ship.energy = 100;
+          S.ship.cargo = null;
+          S.ship.fuel = 7;
+          S.pirates = [];
+          S.missiles = [];
+          S.cougar = null;
+          showBanner('АВАРИЙНАЯ КАПСУЛА', 'запись чиста, груз потерян');
+          say('Капсула. Корабль потерян, груз — тоже. Запись чиста.', 'warn');
+          sound('undock');
+          setPhase('dock', 15);
+        }
         /* корпус не должен упасть в ноль — это рассказ, а не игра */
         if (S.ship.hull < 18) S.ship.hull = 18;
 
@@ -3825,31 +5353,123 @@
         const edgeK = look.edge == null ? 1 : look.edge;
         const shipCol = look.ship === 'amber' ? [1.0, 0.72, 0.30] : (look.shipColor || [0.70, 0.94, 1]);
         const shipBase = look.ship === 'filled' ? 0.30 : look.ship === 'amber' ? 0.03 : 0.10;
+        /* Тара и цвет по товару: ящик пищи не должен выглядеть как
+           контейнер с оружием. Спаскапсула остаётся белой. */
+        const packFor = (name, pod) => {
+          if (pod) return { mesh: MESH.pod, color: [0.85, 0.95, 1] };
+          const g = goodsOf(name);
+          return {
+            mesh: MESH[g.pack] || MESH.canister,
+            color: g.color,
+            flat: g.pack === 'plate' || g.pack === 'splinter'
+          };
+        };
 
         /* станция */
         if (!S.witch && S.sys && S.sys.station && S.sys.kind !== 'witch') {
           const sp = stationPose();
-          dyn.push({ mesh: MESH.station, pos: sp.pos, rot: sp.rot, scale: STATION_SCALE, color: [0.40, 0.78, 1], alpha: 0.15 * fillK, edgeAlpha: clamp(0.5 * edgeK, 0, 1) });
-          /* только контур слота: мягкие «шарики» читались как чужие огни */
-          const mouth = add(sp.pos, mul(sp.n, sp.R * SLOT_Z));
-          const slotPts = [];
-          for (const [x, y] of [[-SLOT_HW,-SLOT_HH],[SLOT_HW,-SLOT_HH],[SLOT_HW,SLOT_HH],[-SLOT_HW,SLOT_HH]]) {
-            slotPts.push(add(mouth, add(mul(sp.r, x * sp.R), mul(sp.u, y * sp.R))));
+          const stCol = sp.kind === 'dodo' ? [0.48, 0.74, 1] : [0.40, 0.78, 1];
+          dyn.push({ mesh: sp.mesh, pos: sp.pos, rot: sp.rot, scale: STATION_SCALE, color: stCol, alpha: 0.15 * fillK, edgeAlpha: clamp(0.5 * edgeK, 0, 1) });
+          /* Два отдельных кольца, как в v1: внешний воротник и плоскость
+             слота. Они не соединены — так чище; лишние кольца внутри
+             убраны, на стыковке они читались как клетка. */
+          const mouth = add(sp.pos, mul(sp.n, sp.R * sp.slotZ));
+          const frameAt = (d, sw, sy) => {
+            const c = add(mouth, mul(sp.n, d));
+            const out = [];
+            for (const [x, y] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+              out.push(add(c, add(mul(sp.r, x * sp.slotHW * sw * sp.R),
+                                  mul(sp.u, y * sp.slotHH * sy * sp.R))));
+            }
+            return out;
+          };
+          const ring = (pts, color, alpha) => {
+            for (let i = 0; i < 4; i++) dyn.push({ line: [pts[i], pts[(i + 1) % 4]], color, alpha });
+          };
+          const gate = frameAt(22, 1.28, 1.18);    // внешнее кольцо воротника
+          const lip = frameAt(0, 1, 1);            // плоскость слота
+          ring(gate, [0.82, 1, 0.98], 0.95);
+          ring(lip, [0.9, 1, 0.98], 0.9);
+        }
+        /* Rock Hermit: на камне — прямоугольный ангар, смотрит на планету.
+           Никаких спрайтов: только контур, чтобы не читался как чужой огонь. */
+        if (S.sys && S.sys.hermit) {
+          const h = S.sys.hermit;
+          const c = add(h.pos, mul(h.n, h.scale * 0.92));
+          const hw = h.scale * 0.17, hh = h.scale * 0.10;
+          const pts = [];
+          for (const [x, y] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+            pts.push(add(c, add(mul(h.r, x * hw), mul(h.u, y * hh))));
           }
-          for (let i = 0; i < 4; i++) dyn.push({ line: [slotPts[i], slotPts[(i + 1) % 4]], color: [0.8, 1, 0.96], alpha: 0.9 });
+          for (let i = 0; i < 4; i++) {
+            dyn.push({ line: [pts[i], pts[(i + 1) % 4]], color: [1, 0.76, 0.34], alpha: 0.85 });
+          }
+        }
+        /* пояс: камни живут в системе и медленно кувыркаются */
+        for (const b of (S.sys && S.sys.belt) || []) {
+          dyn.push({
+            mesh: b.mesh, pos: b.pos, rot: b.rot, scale: b.scale, faces: false, edges: true,
+            color: b.color, alpha: 1, edgeAlpha: 0.32
+          });
+        }
+        /* шахта: большой камень, осколки и луч */
+        if (S.mineRock && S.mine && !S.mine.broken) {
+          dyn.push({
+            mesh: S.mineRock.mesh, pos: S.mineRock.pos, rot: S.mineRock.rot, scale: S.mineRock.scale,
+            faces: false, edges: true, color: [0.58, 0.52, 0.44], alpha: 1, edgeAlpha: 0.55
+          });
+          if (S.phase === 'mining') {
+            const hit = lerp3(S.ship.pos, S.mineRock.pos, 0.93);
+            dyn.push({ line: [add(S.ship.pos, mul(f, 1.6)), hit], color: [1, 0.72, 0.3], alpha: 0.85 });
+            sprites.push({ pos: hit, size: 0.45, color: [1, 0.85, 0.5], alpha: 0.8, core: 0.85 });
+          }
+        }
+        if (S.mine) for (const c of S.mine.chunks) {
+          dyn.push({ mesh: c.mesh, pos: c.pos, rot: c.rot, scale: c.scale, faces: false, edges: true, color: [0.55, 0.5, 0.42], alpha: 1, edgeAlpha: 0.4 });
+        }
+        for (const j of S.jettison) {
+          const g = packFor(j.name, false);
+          dyn.push({
+            mesh: g.mesh, pos: j.pos, rot: j.rot, scale: j.scale, color: g.color,
+            alpha: 0.5 * fillK, edgeAlpha: clamp(0.8 * edgeK, 0, 1),
+            faces: g.flat ? false : undefined, edges: g.flat ? true : undefined
+          });
         }
         /* груз на погрузке */
         for (const c of S.crates) {
-          dyn.push({ mesh: MESH.crate, pos: c.pos, rot: [S.t + c.t, S.t * 0.7, 0], scale: c.scale || 1.0, color: [0.95, 0.72, 0.35], alpha: 0.4 * fillK * (c.fade == null ? 1 : c.fade), edgeAlpha: clamp(0.85 * edgeK, 0, 1) });
+          const g = packFor(c.name, false);
+          dyn.push({
+            mesh: g.mesh, pos: c.pos, rot: [S.t + c.t, S.t * 0.7, 0], scale: c.scale || 1.0,
+            color: g.color, alpha: 0.45 * fillK * (c.fade == null ? 1 : c.fade),
+            edgeAlpha: clamp(0.85 * edgeK, 0, 1),
+            faces: g.flat ? false : undefined, edges: g.flat ? true : undefined
+          });
         }
         /* корабль: тонкий каркас, объём — только тенью. Из кабины корпус
            не рисуем: камера стоит в носу, иначе рёбра лезут в кадр. */
         if (view !== 'cockpit') {
           dyn.push({
-            mesh: MESH.cobra, pos: sh.pos, rot: [sh.pitch, sh.yaw, sh.roll], scale: SHIP_SCALE,
+            mesh: S.playerMesh || MESH.cobra, pos: sh.pos, rot: [sh.pitch, sh.yaw, sh.roll], scale: S.shipScale || SHIP_SCALE,
             color: S.intro ? [0.88, 0.98, 1] : shipCol,
             alpha: (S.intro ? Math.min(0.3, shipBase + 0.08) : shipBase) * fillK,
             edgeAlpha: clamp((S.intro ? 1 : 0.9) * edgeK, 0, 1)
+          });
+        }
+        /* Cougar: легендарный силуэт, один раз за рейс, без боя */
+        if (S.cougar) {
+          const c = S.cougar;
+          dyn.push({
+            mesh: MESH.mamba, pos: c.pos,
+            rot: [0, Math.atan2(c.vel[0], c.vel[2]), 0], scale: 5.0,
+            color: [1.0, 0.84, 0.36], alpha: 0.1 * fillK, edgeAlpha: clamp(0.9 * edgeK, 0, 1)
+          });
+        }
+        /* торговый трафик: свои корпуса, свои дороги */
+        for (const b of S.traffic) {
+          dyn.push({
+            mesh: b.mesh, pos: b.pos, rot: [b.pitch, b.yaw, b.roll], scale: b.scale || 5.2,
+            color: b.lead ? [1.0, 0.78, 0.46] : [0.55, 0.82, 1.0],
+            alpha: 0.05 * fillK, edgeAlpha: clamp(0.55 * edgeK, 0, 1)
           });
         }
         /* пираты */
@@ -3864,7 +5484,13 @@
 
         /* канистры из разбитого пирата */
         for (const c of (S.loot || [])) {
-          dyn.push({ mesh: c.pod ? MESH.pod : MESH.canister, pos: c.pos, rot: [c.rot[0], c.rot[1], c.rot[2]], scale: c.scale || 1.2, color: c.pod ? [0.85, 0.95, 1] : [1.0, 0.78, 0.4], alpha: 0.4 * fillK, edgeAlpha: clamp(0.9 * edgeK, 0, 1) });
+          const g = packFor(c.name, c.pod);
+          dyn.push({
+            mesh: g.mesh, pos: c.pos, rot: [c.rot[0], c.rot[1], c.rot[2]],
+            scale: c.scale || 1.2, color: g.color, alpha: 0.5 * fillK,
+            edgeAlpha: clamp(0.9 * edgeK, 0, 1),
+            faces: g.flat ? false : undefined, edges: g.flat ? true : undefined
+          });
         }
 
         /* лазеры. Из кабины чужие выстрелы рисуются короткой трассой:
@@ -3977,6 +5603,11 @@
           const core = [Math.min(1, sun.color[0] + 0.30), Math.min(1, sun.color[1] + 0.25), Math.min(1, sun.color[2] + 0.20)];
           sprites.push({ pos: sun.pos, size: sun.size, color: sun.color, alpha: 0.26, core: 0.10 });
           sprites.push({ pos: sun.pos, size: sun.size * 0.20, color: core, alpha: 0.95, core: 0.85 });
+          /* у самого солнца корона шире и ярче: иначе заправка — просто
+             яркая точка впереди, а не жар над кабиной */
+          if (S.phase === 'scoop') {
+            sprites.push({ pos: sun.pos, size: sun.size * 2.6, color: sun.color, alpha: 0.20, core: 0.03 });
+          }
         }
         /* вспышки взрывов */
         if (S.flashes) {
@@ -3990,7 +5621,7 @@
         return {
           statics: S.statics, staticsVersion: S.staticsVersion,
           dynamics: dyn, sprites,
-          background: S.background, stars: S.starsOn,
+          background: S.background, stars: S.starsOn, light: S.light,
           camera: cam,
           hud: buildHud(),
           events: S.events.splice(0),
@@ -4008,30 +5639,43 @@
         };
         const contacts = [];
         for (const p of S.pirates) if (p.hp > 0) contacts.push(Object.assign(rel(p.pos), { kind: 'ship' }));
+        for (const t of S.traffic) contacts.push(Object.assign(rel(t.pos), { kind: 'ship' }));
         for (const m of S.missiles) contacts.push(Object.assign(rel(m.pos), { kind: 'missile' }));
         for (const c of S.loot) contacts.push(Object.assign(rel(c.pos), { kind: 'cargo' }));
         if (S.sys && S.sys.station && S.sys.kind !== 'witch') contacts.push(Object.assign(rel(S.sys.station.pos), { kind: 'station' }));
         const cs = unit(sub(S.sys.station.pos, sh.pos));
         const docked = S.phase === 'dock';
         return {
-          commander: 'JAMESON', ship: 'КОБРА MK III',
+          commander: 'JAMESON', ship: S.playerShip.toUpperCase(), cargoMax: S.cargoMax,
           system: S.sys ? S.sys.name : '—', from: S.from, dest: S.phase === 'raxxla' ? 'RAXXLA' : S.dest,
           cash: Math.round(sh.cash), fuel: sh.fuel.toFixed(1),
           hull: Math.round(sh.hull), rank: rank(), legal: sh.legal,
-          cargo: sh.cargo, info: S.sys ? S.sys.info : {},
+          cargo: sh.cargo, cargoList: cargoManifest(sh.cargo), info: S.sys ? S.sys.info : {},
+          gear: Object.assign({}, S.gear), kills: sh.kills, fist: S.fist, baseCargo: S.baseCargo,
+          logbook: {
+            route: S.route.slice(-8).join(' → '),
+            bestTrade: S.bestTrade, bestTradeName: S.bestTradeName,
+            systems: Object.keys(S.visited).length,
+            raxxla: !!S.seenRaxxla, thargoid: !!S.seenThargoid,
+            hermit: !!S.seenHermit, generation: !!S.seenGeneration, cougar: !!S.seenCougar,
+            rumors: S.raxxlaHints || 0
+          },
           log: S.log.map((l) => ({ text: l.text, age: S.t - l.t, kind: l.kind })),
           title: S.title, phase: S.phase, seed: S.seed,
-          fade: Math.max(S.fadeIn || 0, S.phase === 'docking' ? clamp((S.pt - 2.8) / 3.0, 0, 1) : 0),
+          fade: Math.max(S.fadeIn || 0, S.phase === 'docking' ? clamp((S.pt - 3.0) / 2.2, 0, 1) : 0),
           flash: S.flash,
-          chapter: S.chapter, galaxy: 1, map: mapData(), jumps: S.jumps,
+          chapter: S.chapter, galaxy: S.galaxy, map: mapData(), jumps: S.jumps,
+          banner: S.banner,
           speed: Math.round(clamp(len(sh.vel) * 0.28, 0, 40)),
           roll: sh.roll, pitch: sh.pitch,
           shieldF: Math.round(sh.shieldF), shieldA: Math.round(sh.shieldA),
           energy: Math.round(sh.energy), laserHeat: Math.round(sh.laserHeat),
           cabin: Math.round(sh.cabin), missiles: sh.missiles,
-          ecmReady: S.ecmCd <= 0, ecmActive: !!S.ecm, ecmCd: Math.round(S.ecmCd),
+          ecmReady: S.gear.ecm && S.ecmCd <= 0, ecmActive: !!S.ecm, ecmOwned: S.gear.ecm, ecmCd: Math.round(S.ecmCd),
           ecmPulse: S.ecm ? Math.max(0, 1 - S.ecm.t / S.ecm.life) : 0,
-          warning: S.missiles.length ? 'РАКЕТА' : '',
+          warning: S.missiles.length ? 'РАКЕТА · ECM'
+            : S.scanWarn ? 'ДОСМОТР'
+            : S.phase === 'scoop' ? 'ПЕРЕГРЕВ' : '',
           contacts: contacts.slice(0, 14),
           compass: { x: dot(cs, b.r), y: dot(cs, b.u), fwd: dot(cs, b.f) },
           altitude: Math.max(0, Math.round(len(sub(sh.pos, S.sys.station.pos)) - S.sys.station.R)),
@@ -4046,6 +5690,8 @@
         transit: ['ship', 'wide', 'planet'],
         jump: ['ship', 'cockpit'],
         arrival: ['wide', 'planet', 'ship'],
+        mining: ['mining', 'cockpit', 'ship'],
+        scoop: ['scoop', 'ship', 'wide'],
         pirates: ['pirate', 'ship', 'wide'],
         combat: ['cockpit', 'ship', 'pirate'],
         quiet: ['planet', 'ship', 'wide'],
@@ -4056,7 +5702,11 @@
       };
 
       function pickShot() {
-        const opts = SHOTS[S.phase] || ['ship', 'wide'];
+        const grave = S.phase === 'arrival' && S.sys && S.sys.graveyard && S.sys.graveyard.length;
+        const belt = !grave && S.phase === 'arrival' && S.sys && S.sys.belt && S.sys.belt.length;
+        const opts = grave ? ['graveyard', 'wide', 'ship']
+          : belt ? ['belt', 'wide', 'planet', 'ship']
+          : (SHOTS[S.phase] || ['ship', 'wide']);
         let name = pick(rng, opts);
         if (S.shot && name === S.shot.name && opts.length > 1) {
           const i = opts.indexOf(name);
@@ -4102,7 +5752,8 @@
         switch (name) {
           case 'cockpit': {
             const bob = Math.sin(S.t * 1.6) * 0.02;
-            return { eye: add(add(p, mul(f, 2.45)), mul(u, 0.42 + bob)), target: add(add(p, mul(f, 90)), mul(u, -0.4)), fov: 71 };
+            const k = (S.shipScale || SHIP_SCALE) / SHIP_SCALE;
+            return { eye: add(add(p, mul(f, 2.45 * k)), mul(u, 0.42 + bob)), target: add(add(p, mul(f, 90)), mul(u, -0.4)), fov: 71 };
           }
           case 'wide': {
             const pp = S.sys.planet.pos;
@@ -4122,8 +5773,8 @@
             if (S.phase === 'docking' || S.phase === 'approach') {
               const m = slotMouth();
               return {
-                eye: add(p, add(add(mul(m.n, 16), mul(m.u, 4)), mul(m.r, 5))),
-                target: lerp3(p, m.p, 0.7), fov: 58
+                eye: add(p, add(add(mul(m.n, 15), mul(m.u, 3.2)), mul(m.r, 1.6))),
+                target: m.p, fov: 60
               };
             }
             const sl = stationOut(220);
@@ -4150,6 +5801,108 @@
             const pp = S.sys.planet.pos, R = S.sys.planet.R;
             const a = S.t * 0.12;
             return { eye: add(pp, [Math.cos(a) * R * 2.6, R * 0.62, Math.sin(a) * R * 2.6]), target: add(pp, [0, 0, 0]), fov: 52 };
+          }
+          case 'graveyard': {
+            const gy = S.sys.graveyard || [];
+            let center = S.sys.planet.pos;
+            if (gy.length) {
+              center = [0, 0, 0];
+              for (const p of gy) { center[0] += p[0]; center[1] += p[1]; center[2] += p[2]; }
+              center = mul(center, 1 / gy.length);
+            }
+            const a = S.t * 0.10;
+            const R = 300;
+            return {
+              eye: add(center, [Math.cos(a) * R, 90 + Math.sin(a * 0.7) * 22, Math.sin(a) * R]),
+              target: center, fov: 62
+            };
+          }
+          case 'hermit': {
+            const h = S.sys.hermit;
+            if (h) {
+              const a = S.t * 0.10;
+              const rr = h.scale * 2.2;
+              return {
+                eye: add(h.pos, [Math.cos(a) * rr, h.scale * 0.75, Math.sin(a) * rr]),
+                target: h.pos, fov: 55
+              };
+            }
+            break;
+          }
+          case 'generation': {
+            const g = S.sys.generation;
+            if (g) {
+              const a = S.t * 0.055;
+              const rr = g.scale * 2.1;
+              return {
+                eye: add(g.pos, [Math.cos(a) * rr, g.scale * 0.55, Math.sin(a) * rr]),
+                target: g.pos, fov: 52
+              };
+            }
+            break;
+          }
+          case 'cougar': {
+            const c = S.cougar;
+            if (c) {
+              const dir = unit(c.vel);
+              const side = unit(crs(dir, UP));
+              return {
+                eye: add(c.pos, add(mul(dir, -8), add(mul(side, 5), [0, 3, 0]))),
+                target: c.pos, fov: 56
+              };
+            }
+            break;
+          }
+          case 'belt': {
+            const belt = S.sys.belt || [];
+            let best = null, bd = 1e9;
+            for (const b of belt) {
+              const d = len(sub(b.pos, S.ship.pos)) - (b.scale || 1) * 10;
+              if (d < bd) { bd = d; best = b; }
+            }
+            if (best) {
+              const dir = unit(sub(S.ship.pos, best.pos));
+              const side = unit(crs(dir, UP));
+              const sc = best.scale || 4;
+              return {
+                eye: add(best.pos, add(mul(dir, sc * 3.4), add(mul(side, sc * 2.6), mul(UP, sc * 1.1)))),
+                target: best.pos, fov: 58
+              };
+            }
+            break;
+          }
+          case 'mining': {
+            const rk = S.mineRock;
+            if (rk) {
+              const dir = unit(sub(S.ship.pos, rk.pos));
+              const side = unit(crs(dir, UP));
+              return {
+                eye: add(rk.pos, add(mul(dir, 40), add(mul(side, 34), mul(UP, 14)))),
+                target: lerp3(rk.pos, S.ship.pos, 0.5), fov: 58
+              };
+            }
+            break;
+          }
+          case 'scoop': {
+            const sun = S.sys.sun;
+            const toSun = unit(sub(sun.pos, S.ship.pos));
+            const side = unit(crs(toSun, UP));
+            return {
+              eye: add(S.ship.pos, add(mul(side, 46), add(mul(UP, 16), mul(toSun, -30)))),
+              target: add(S.ship.pos, mul(toSun, 800)), fov: 64
+            };
+          }
+          case 'launch': {
+            /* Первые секунды — от дальнего конца тоннеля назад, чтобы
+               кольца уходили к станции; затем камера садится за корму
+               и провожает корабль в сторону от планеты. */
+            if (S.pt < 2.8) {
+              const end = stationOut(218);
+              const eye = add(end.p, add(mul(end.r, 38), mul(end.u, 24)));
+              return { eye, target: add(p, mul(f, 22)), fov: 58 };
+            }
+            const eye = add(p, add(mul(f, -26), add(mul(u, 7), mul(r, 3))));
+            return { eye, target: add(p, mul(f, 100)), fov: 62 };
           }
           case 'ship':
           default:
@@ -4199,8 +5952,77 @@
           }
         },
         getLook() { return Object.assign({}, S.look); },
+        setWorld(patch) {
+          Object.assign(S.world, patch || {});
+          const num = (v, d, lo, hi) => (Number.isFinite(+v) ? clamp(+v, lo, hi) : d);
+          S.world.on = !!S.world.on;
+          S.world.rumors = !!S.world.rumors;
+          S.world.traffic = !!S.world.traffic;
+          S.world.economy = !!S.world.economy;
+          S.world.galaxies = !!S.world.galaxies;
+          S.world.ships = !!S.world.ships;
+          S.world.rocks = !!S.world.rocks;
+          S.world.stations = !!S.world.stations;
+          S.world.worlds = !!S.world.worlds;
+          S.world.mining = !!S.world.mining;
+          S.world.scoop = !!S.world.scoop;
+          S.world.law = !!S.world.law;
+          S.world.rumorChance = num(S.world.rumorChance, 0.55, 0, 1);
+          S.world.trafficDensity = num(S.world.trafficDensity, 0.55, 0, 1);
+          S.world.priceSpread = num(S.world.priceSpread, 0.5, 0, 1);
+          S.world.galaxyEvery = Math.round(num(S.world.galaxyEvery, 8, 4, 20));
+          S.world.beltDensity = num(S.world.beltDensity, 0.3, 0, 1);
+          S.world.miningChance = num(S.world.miningChance, 0.35, 0, 1);
+          S.world.scoopAt = num(S.world.scoopAt, 3.2, 1.5, 6.5);
+          for (const k in MARKET_CACHE) delete MARKET_CACHE[k];
+          if (!S.world.on || !S.world.traffic) S.traffic = [];
+          if (!S.world.on || !S.world.rumors) S.rumor = null;
+          if (!S.world.on || !S.world.rocks) {
+            if (S.sys) S.sys.belt = [];
+            S.mineRock = null; S.mine = null;
+          }
+          if (!S.world.on || !S.world.law) S.scanWarn = false;
+        },
+        getWorld() { return Object.assign({}, S.world); },
+        debugState() {
+          return {
+            phase: S.phase, chapter: S.chapter, galaxy: S.galaxy, jumps: S.jumps,
+            jumpsInGalaxy: S.jumpsInGalaxy, ship: S.playerShip, cash: Math.round(S.ship.cash),
+            system: S.sys && S.sys.name, cargo: S.ship.cargo, traffic: S.traffic.length, hints: S.raxxlaHints,
+            rumor: S.rumor ? S.rumor.i : 0, seenRaxxla: S.seenRaxxla,
+            station: S.sys && S.sys.station ? S.sys.station.kind : null,
+            planet: S.sys && S.sys.planet ? S.sys.planet.kind : null,
+            star: S.sys && S.sys.sun ? S.sys.sun.color : null,
+            belt: S.sys && S.sys.belt ? S.sys.belt.length : 0,
+            legal: S.ship.legal, fist: S.fist, gear: Object.assign({}, S.gear), fuel: +S.ship.fuel.toFixed(2),
+            mining: !!S.mineRock, loot: (S.loot || []).length,
+            hermit: !!(S.sys && S.sys.hermit), generation: !!(S.sys && S.sys.generation),
+            cougar: !!S.cougar
+          };
+        },
+        debugMarket(name) {
+          const m = marketOf(name || (S.sys && S.sys.name) || 'Lave');
+          const out = {};
+          for (const k of Object.keys(m)) out[k] = m[k].price;
+          return out;
+        },
+        debugMarketFull(name) { return Object.assign({}, marketOf(name || (S.sys && S.sys.name) || 'Lave')); },
+        debugInfo(name) { return Object.assign({}, info(name)); },
+        debugGalaxies() { return GALAXIES.map((g) => g.slice()); },
+        debugSetFuel(v) { S.ship.fuel = clamp(+v || 0, 0, 7); S.scooped = false; },
+        debugContraband() { addCargo('Наркотики', 4, 0); },
+        debugScene() {
+          return {
+            shot: S.shot && S.shot.name, camMode: S.camMode,
+            graveyard: S.sys && S.sys.graveyard ? S.sys.graveyard.length : 0,
+            statics: (S.statics || []).map((o) => o.kind),
+            cam: S.cam, ship: S.ship.pos, planet: S.sys && S.sys.planet.pos,
+            sun: S.sys && S.sys.sun ? S.sys.sun.pos : null
+          };
+        },
         debugForce(name) {
           if (name === 'pirates') S.forcePirates = true;
+          else if (name === 'tionisla') S.forceDest = 'Tionisla';
           else if (name === 'missile') {
             S.missiles.push({ pos: add(S.ship.pos, [0, 7, -95]), yaw: 0, pitch: 0, roll: 0, vel: [0, 0, 60], life: 0 });
             sound('missile'); say('Пират пустил ракету. ECM готов.', 'warn');
@@ -4343,6 +6165,9 @@
         case 'missile': tone(1400, t, 0.12, 'square', 0.05); noise(t, 0.7, 0.09, 900, 180); break;
         case 'ecm': tone(280, t, 0.55, 'sawtooth', 0.09, 1500); noise(t, 0.6, 0.07, 700, 3200); break;
         case 'scoop': tone(520, t, 0.08, 'triangle', 0.05, 980); tone(980, t + 0.08, 0.1, 'triangle', 0.04, 1300); break;
+        case 'mining': tone(190, t, 0.14, 'sawtooth', 0.04, 70); noise(t, 0.1, 0.03, 700, 250); break;
+        case 'crack': noise(t, 0.9, 0.20, 1400, 120); tone(80, t, 0.55, 'sine', 0.10, 35); break;
+        case 'fuel': tone(140, t, 1.4, 'sine', 0.05, 900); noise(t, 1.6, 0.04, 300, 2600); break;
       }
     }
   };
@@ -4463,7 +6288,34 @@
     amiga: { planet: 'solid', ship: 'filled', fill: 1.7, edge: 0.8, line: 1.5, bloom: 0.7, dust: true, engine: false, color: '#7fe3ff' },
     our: Object.assign({}, LOOK_DEFAULT)
   };
-  function openLook(on) { byId('lookpanel').classList.toggle('on', !!on); }
+  function switchLookTab(name) {
+    for (const b of byId('looktabs').children) b.classList.toggle('on', b.dataset.tab === name);
+    byId('tabLook').hidden = name !== 'look';
+    byId('tabWorld').hidden = name !== 'world';
+    /* пресеты вида на вкладке «МИР» не нужны: там свой сброс */
+    byId('lookFoot').style.display = name === 'look' ? '' : 'none';
+  }
+  function openCmd(on) {
+    const el = byId('cmdpanel');
+    if (!el) return;
+    el.classList.toggle('on', !!on);
+    if (on && lastHudObj) renderStatusPanel(lastHudObj);
+  }
+  function openLook(on, tab) {
+    byId('lookpanel').classList.toggle('on', !!on);
+    if (!on) {
+      const sh = byId('share');
+      if (sh) sh.classList.remove('on');
+    }
+    if (on && tab) switchLookTab(tab);
+  }
+  byId('looktabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (b) switchLookTab(b.dataset.tab);
+  });
+  byId('statusToggle').addEventListener('click', () => openCmd(!byId('cmdpanel').classList.contains('on')));
+  byId('cmdHead').addEventListener('click', () => openCmd(false));
+  byId('cmdBtn').addEventListener('click', () => openCmd(!byId('cmdpanel').classList.contains('on')));
   byId('segPlanet').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     LOOK.planet = b.dataset.v; applyLook();
@@ -4496,6 +6348,152 @@
   byId('lookpanel').addEventListener('click', (e) => { if (e.target === byId('lookpanel')) openLook(false); });
   window.__look = LOOK;
   applyLook();
+
+  /* ── мир: флаги и ползунки ──
+     Всё выключено по умолчанию: рейс остаётся тем, что собран в v1.
+     ?world=1 включает мир для проверки, не трогая сохранённое. */
+  const WORLD_KEY = 'elite.world.v1';
+  const WORLD_DEFAULT = (window.EliteStory && window.EliteStory.WORLD_DEFAULT) || {
+    on: true, rumors: true, rumorChance: 0.55, traffic: true, trafficDensity: 0.55,
+    economy: true, priceSpread: 0.5, galaxies: true, galaxyEvery: 8, ships: true,
+    rocks: true, beltDensity: 0.3, stations: true, worlds: true,
+    mining: true, miningChance: 0.35, scoop: true, scoopAt: 3.2, law: true
+  };
+  function loadWorld() {
+    let out = Object.assign({}, WORLD_DEFAULT);
+    try { out = Object.assign(out, JSON.parse(localStorage.getItem(WORLD_KEY) || '{}') || {}); } catch (e) {}
+    try {
+      const q = new URLSearchParams(location.search).get('world');
+      if (q === '1') out.on = true;
+      else if (q === '0') out.on = false;
+    } catch (e) {}
+    return out;
+  }
+  let WORLD = loadWorld();
+  function applyWorld(save) {
+    story.setWorld(WORLD);
+    window.__world = WORLD;
+    if (save !== false) { try { localStorage.setItem(WORLD_KEY, JSON.stringify(WORLD)); } catch (e) {} }
+    syncWorldUI();
+  }
+  function syncWorldUI() {
+    const set = (id, v) => { const el = byId(id); if (el) el.checked = !!v; };
+    set('wdOn', WORLD.on); set('wdRumors', WORLD.rumors); set('wdTrafficOn', WORLD.traffic);
+    set('wdEconomy', WORLD.economy); set('wdGalaxies', WORLD.galaxies); set('wdShips', WORLD.ships);
+    set('wdRocks', WORLD.rocks); set('wdMining', WORLD.mining); set('wdStations', WORLD.stations);
+    set('wdWorlds', WORLD.worlds); set('wdScoop', WORLD.scoop); set('wdLaw', WORLD.law);
+    const val = (id, v) => { const el = byId(id); if (el) el.value = v; };
+    val('wdRumor', WORLD.rumorChance); val('wdTraffic', WORLD.trafficDensity);
+    val('wdGalaxy', WORLD.galaxyEvery);
+    val('wdBelt', WORLD.beltDensity); val('wdMine', WORLD.miningChance); val('wdScoopAt', WORLD.scoopAt);
+    byId('vRumor').textContent = Math.round(WORLD.rumorChance * 100) + '%';
+    byId('vTraffic').textContent = Math.round(WORLD.trafficDensity * 100) + '%';
+    byId('vGalaxy').textContent = String(WORLD.galaxyEvery);
+    byId('vBelt').textContent = Math.round(WORLD.beltDensity * 100) + '%';
+    byId('vMine').textContent = Math.round(WORLD.miningChance * 100) + '%';
+    byId('vScoop').textContent = (+WORLD.scoopAt).toFixed(1);
+  }
+  const bindWorldCheck = (id, key) => byId(id).addEventListener('change', (e) => { WORLD[key] = e.target.checked; applyWorld(); });
+  const bindWorldRange = (id, key) => byId(id).addEventListener('input', (e) => { WORLD[key] = +e.target.value; applyWorld(); });
+  bindWorldCheck('wdOn', 'on');
+  bindWorldCheck('wdRumors', 'rumors');
+  bindWorldCheck('wdTrafficOn', 'traffic');
+  bindWorldCheck('wdEconomy', 'economy');
+  bindWorldCheck('wdGalaxies', 'galaxies');
+  bindWorldCheck('wdShips', 'ships');
+  bindWorldCheck('wdRocks', 'rocks');
+  bindWorldCheck('wdMining', 'mining');
+  bindWorldCheck('wdStations', 'stations');
+  bindWorldCheck('wdWorlds', 'worlds');
+  bindWorldCheck('wdScoop', 'scoop');
+  bindWorldCheck('wdLaw', 'law');
+  bindWorldRange('wdRumor', 'rumorChance');
+  bindWorldRange('wdTraffic', 'trafficDensity');
+  bindWorldRange('wdGalaxy', 'galaxyEvery');
+  bindWorldRange('wdBelt', 'beltDensity');
+  bindWorldRange('wdMine', 'miningChance');
+  bindWorldRange('wdScoopAt', 'scoopAt');
+  byId('wdReset').addEventListener('click', () => { WORLD = Object.assign({}, WORLD_DEFAULT); applyWorld(); });
+  applyWorld(false);
+
+  /* ── обмен настройками ──
+     JSON с видом и миром: скопировать и прислать, вставить обратно. */
+  function settingsJSON() {
+    return JSON.stringify({ v: 1, look: Object.assign({}, LOOK), world: Object.assign({}, WORLD) }, null, 2);
+  }
+  function copyPlain(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function copySettings(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(() => true, () => copyPlain(text));
+      }
+    } catch (e) {}
+    return Promise.resolve(copyPlain(text));
+  }
+  function applySettingsText(text) {
+    let data = null;
+    try { data = JSON.parse(text); } catch (e) { return false; }
+    if (!data || typeof data !== 'object') return false;
+    const lookIn = data.look && typeof data.look === 'object' ? data.look
+      : (data.planet || data.ship ? data : null);
+    const worldIn = data.world && typeof data.world === 'object' ? data.world : (lookIn ? null : data);
+    if (lookIn) {
+      if (['solid', 'wire', 'grid'].indexOf(lookIn.planet) >= 0) LOOK.planet = lookIn.planet;
+      if (['wire', 'filled', 'amber'].indexOf(lookIn.ship) >= 0) LOOK.ship = lookIn.ship;
+      const num = (k, lo, hi) => { if (Number.isFinite(+lookIn[k])) LOOK[k] = Math.min(hi, Math.max(lo, +lookIn[k])); };
+      num('fill', 0, 2); num('edge', 0, 1.4); num('line', 0.7, 3); num('bloom', 0, 1.6);
+      if (typeof lookIn.dust === 'boolean') LOOK.dust = lookIn.dust;
+      if (typeof lookIn.engine === 'boolean') LOOK.engine = lookIn.engine;
+      if (typeof lookIn.color === 'string' && /^#[0-9a-f]{6}$/i.test(lookIn.color)) LOOK.color = lookIn.color;
+      applyLook();
+    }
+    if (worldIn) {
+      const clean = {};
+      for (const k of Object.keys(WORLD_DEFAULT)) if (k in worldIn) clean[k] = worldIn[k];
+      Object.assign(WORLD, clean);
+      applyWorld();
+    }
+    return true;
+  }
+  function openShare(mode) {
+    byId('share').classList.add('on');
+    const ta = byId('shareText');
+    ta.value = mode === 'export' ? settingsJSON() : '';
+    setTimeout(() => { ta.focus(); if (mode === 'export') { ta.select(); ta.scrollTop = 0; } }, 30);
+    if (mode === 'export') {
+      copySettings(ta.value).then((ok) => toast(ok ? 'НАСТРОЙКИ СКОПИРОВАНЫ' : 'ВЫДЕЛЕНО · ⌘C'));
+    }
+  }
+  byId('wdExport').addEventListener('click', () => openShare('export'));
+  byId('wdImport').addEventListener('click', () => openShare('import'));
+  byId('shareClose').addEventListener('click', () => byId('share').classList.remove('on'));
+  byId('shareDoneBtn').addEventListener('click', () => byId('share').classList.remove('on'));
+  byId('shareCopyBtn').addEventListener('click', () => {
+    const ta = byId('shareText');
+    ta.focus();
+    ta.select();
+    copySettings(ta.value).then((ok) => toast(ok ? 'НАСТРОЙКИ СКОПИРОВАНЫ' : 'ВЫДЕЛЕНО · ⌘C'));
+  });
+  byId('shareApplyBtn').addEventListener('click', () => {
+    if (applySettingsText(byId('shareText').value)) {
+      byId('share').classList.remove('on');
+      toast('НАСТРОЙКИ ПРИМЕНЕНЫ');
+    } else {
+      toast('НЕ ПОНЯЛ JSON');
+    }
+  });
+  window.__settings = { exportJSON: settingsJSON, applyJSON: applySettingsText };
 
   /* PWA: на file:// манифест и sw не нужны, на хостинге — офлайн и установка */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -4558,6 +6556,15 @@
     const compact = W < 560 || H < 420;
     const cur = map.systems.find((s) => s.current);
     const dst = map.systems.find((s) => s.dest);
+    /* круг дальности: 1 клетка карты = 0.4 св. года */
+    if (cur && map.reach > 0) {
+      const rx = (map.reach / 0.4) / 255 * (W - pad * 2);
+      const ry = (map.reach / 0.4) / 127 * (H - pad * 2);
+      g.strokeStyle = 'rgba(94,230,255,.32)';
+      g.setLineDash([4, 6]);
+      g.beginPath(); g.ellipse(X(cur), Y(cur), rx, ry, 0, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+    }
     if (cur && dst) {
       g.strokeStyle = 'rgba(255,210,63,.7)';
       g.setLineDash([6, 5]);
@@ -4569,7 +6576,7 @@
     for (const s of map.systems) {
       const x = X(s), y = Y(s);
       const rax = s.name === 'Raxxla';
-      let col = s.visited ? '#47ff86' : 'rgba(120,150,175,.55)';
+      let col = s.visited ? '#47ff86' : s.reachable ? 'rgba(94,230,255,.62)' : 'rgba(90,110,135,.34)';
       if (s.dest) col = '#ffd23f';
       if (s.current) col = '#dff6ff';
       if (rax && s.visited) col = '#7dffb0';
@@ -4585,8 +6592,8 @@
         g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.stroke();
         g.beginPath(); g.arc(x, y, 11 + Math.sin(h.map.jumps + performance.now() / 700) * 1.4, 0, Math.PI * 2); g.stroke();
       }
-      const key = s.visited || s.current || s.dest || rax;
-      if (!compact || key) {
+      const key = s.current || s.dest || rax;
+      if (key || (!compact && s.visited && s.dist < 12)) {
         const label = s.name.toUpperCase();
         g.font = key ? (compact ? '9px ui-monospace, SFMono-Regular, Menlo, monospace' : '10px ui-monospace, SFMono-Regular, Menlo, monospace') : '8px ui-monospace, SFMono-Regular, Menlo, monospace';
         const tw = g.measureText(label).width;
@@ -4597,9 +6604,13 @@
       }
     }
     const meta = byId('mapmeta');
-    if (meta) meta.textContent = 'РЕЙС ' + ((h.chapter || 0) + 1) + ' · ПРЫЖКОВ ' + (h.jumps || 0) + (h.map.raxxla ? ' · RAXXLA' : '');
+    if (meta) meta.textContent = 'РЕЙС ' + ((h.chapter || 0) + 1) + ' · ПРЫЖКОВ ' + (h.jumps || 0) +
+      ' · ' + (map.destDist || 0).toFixed(1) + ' СВ. ЛЕТ' + (h.map.raxxla ? ' · RAXXLA' : '');
+    const title = byId('mapTitle');
+    if (title) title.textContent = 'ГАЛАКТИКА ' + (map.galaxy || h.galaxy || 1) + ' ИЗ ' + (map.galaxies || 8) + ' · КАРТА';
     const routeEl = byId('maproute');
-    if (routeEl) routeEl.textContent = String(map.from || '—').toUpperCase() + ' → ' + String(map.dest || '—').toUpperCase();
+    if (routeEl) routeEl.textContent = String(map.from || '—').toUpperCase() + ' → ' + String(map.dest || '—').toUpperCase() +
+      ' · ТОПЛИВО ' + (map.fuel || 0).toFixed(1);
   }
 
   let toastTimer = 0;
@@ -4677,12 +6688,12 @@
 
     const ecm = byId('ecm');
     ecm.classList.toggle('on', !!h.ecmActive || !!h.ecmReady);
-    ecm.classList.toggle('hot', !h.ecmReady && !h.ecmActive);
-    ecm.textContent = h.ecmActive ? 'ECM ·' : (h.ecmReady ? 'ECM' : 'ECM ' + (h.ecmCd || 0));
+    ecm.classList.toggle('hot', !!h.ecmOwned && !h.ecmReady && !h.ecmActive);
+    ecm.textContent = !h.ecmOwned ? 'ECM —' : (h.ecmActive ? 'ECM ·' : (h.ecmReady ? 'ECM' : 'ECM ' + (h.ecmCd || 0)));
 
     const warn = byId('warnline');
     warn.classList.toggle('on', !!h.warning);
-    warn.textContent = (h.warning || '') + (h.warning ? ' · ECM' : '');
+    warn.textContent = h.warning || '';
   }
 
   function drawScan(h) {
@@ -4739,6 +6750,100 @@
     }
   }
 
+  let sysCardName = '';
+  let sysCardTimer = 0;
+  let lastHudObj = null;
+  function drawSysPlanet(info) {
+    const c = byId('sysplanet');
+    if (!c) return;
+    const g = c.getContext('2d');
+    const W = c.width, H = c.height, cx = W / 2, cy = H / 2, r = 64;
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(94,230,255,.8)';
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
+    g.save();
+    g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.clip();
+    g.strokeStyle = 'rgba(94,230,255,.36)';
+    g.lineWidth = 1;
+    const craters = [3, 4, 7, 8, 11, 12, 15].indexOf(+info.tech) >= 0;
+    if (craters) {
+      const spots = [[-0.42, -0.28, 0.18], [0.28, 0.18, 0.14], [0.04, -0.5, 0.10], [-0.18, 0.44, 0.12], [0.46, -0.36, 0.08]];
+      for (const [x, y, rr] of spots) {
+        g.beginPath(); g.ellipse(cx + x * r, cy + y * r, rr * r, rr * r * 0.65, 0.4, 0, TAU); g.stroke();
+      }
+    } else {
+      g.beginPath(); g.ellipse(cx, cy, r, r * 0.28, 0, 0, TAU); g.stroke();
+      g.beginPath(); g.ellipse(cx, cy, r * 0.28, r, 0, 0, TAU); g.stroke();
+      g.beginPath(); g.ellipse(cx, cy, r * 0.72, r, 0.42, 0, TAU); g.stroke();
+    }
+    g.restore();
+    g.strokeStyle = 'rgba(94,230,255,.18)';
+    g.beginPath(); g.arc(cx, cy, r + 4, 0, TAU); g.stroke();
+  }
+  function renderSysCard(h) {
+    if (!h || !h.info || !h.system) return;
+    const i = h.info;
+    byId('scName').textContent = String(h.system).toUpperCase();
+    byId('scEco').textContent = i.economy || '—';
+    byId('scGov').textContent = i.government || '—';
+    byId('scTech').textContent = i.tech == null ? '—' : String(i.tech);
+    byId('scPop').textContent = i.pop || '—';
+    byId('scProd').textContent = i.productivity == null ? '—' : i.productivity + ' MCr';
+    byId('scRad').textContent = i.radius == null ? '—' : i.radius + ' км';
+    byId('scSpec').textContent = i.species || '—';
+    byId('scCoord').textContent = (i.gx == null ? '—' : i.gx + ', ' + i.gy);
+    byId('scDesc').textContent = i.desc || '';
+    drawSysPlanet(i);
+  }
+  function showSysCard(auto) {
+    const el = byId('syscard');
+    if (!el) return;
+    el.classList.add('on');
+    clearTimeout(sysCardTimer);
+    if (auto !== false) sysCardTimer = setTimeout(() => el.classList.remove('on'), 9000);
+  }
+  function renderStatusPanel(h) {
+    if (!h) return;
+    const g = h.gear || {};
+    const laser = g.laser === 'military' ? 'MILITARY' : g.laser === 'beam' ? 'BEAM' : g.laser === 'mining' ? 'MINING' : 'PULSE';
+    const rows = [
+      ['КОРАБЛЬ', h.ship || '—'],
+      ['РАНГ', h.rank || '—'],
+      ['УБИЙСТВ', String(h.kills == null ? 0 : h.kills)],
+      ['КРЕДИТЫ', (h.cash == null ? 0 : h.cash) + ' CR'],
+      ['ТОПЛИВО', (h.fuel || 0) + ' СВ. ЛЕТ'],
+      ['ТРЮМ', h.cargo ? (h.cargo.tons + '/' + h.cargoMax + ' Т') : ('0/' + h.cargoMax + ' Т')],
+      ['ЗАПИСЬ', (h.legal || 'CLEAN') + ' (' + (h.fist || 0) + ')'],
+      ['ПУШКА', laser],
+      ['РАКЕТЫ', String(h.missiles == null ? 0 : h.missiles) + '/4']
+    ];
+    byId('statusGrid').innerHTML = rows.map(([k, v]) =>
+      '<div class="row small"><span>' + k + '</span><b>' + escapeHtml(v) + '</b></div>').join('');
+    const eq = [
+      ['ECM SYSTEM', g.ecm], ['FUEL SCOOP', g.scoop], ['DOCKING COMPUTER', g.docking],
+      ['CARGO BAY +15', g.cargoBay], ['ESCAPE CAPSULE', g.escape], ['ENERGY BOMB', g.bomb],
+      ['EXTRA ENERGY UNIT', g.energy], ['GALACTIC HYPERDRIVE', g.galDrive],
+      ['MINING LASER', g.mining]
+    ];
+    byId('statusGear').innerHTML = '<div class="statusgear">' + eq.map(([k, on]) =>
+      '<div class="eq ' + (on ? 'on' : '') + '"><span>' + k + '</span><b>' + (on ? '✓' : '·') + '</b></div>').join('') + '</div>';
+    const lb = h.logbook || {};
+    const logRows = [
+      ['МАРШРУТ', lb.route || '—'],
+      ['ЛУЧШАЯ СДЕЛКА', lb.bestTrade ? '+' + lb.bestTrade + ' CR · ' + (lb.bestTradeName || '') : '—'],
+      ['СИСТЕМ', String(lb.systems || 0)],
+      ['RAXXLA', lb.raxxla ? 'ДА' : '—'],
+      ['ТАРГОИДЫ', lb.thargoid ? 'ДА' : '—'],
+      ['ROCK HERMIT', lb.hermit ? 'ДА' : '—'],
+      ['GENERATION', lb.generation ? 'ДА' : '—'],
+      ['COUGAR', lb.cougar ? 'ДА' : '—'],
+      ['СЛУХИ', String(lb.rumors || 0)]
+    ];
+    byId('statusLog').innerHTML = logRows.map(([k, v]) =>
+      '<div class="row small"><span>' + k + '</span><b>' + escapeHtml(v) + '</b></div>').join('');
+  }
+
   const MODES = ['auto', 'ship', 'cockpit', 'wide', 'planet', 'station', 'pirate', 'map'];
   const camBtns = [...document.querySelectorAll('#cams button')];
   function syncCams() {
@@ -4754,6 +6859,7 @@
 
   let started = false;
   let lastPhase = '';
+  let lastBanner = 0;
   let bigTimer = 0;
   function bigTitle(t, s) {
     $('bigt').textContent = t;
@@ -4771,6 +6877,7 @@
     $('dest').textContent = String(h.dest).toUpperCase();
     $('info').textContent = (h.info && h.info.economy ? String(h.info.economy).toUpperCase() + ' · ' + String(h.info.government).toUpperCase() : 'КООРДИНАТЫ НЕИЗВЕСТНЫ');
     $('chapter').textContent = 'ГАЛАКТИКА ' + (h.galaxy || 1) + ' · РЕЙС ' + (h.chapter + 1);
+    if (h.ship) $('hudShip').textContent = String(h.ship).toUpperCase();
     $('cash').textContent = h.cash.toFixed(1) + ' CR';
     $('fuel').textContent = h.fuel + ' СВ. ЛЕТ';
     $('rank').textContent = h.rank;
@@ -4778,7 +6885,22 @@
     $('hull').textContent = h.hull + '%';
     $('hullFill').style.width = h.hull + '%';
     $('hullBar').classList.toggle('low', h.hull < 45);
-    $('cargo').textContent = h.cargo ? (h.cargo.tons + ' Т ' + String(h.cargo.name).toUpperCase()) : '—';
+    const list = h.cargoList || [];
+    $('cargo').textContent = h.cargo ? (h.cargo.tons + (h.cargoMax ? '/' + h.cargoMax : '') + ' Т') : '—';
+    const manifest = $('manifest');
+    if (!list.length) {
+      manifest.innerHTML = '<div class="manifest__empty">пусто</div>';
+    } else {
+      let mh = '';
+      for (const it of list.slice(0, 4)) {
+        mh += '<div class="manifest__item">' +
+          '<i class="manifest__dot" style="color:' + cssColor(it.color) + '"></i>' +
+          '<span class="manifest__name">' + escapeHtml(it.name) + '</span>' +
+          '<span class="manifest__tons">' + it.tons + ' т</span></div>';
+      }
+      if (list.length > 4) mh += '<div class="manifest__empty">ещё ' + (list.length - 4) + '</div>';
+      manifest.innerHTML = mh;
+    }
     updateDash(h);
     $('ptitle').textContent = String(h.title || '').toUpperCase();
 
@@ -4791,9 +6913,20 @@
       html += '<div class="' + (l.kind || '') + '" style="opacity:' + fade.toFixed(2) + '">' + escapeHtml(l.text) + '</div>';
     }
     $('log').innerHTML = html;
+    lastHudObj = h;
+    if (byId('cmdpanel').classList.contains('on')) renderStatusPanel(h);
+    if (started && h.info && h.system && h.system !== sysCardName) {
+      sysCardName = h.system;
+      renderSysCard(h);
+      showSysCard();
+    }
   }
   function escapeHtml(s) {
     return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  }
+  function cssColor(c) {
+    if (!c || c.length < 3) return '#9fb0c2';
+    return 'rgb(' + c.slice(0, 3).map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(',') + ')';
   }
 
   function frame(now) {
@@ -4803,7 +6936,11 @@
     if (started && sc.phase !== lastPhase) {
       lastPhase = sc.phase;
       if (sc.phase === 'raxxla') bigTitle('R A X X L A', 'легенда оказалась правдой');
-      else if (sc.phase === 'witchspace') bigTitle('Т А Р Г О Н Ы', 'ведьм-пространство не отпускает');
+      else if (sc.phase === 'witchspace') bigTitle('Т А Р Г О И Д Ы', 'ведьмин космос не отпускает');
+    }
+    if (sc.hud.banner && sc.hud.banner.id !== lastBanner) {
+      lastBanner = sc.hud.banner.id;
+      bigTitle(sc.hud.banner.text, sc.hud.banner.sub);
     }
     if (sc.staticsVersion !== staticsVersion) {
       staticsVersion = sc.staticsVersion;
@@ -4812,6 +6949,7 @@
     engine.setDynamics(sc.dynamics);
     engine.setSprites(sc.sprites);
     engine.setBackground(sc.background);
+    if (sc.light) engine.setLight(sc.light);
     engine.setStars(sc.stars);
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     const camWant = started ? sc.camera : story.introCamera(now / 1000);
@@ -4854,7 +6992,19 @@
   window.addEventListener('keydown', (e) => {
     if (!started) { if (e.key === 'Enter' || e.key === ' ') begin(); return; }
     if (e.key === 'j' || e.key === 'J') { doNextJump(); return; }
+    if (e.key === 'i' || e.key === 'I') {
+      const card = byId('syscard');
+      const on = card.classList.toggle('on');
+      clearTimeout(sysCardTimer);
+      if (on) { if (lastHudObj) renderSysCard(lastHudObj); }
+      return;
+    }
+    if (e.key === 'b' || e.key === 'B') {
+      openCmd(!byId('cmdpanel').classList.contains('on'));
+      return;
+    }
     if (e.key === 'v' || e.key === 'V') { openLook(!byId('lookpanel').classList.contains('on')); return; }
+    if (e.key === 'w' || e.key === 'W') { openLook(true, 'world'); return; }
     if (e.key === 'Escape') { openLook(false); if (byId('galaxymap').classList.contains('on')) { story.setCameraMode('auto'); syncCams(); } return; }
     const n = parseInt(e.key, 10);
     if (n >= 1 && n <= MODES.length) { story.setCameraMode(MODES[n - 1]); syncCams(); }
