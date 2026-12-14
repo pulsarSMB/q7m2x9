@@ -156,6 +156,8 @@
     background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; }
   .foot button:hover { color: #cfe9ff; border-color: rgba(94,230,255,.4); }
   .foot .seed { color: var(--dim2); }
+  .foot .fps { color: var(--dim2); letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+  .foot .fps.low { color: #ffb86b; }
 
   /* кабина: тонкая белая рамка, прицел и приборная панель как в 1984-м */
   .cockpit { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .4s; }
@@ -281,6 +283,7 @@
   .maplegend i.dst { background: #ffd23f; border-radius: 1px; transform: rotate(45deg); }
   .maplegend i.cur { background: transparent; border: 1px solid #dff6ff; }
   .maplegend i.rax { background: #7dffb0; box-shadow: 0 0 6px #7dffb0; }
+  .maplegend i.yard { background: transparent; border: 1px solid rgba(140,230,255,.8); border-radius: 1px; }
 
   /* настройки: выдвижное окно справа в духе бортового статуса командира.
      Сцена вне окна резкая, под стеклом окна — размытая. */
@@ -348,6 +351,9 @@
   .lookpanel__foot button { flex: 1; font: inherit; font-size: 9.5px; letter-spacing: .08em; color: var(--dim);
     background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 7px 6px; cursor: pointer; }
   .lookpanel__foot button:hover { color: #cfe9ff; border-color: rgba(94,230,255,.4); }
+  .lookmeta { color: var(--dim2); font-size: 9px; letter-spacing: .08em; margin-top: 6px;
+    font-variant-numeric: tabular-nums; }
+  .lookmeta b { color: var(--dim); font-weight: 400; }
   .lkwide + .lkwide { margin-top: 6px; }
   /* обмен настройками: JSON поверх панели, сцена остаётся видна */
   .share { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; gap: 10px;
@@ -595,6 +601,7 @@
     <canvas id="sysplanet" width="180" height="180"></canvas>
     <div class="syscard__rows">
       <div class="row small"><span>ЭКОНОМИКА</span><b id="scEco">—</b></div>
+      <div class="row small"><span>СТАПЕЛЬ</span><b id="scStapel">—</b></div>
       <div class="row small"><span>ПРАВИТЕЛЬСТВО</span><b id="scGov">—</b></div>
       <div class="row small"><span>ТЕХ. УРОВЕНЬ</span><b id="scTech">—</b></div>
       <div class="row small"><span>НАСЕЛЕНИЕ</span><b id="scPop">—</b></div>
@@ -613,6 +620,7 @@
     <button class="status__toggle" id="cmdToggle" title="Раскрыть борт">▾</button>
   </div>
   <div class="status__ship" id="hudShip">COBRA MK III</div>
+  <div class="row small" id="stapelRow" style="display:none"><span>СТАПЕЛЬ</span><b id="stapelName">—</b></div>
   <div class="row"><span>КРЕДИТЫ</span><b id="cash">100</b></div>
   <div class="row"><span>ТОПЛИВО</span><b id="fuel">7.0</b></div>
   <div class="row"><span>РАНГ</span><b id="rank">HARMLESS</b></div>
@@ -672,7 +680,7 @@
     </div>
     <canvas id="mapcanvas"></canvas>
     <div class="galaxymap__foot">
-      <span class="maplegend"><i class="cur"></i>вы здесь<i class="dst"></i>курс<i class="vis"></i>посещено<i class="rax"></i>Raxxla</span>
+      <span class="maplegend"><i class="cur"></i>вы здесь<i class="dst"></i>курс<i class="vis"></i>посещено<i class="yard"></i>стапель<i class="rax"></i>Raxxla</span>
       <button id="mapJump">СЛЕД. ПРЫЖОК →</button>
     </div>
   </div>
@@ -735,6 +743,11 @@
       </div>
       <label class="lkcheck"><input type="checkbox" id="lkDust"> ПЫЛЬ СКОРОСТИ</label>
       <label class="lkcheck"><input type="checkbox" id="lkEngine"> СВЕЧЕНИЕ СОПЕЛ</label>
+      <div class="lookrow">
+        <label>СЛУЖЕБНОЕ</label>
+        <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 13:18</div>
+      </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
       <div class="lookrow">
@@ -823,7 +836,8 @@
 <div class="toast" id="toast"></div>
 
 <div class="hud foot">
-  <span class="seed">SEED <span id="seed">—</span> · сборка 14.12 09:29<span id="saveMark"></span></span>
+  <span class="fps" id="fps" hidden>— FPS</span>
+  <span class="seed"><span id="saveMark"></span></span>
   <button id="cmdBtn" class="cmdbtn" title="Борт командира">▾</button>
   <button id="lookOpen">ВИД</button>
   <button id="mute">ЗВУК</button>
@@ -3691,7 +3705,7 @@
         stationAngle: 0, stationSpin: 0.32,
         lasers: [], sparks: [], wake: [], dust: [], missiles: [], loot: [], ecm: null, ecmCd: 0,
         log: [], events: [], statics: [], staticsVersion: 0,
-        camMode: 'auto', shot: null, cam: null,
+        camMode: 'auto', shot: null, cam: null, camKey: null, shotPhase: null, glide: null,
         background: [0.012, 0.016, 0.030], starsOn: true,
         witch: false, flash: 0, shake: 0,
         seenThargoid: false, seenRaxxla: false, seenGeneration: false, seenCougar: false, seenHermit: false,
@@ -3714,15 +3728,21 @@
           return {
             economy: 'НЕИЗВЕСТНО', government: 'НЕИЗВЕСТНО', tech: 1,
             pop: '—', desc: '', eco: 0, gov: 0, productivity: 0, radius: 0,
-            species: '—', x: 0, y: 0, gx: 0, gy: 0
+            species: '—', x: 0, y: 0, gx: 0, gy: 0,
+            stapel: SHIP_CATALOG[SHIP_CATALOG.length - 1].name, stapelTier: SHIP_CATALOG.length - 1
           };
         }
+        /* Стапель — из экономики, как в Elite-A: богатая промышленность
+           (eco 0) выставляет все корпуса, бедное сельское хозяйство
+           (eco 7) — только самый дешёвый. */
+        const tier = clamp(SHIP_CATALOG.length - 1 - (sys.eco || 0), 0, SHIP_CATALOG.length - 1);
         return {
           economy: ECO8[sys.eco], government: GOV[sys.gov], tech: sys.tech,
           pop: sys.pop.toFixed(1) + ' млрд', desc: descFor(sys),
           eco: sys.eco, gov: sys.gov, productivity: sys.productivity,
           radius: sys.radius, species: sys.species,
-          x: sys.x, y: sys.y, gx: sys.gx, gy: sys.gy, index: sys.index
+          x: sys.x, y: sys.y, gx: sys.gx, gy: sys.gy, index: sys.index,
+          stapel: SHIP_CATALOG[tier].name, stapelTier: tier
         };
       }
       function ecoIndex(inf) { return inf && inf.eco != null ? inf.eco : 0; }
@@ -3733,6 +3753,54 @@
         const A = systemOf(a), B = systemOf(b);
         if (!A || !B) return 0;
         return Math.round(Math.hypot((A.x - B.x) * 0.4, (A.y - B.y) * 0.4) * 10) / 10;
+      }
+
+      /* ── стапель ──
+         В 1984-м сменить корабль нельзя: игрок всегда в Cobra Mk III.
+         Покупка корпусов появилась в Elite-A, и там выбор зависел от
+         экономики: 15 − 2 × eco, то есть богатая промышленность
+         предлагала все корпуса, бедное сельское хозяйство — один,
+         самый дешёвый. Берём ту же логику: на каждой станции есть
+         стапель, но старший корпус на нём = 7 − eco (для наших восьми
+         корпусов). Старшие корпуса есть только в тридцати богатых
+         мирах — их и видно в Data on System. */
+      function stapelTierOf(sys) {
+        return clamp(SHIP_CATALOG.length - 1 - ((sys && sys.eco) || 0), 0, SHIP_CATALOG.length - 1);
+      }
+      function stapelTier(name) {
+        return stapelTierOf(systemOf(name));
+      }
+      function stapelHull(name) {
+        return SHIP_CATALOG[stapelTier(name)];
+      }
+      function nextHull() {
+        const i = SHIP_CATALOG.findIndex((s) => s.name === S.playerShip);
+        return i >= 0 && i + 1 < SHIP_CATALOG.length ? SHIP_CATALOG[i + 1] : null;
+      }
+      /* Куда лететь за следующим корпусом: ближайший достижимый мир,
+         чей стапель тянет этот корпус. Для слуха деньги не важны; для
+         плана — капитан должен быть близок к сумме. */
+      function stapelPlan(forRumor) {
+        const W = S.world;
+        if (!W.on || !W.ships || S.chapter < 2) return null;
+        if (S.chapter - S.lastTradeChapter < 3) return null;
+        const next = nextHull();
+        if (!next) return null;
+        const idx = SHIP_CATALOG.indexOf(next);
+        const tradeIn = Math.round(S.shipValue * TRADE_IN);
+        const cost = Math.max(0, next.price - tradeIn);
+        if (!forRumor && S.ship.cash < cost * 0.55) return null;
+        const here = S.sys ? S.sys.name : null;
+        if (!here) return null;
+        let best = null;
+        for (const n of systemNames()) {
+          if (n === here) continue;
+          const d = distanceLy(here, n);
+          if (d > S.ship.fuel + 0.01) continue;
+          if (stapelTier(n) < idx) continue;
+          if (!best || d < best.dist) best = { system: n, hull: next, cost, dist: d };
+        }
+        return best;
       }
 
       /* ── экономика ──
@@ -3782,6 +3850,8 @@
       function chooseCargo() {
         const here = marketOf(S.sys.name);
         const range = (S.world.on && S.world.scoop) ? 7 : Math.max(0.5, S.ship.fuel);
+        const plan = S.shipPlan;
+        const planDest = plan ? plan.system : null;
         const cands = [];
         for (const c of MARKET_ITEMS) {
           const cost = here[c.name].price;
@@ -3795,6 +3865,18 @@
             if (sale > cost) cands.push({ name: c.name, dest: n, cost, sale, dist: d });
           }
         }
+        /* Капитан, который собрался за корпусом, выбирает груз до мира
+           со стапелем, а не самую выгодную маржу: иначе план остаётся
+           слухом. */
+        const tonsFor = (c) => Math.max(1, Math.min(S.cargoMax, here[c.name].qty, 5 + Math.floor(rng() * 13)));
+        if (planDest) {
+          const deliver = cands.filter((c) => c.dest === planDest)
+            .sort((a, b) => ((b.sale - b.cost) / Math.max(1, b.dist)) - ((a.sale - a.cost) / Math.max(1, a.dist)))[0];
+          if (deliver) {
+            return { name: deliver.name, dest: deliver.dest, cost: deliver.cost, sale: deliver.sale, tons: tonsFor(deliver), dist: deliver.dist };
+          }
+          S.shipPlan = null;
+        }
         cands.sort((a, b) => ((b.sale - b.cost) / Math.max(1, b.dist)) - ((a.sale - a.cost) / Math.max(1, a.dist)));
         const top = cands.slice(0, Math.min(8, cands.length));
         const c = top.length ? pick(rng, top) : null;
@@ -3803,9 +3885,7 @@
           const dest = near[0] || S.sys.name;
           return { name: 'Food', dest, cost: here['Food'].price, sale: marketOf(dest)['Food'].price, tons: 1, dist: distanceLy(S.sys.name, dest) };
         }
-        const stock = here[c.name].qty;
-        const tons = Math.max(1, Math.min(S.cargoMax, stock, 5 + Math.floor(rng() * 13)));
-        return { name: c.name, dest: c.dest, cost: c.cost, sale: c.sale, tons, dist: c.dist };
+        return { name: c.name, dest: c.dest, cost: c.cost, sale: c.sale, tons: tonsFor(c), dist: c.dist };
       }
 
       /* Груз — не одно название, а манифест: в трюм попадают канистры из
@@ -3869,16 +3949,24 @@
       }
       function mapData() {
         const names = systemNames().slice();
+        const shipIdx = SHIP_CATALOG.findIndex((x) => x.name === S.playerShip);
         if (S.seenRaxxla && S.raxxlaGalaxy === S.galaxy && names.indexOf('Raxxla') < 0) names.push('Raxxla');
         const systems = names.map((n) => {
           const p = mapPoint(n);
           const d = S.sys ? distanceLy(S.sys.name, n) : 0;
+          const reachable = d <= S.ship.fuel + 0.01;
+          /* Значок стапеля — только там, куда можно дотянуться сейчас
+             и где стоит корпус выше нынешнего: карта отвечает на вопрос
+             «куда прыгнуть за новым корпусом», а не перечисляет миры. */
+          const tier = stapelTierOf(systemOf(n));
           return {
             name: n, x: p.x, y: p.y,
             visited: !!S.visited[S.galaxy + ':' + n],
             current: !!S.sys && S.sys.name === n,
             dest: n === S.dest,
-            dist: d, reachable: d <= S.ship.fuel + 0.01
+            dist: d, reachable,
+            yard: reachable && tier > shipIdx,
+            plan: !!(S.shipPlan && S.shipPlan.system === n)
           };
         });
         const route = S.route.map((n) => Object.assign({ name: n }, mapPoint(n)));
@@ -4254,10 +4342,10 @@
         S.title = TITLES[p] || p;
         S.ship.rollLock = (p === 'approach' || p === 'docking');
         if (p === 'dock') { S.fadeIn = 1; }
-        if (p === 'jump') S.shot = { name: 'ship', until: S.t + 6 };
-        if (p === 'witchspace') S.shot = { name: 'thargoid', until: S.t + 8 };
+        if (p === 'jump') forceShot('ship', 6);
+        if (p === 'witchspace') forceShot('thargoid', 8);
         if (p === 'docking') {
-          S.shot = { name: 'station', until: S.t + 7 };
+          forceShot('station', 7);
           /* Угол и крен меряем не на входе в фазу (корабль ещё доворачивает),
              а через 2.5 с, когда он уже стоит в канале: проверки оригинала
              26° и 33.6° остаются, но не срабатывают на каждом заходе. */
@@ -4305,15 +4393,15 @@
           }
           /* На старте камера — за кормой, в тоннель; режиссёр не режет
              кадр, пока корабль не пройдёт кольца. */
-          S.shot = { name: 'launch', until: S.t + 9 };
+          forceShot('launch', 9);
         }
-        if (p === 'combat') S.shot = { name: 'ship', until: S.t + 6 };
-        if (p === 'chase') S.shot = { name: 'ship', until: S.t + 8 };
-        if (p === 'raxxla') S.shot = { name: 'raxxla', until: S.t + 9 };
+        if (p === 'combat') forceShot('ship', 6);
+        if (p === 'chase') forceShot('ship', 8);
+        if (p === 'raxxla') forceShot('raxxla', 9);
         if (p === 'transit') spawnTraffic();
         if (p === 'jump') S.traffic = [];
-        if (p === 'mining') S.shot = { name: 'mining', until: S.t + 10 };
-        if (p === 'scoop') S.shot = { name: 'scoop', until: S.t + 10 };
+        if (p === 'mining') forceShot('mining', 10);
+        if (p === 'scoop') forceShot('scoop', 10);
         if (p === 'witchspace') { S.witch = true; S.background = [0.004, 0.022, 0.012]; S.starsOn = false; setSystem({ name: 'ВЕДЬМИН КОСМОС', kind: 'witch', info: {}, planet: { pos: [0,0,-900], R: 1 }, moon: { pos: [0,0,0], R: 1 }, station: { pos: [0,0,0], R: 1 }, sun: { pos: [0,0,-3000], size: 1, color: [0,1,0] }, jump: { pos: [0,0,0] }, statics: [] }); }
         else if (S.witch) { S.witch = false; S.background = [0.012, 0.016, 0.030]; S.starsOn = true; }
       }
@@ -4424,7 +4512,21 @@
       function scheduleRumors() {
         S.rumor = null;
         const W = S.world;
-        if (!W.on || !W.rumors || S.seenRaxxla || S.chapter < 1) return;
+        if (!W.on || !W.rumors || S.chapter < 1) return;
+        /* Сначала — стапель: если капитан уже выбрал корпус, бар должен
+           сказать, куда лететь. Это не слух о Raxxla и не приближает её. */
+        const plan = S.shipPlan || stapelPlan(true);
+        if (W.ships && plan && rng() < 0.55) {
+          S.rumor = {
+            lines: [
+              'Стапель ' + plan.system + ': «' + plan.hull.name + '» ещё не продан.',
+              'Штурман: «На ' + plan.system + ' стапель. ' + plan.hull.name + ' — если кредиты дотянут.»'
+            ],
+            i: 0, next: 2.4
+          };
+          return;
+        }
+        if (S.seenRaxxla) return;
         if (rng() > clamp(W.rumorChance == null ? 0.55 : W.rumorChance, 0, 1)) return;
         const pool = RUMORS.slice();
         const lines = [];
@@ -4696,14 +4798,14 @@
         if (S.nextJumpEvent === 'thargoid') say('Сканер: помеха в ведьмином космосе...', 'warn');
       }
 
-      /* Сделка с кораблём: командир копит, сдаёт старый корпус и берёт
-         следующий. Не чаще раза в три рейса, иначе это не событие. */
+      /* Снаряжение — по tech level станции, как EQUIP SHIP в оригинале.
+         Ракеты — расходник, их берут где угодно. */
       function maybeBuyGear() {
         if (!S.world.on || !S.world.economy) return;
         const tech = (S.sys.info && S.sys.info.tech) || 1;
         const cash = S.ship.cash;
-        /* ракеты: по одной, не каждый заход */
-        if (S.ship.missiles < 4 && cash > 80 && rng() < 0.45) {
+        /* ракеты — расходник, их берут на любой станции */
+        if (S.ship.missiles < 4 && cash > 80 && rng() < 0.35) {
           S.ship.missiles++;
           S.ship.cash -= 30;
           say('Куплена ракета: 30 CR. В подвеске ' + S.ship.missiles + '.', 'info');
@@ -4715,16 +4817,19 @@
           if (g.id === 'mining' && S.gear.laser === 'military') return false;
           return true;
         });
-        if (!cands.length || rng() > 0.62) return;
+        if (!cands.length || rng() > 0.55) return;
         const g = pick(rng, cands);
         S.ship.cash -= g.price;
         S.gear[g.id] = true;
         if (g.id === 'cargoBay') S.cargoMax = S.baseCargo + 15;
         if (g.id === 'beam' || g.id === 'military') S.gear.laser = g.id;
         if (g.id === 'mining') S.gear.mining = true;
-        say('Куплено: ' + g.name + ' — ' + g.price + ' CR.', 'good');
+        say('Снаряжение: куплено ' + g.name + ' — ' + g.price + ' CR.', 'good');
         sound('load');
       }
+      /* Сделка с кораблём: командир копит, сдаёт старый корпус и берёт
+         следующий. Не чаще раза в три рейса; стапель станции должен
+         тянуть этот корпус (7 − eco). */
       function maybeTradeShip() {
         const W = S.world;
         if (!W.on || !W.ships) return;
@@ -4733,11 +4838,15 @@
         const i = SHIP_CATALOG.findIndex((s) => s.name === S.playerShip);
         const next = SHIP_CATALOG[i + 1];
         if (!next) return;
+        const nextIdx = i + 1;
+        if (stapelTier(S.sys.name) < nextIdx) return;
         const tradeIn = Math.round(S.shipValue * TRADE_IN);
         const cost = Math.max(0, next.price - tradeIn);
-        if (S.ship.cash < cost) return;
-        /* На станции не каждый день есть нужный корпус. */
-        if (rng() < 0.45) return;
+        if (S.ship.cash < cost) {
+          say('Стапель ' + S.sys.name + ': ' + next.name + ' в наличии, не хватает ' +
+              Math.ceil(cost - S.ship.cash) + ' CR.', 'info');
+          return;
+        }
         const prev = S.playerShip;
         S.ship.cash -= cost;
         S.playerShip = next.name;
@@ -4747,9 +4856,10 @@
         S.baseCargo = next.cargo;
         S.cargoMax = next.cargo + (S.gear.cargoBay ? 15 : 0);
         S.lastTradeChapter = S.chapter;
-        S.shot = { name: 'ship', until: S.t + 6 };
+        S.shipPlan = null;
+        forceShot('ship', 6);
         showBanner(next.name.toUpperCase(), 'новый корабль');
-        say('Сделка: ' + prev + ' сдана за ' + tradeIn + ' CR, куплен ' + next.name + ' за ' + next.price + ' CR.', 'good');
+        say('Стапель ' + S.sys.name + ': ' + prev + ' сдана за ' + tradeIn + ' CR, куплен ' + next.name + ' за ' + next.price + ' CR.', 'good');
         say('Трюм ' + next.cargo + ' т. Баланс ' + Math.round(S.ship.cash) + ' CR.', 'info');
         sound('load');
       }
@@ -4902,7 +5012,7 @@
           S.shake = Math.max(S.shake, 1);
           sound('explosion');
           say('Энергобомба. Всё вокруг — в пыль.', 'warn');
-          S.shot = { name: 'ship', until: S.t + 6 };
+          forceShot('ship', 6);
         }
         S.ship.fireCd = (S.ship.fireCd || 0) - dt;
         const target = nearestPirate();
@@ -5090,7 +5200,7 @@
           S.sys.name = 'Raxxla';
           S.ship.pos = add(rx.planet.pos, [780, 240, 900]);
           S.ship.vel = [0,0,0];
-          S.shot = { name: 'raxxla', until: S.t + 9 };
+          forceShot('raxxla', 9);
           S.seenRaxxla = true;
           S.raxxlaGalaxy = S.galaxy;
           S.visited[S.galaxy + ':Raxxla'] = 1;
@@ -5140,16 +5250,16 @@
         if (S.sys.info.desc) say(S.sys.info.desc, 'info');
         if (W.on && W.galaxies && destName === 'Tionisla' && S.galaxy === 1) {
           say('Tionisla: кладбище кораблей. Мёртвые корпуса держат орбиту.', 'info');
-          S.shot = { name: 'graveyard', until: S.t + 14 };
+          forceShot('graveyard', 14);
         }
         if (S.sys.hermit && rng() < 0.72) {
           S.seenHermit = true;
-          S.shot = { name: 'hermit', until: S.t + 12 };
+          forceShot('hermit', 12);
           say('Rock Hermit: камень с огнями. Пиратская база, не станция.', 'warn');
         }
         if (S.sys.generation && !S.seenGeneration) {
           S.seenGeneration = true;
-          S.shot = { name: 'generation', until: S.t + 16 };
+          forceShot('generation', 16);
           say('Поколенческий корабль. Мёртв, но ещё держит курс.', 'info');
         }
         if (!S.seenCougar && rng() < (sys.cougarChance || 0)) {
@@ -5159,7 +5269,7 @@
             vel: mul(unit([rng() - 0.5, 0.1, rng() - 0.5]), 90),
             t: 0, life: 9
           };
-          S.shot = { name: 'cougar', until: S.t + 9 };
+          forceShot('cougar', 9);
           say('Cougar. Один раз за рейс — и уже ушёл.', 'good');
           sound('alert');
         }
@@ -5245,6 +5355,7 @@
         /* командир мог скопить на новый корпус — тогда и трюм другой */
         maybeTradeShip();
         maybeBuyGear();
+        S.shipPlan = econ ? stapelPlan(false) : null;
         if (econ) {
           const load = chooseCargo();
           S.dest = load.dest;
@@ -5259,6 +5370,9 @@
           setCargo(load.name, tons, price, S.sys.name);
           say('Погрузка: ' + tons + ' т ' + load.name.toLowerCase() + ' по ' + price.toFixed(1) + ' CR.', 'info');
           if (load.dest !== S.from) say('Курс на ' + load.dest + ': там ' + load.sale.toFixed(1) + ' CR/т.', 'info');
+          if (S.shipPlan && load.dest === S.shipPlan.system) {
+            say('Курс на ' + load.dest + ': там на стапеле ' + S.shipPlan.hull.name + '.', 'info');
+          }
         } else {
           const others = systemNames().filter((n) => n !== S.sys.name && distanceLy(S.sys.name, n) <= 7);
           S.dest = pick(rng, others);
@@ -5928,6 +6042,9 @@
         S.flash = 0;
         S.shake = 0;
         S.cam = null;
+        S.camKey = null;
+        S.shotPhase = null;
+        S.glide = null;
         S.camMode = 'auto';
 
         const sl = stationOut(36);
@@ -5938,7 +6055,7 @@
         sh.roll = 0;
 
         setPhase('dock', 15);
-        S.shot = { name: 'station', until: S.t + 8 };
+        forceShot('station', 8);
         S.rumor = c.rumor ? Object.assign({}, c.rumor) : null;
         S.log = [];
         say((opts.sandbox ? 'Новый командир. ' : 'Сохранённый командир. ') + name + '.', 'info');
@@ -6304,6 +6421,13 @@
         if (S.sys && S.sys.station && S.sys.kind !== 'witch') contacts.push(Object.assign(rel(S.sys.station.pos), { kind: 'station' }));
         const cs = unit(sub(S.sys.station.pos, sh.pos));
         const docked = S.phase === 'dock';
+        const stapel = docked && S.sys && S.sys.info && S.sys.info.stapel
+          ? {
+              hull: S.sys.info.stapel,
+              tier: S.sys.info.stapelTier,
+              better: S.sys.info.stapelTier > SHIP_CATALOG.findIndex((x) => x.name === S.playerShip)
+            }
+          : null;
         return {
           commander: 'JAMESON', ship: S.playerShip.toUpperCase(), cargoMax: S.cargoMax,
           system: S.sys ? S.sys.name : '—', from: S.from, dest: S.phase === 'raxxla' ? 'RAXXLA' : S.dest,
@@ -6311,6 +6435,8 @@
           hull: Math.round(sh.hull), rank: rank(), legal: sh.legal,
           cargo: sh.cargo, cargoList: cargoManifest(sh.cargo), info: S.sys ? S.sys.info : {},
           gear: Object.assign({}, S.gear), kills: sh.kills, fist: S.fist, baseCargo: S.baseCargo,
+          stapel,
+          shipPlan: S.shipPlan ? { system: S.shipPlan.system, hull: S.shipPlan.hull.name } : null,
           logbook: {
             route: S.route.slice(-8).join(' → '),
             bestTrade: S.bestTrade, bestTradeName: S.bestTradeName,
@@ -6345,21 +6471,43 @@
       /* ── режиссёр камер ── */
       const SHOTS = {
         dock: ['station', 'ship', 'wide'],
-        launch: ['ship', 'wide', 'station'],
-        transit: ['ship', 'wide', 'planet'],
+        launch: ['ship', 'wide', 'station', 'low'],
+        transit: ['ship', 'wide', 'planet', 'ahead', 'world', 'low', 'sun'],
         jump: ['ship', 'cockpit'],
-        arrival: ['wide', 'planet', 'ship'],
-        mining: ['mining', 'cockpit', 'ship'],
-        scoop: ['scoop', 'ship', 'wide'],
-        pirates: ['pirate', 'ship', 'wide'],
-        combat: ['cockpit', 'ship', 'pirate'],
-        quiet: ['planet', 'ship', 'wide'],
-        chase: ['ship', 'wide', 'cockpit', 'planet'],
-        approach: ['planet', 'ship', 'station'],
+        arrival: ['wide', 'planet', 'ship', 'ahead', 'world', 'sun'],
+        mining: ['mining', 'cockpit', 'ship', 'top'],
+        scoop: ['scoop', 'ship', 'wide', 'sun'],
+        pirates: ['pirate', 'ship', 'wide', 'low', 'ahead'],
+        combat: ['cockpit', 'ship', 'pirate', 'low'],
+        quiet: ['planet', 'ship', 'wide', 'sun', 'world'],
+        chase: ['ship', 'wide', 'cockpit', 'planet', 'ahead', 'low'],
+        approach: ['planet', 'ship', 'station', 'low', 'ahead'],
         docking: ['station', 'ship'],
         witchspace: ['thargoid', 'cockpit', 'ship'],
         raxxla: ['raxxla', 'planet', 'ship']
       };
+
+      /* План ставится склейкой, но не стоит на штативе: за время плана камера
+         медленно проезжает вбок, чуть поднимается, поворачивает на несколько
+         градусов и меняет фокус на полградуса. Скорость — единицы в секунду,
+         рывка нет, а параллакс есть: видно, что снимает человек, а не рельс.
+         Числа — доли радиуса плана, поэтому крупный и общий кадр «дышат»
+         одинаково. */
+      function shotDrift() {
+        return {
+          side: vrng() < 0.5 ? -1 : 1,
+          up: 0.35 + vrng() * 0.9,
+          arc: (vrng() - 0.5) * 0.5,
+          zoom: (vrng() - 0.5) * 1.1
+        };
+      }
+
+      /* План, поставленный фазой (тоннель старта, шахта, стыковка, Raxxla),
+         режиссёр своим выбором не перебивает. */
+      function forceShot(name, dur) {
+        S.shot = { name, since: S.t, until: S.t + dur, drift: shotDrift() };
+        S.shotPhase = S.phase;
+      }
 
       function pickShot() {
         const grave = S.phase === 'arrival' && S.sys && S.sys.graveyard && S.sys.graveyard.length;
@@ -6372,20 +6520,99 @@
           const i = opts.indexOf(name);
           name = opts[(i + 1) % opts.length];
         }
-        S.shot = { name, until: S.t + 5.5 + vrng() * 4.5 };
+        S.shot = { name, since: S.t, until: S.t + 7 + vrng() * 5, drift: shotDrift() };
+        S.shotPhase = S.phase;
+      }
+
+      /* ── переходы камеры ──
+         Смена кадра — монтажная точка, а не полёт через всю сцену.
+         Прежний код тянул камеру экспонентой с постоянной 0.38 с: на новом
+         кадре она срывалась с максимальной скоростью и проходила 200–1000
+         единиц за полсекунды. Глаз читает это не как движение, а как рывок:
+         мир проносится мимо. Теперь далёкий кадр ставится склейкой, ближний
+         — коротким доводом с разгоном и торможением, а экспонента осталась
+         только на слежение за кораблём внутри одного кадра. */
+      const CUT_AT = 26;        // единиц: дальше — склейка
+      const GLIDE_DUR = 0.55;   // секунд: ближний довод
+      const easeInOut = (t) => t * t * (3 - 2 * t);
+
+      /* Какие планы не «дышат»: кабина приклеена к носу, карта — схема,
+         облёты редкостей и Raxxla уже ведут себя сами, у станции на заходе
+         важна ось слота, у старта — ось тоннеля. */
+      const STILL_SHOT = { cockpit: 1, map: 1, raxxla: 1, graveyard: 1, hermit: 1,
+        generation: 1, belt: 1, cougar: 1, launch: 1 };
+
+      /* Планы, которые сняты «с рук» на корабле: их точка привязана к корпусу
+         жёстко. Со сглаживанием 0.38 с камера отстаёт на скорость×0.38 — при
+         полёте это десятки единиц, и передний план уезжает: корабль проходит
+         мимо объектива, кадр пустеет. */
+      const SNAP_SHOT = { ahead: 1, low: 1, top: 1, world: 1, sun: 1, scoop: 1 };
+
+      function driftShot(name, want) {
+        const sh = S.shot;
+        if (S.camMode !== 'auto' || !sh || !sh.drift || STILL_SHOT[name]) return want;
+        if (name === 'station' && (S.phase === 'docking' || S.phase === 'approach')) return want;
+        if (S.phase === 'jump' || S.phase === 'witchspace') return want;
+        const R = len(sub(want.eye, want.target));
+        if (!(R > 3)) return want;
+        const d = sh.drift;
+        const life = Math.max(2.5, sh.until - sh.since);
+        const e = easeInOut(clamp((S.t - sh.since) / life, 0, 1));
+        const side = unit(crs(sub(want.target, want.eye), UP));
+        let eye = add(want.eye, add(mul(side, d.side * R * 0.11 * e), mul(UP, d.up * R * 0.045 * e)));
+        const target = add(want.target, mul(side, d.side * R * 0.03 * e));
+        if (d.arc) {
+          const a = d.arc * e, v = sub(eye, target);
+          const ca = Math.cos(a), sa = Math.sin(a);
+          eye = add(target, [v[0] * ca + v[2] * sa, v[1], -v[0] * sa + v[2] * ca]);
+        }
+        return { eye, target, fov: want.fov + d.zoom * e };
       }
 
       function updateCamera(dt) {
-        const mode = S.camMode === 'auto' ? (S.shot ? S.shot.name : 'ship') : S.camMode;
-        if (S.camMode === 'auto' && (!S.shot || S.t > S.shot.until)) pickShot();
-        const want = desiredCamera(S.camMode === 'auto' ? S.shot.name : mode);
-        if (!S.cam) S.cam = { eye: want.eye.slice(), target: want.target.slice(), fov: want.fov };
+        const auto = S.camMode === 'auto';
+        /* Смена фазы пересобирает кадр сразу: иначе первый кадр новой фазы
+           снят ещё старым планом (у него своя оптика и своя точка), и через
+           кадр идёт вторая склейка — в глаз это двойное моргание. План,
+           который поставила сама фаза, при этом не перебиваем. */
+        if (auto && (S.shotPhase !== S.phase || !S.shot || S.t > S.shot.until)) pickShot();
+        const mode = auto ? (S.shot ? S.shot.name : 'ship') : S.camMode;
+        const want = driftShot(mode, desiredCamera(mode));
+        if (!S.cam) {
+          S.cam = { eye: want.eye.slice(), target: want.target.slice(), fov: want.fov };
+          S.camKey = null;
+          S.glide = null;
+        }
         const rigid = (mode === 'cockpit');
         const fast = S.phase === 'jump' || S.phase === 'witchspace';
-        const k = 1 - Math.exp(-dt * (rigid ? 12 : 2.6));
+        /* кадр сменился: далеко — склейка, близко — довод */
+        const key = mode + '@' + S.phase;
+        if (key !== S.camKey) {
+          const far = len(sub(want.eye, S.cam.eye)) +
+            0.5 * len(sub(want.target, S.cam.target)) +
+            4 * Math.abs(want.fov - S.cam.fov);
+          S.camKey = key;
+          if (fast || far > CUT_AT) {
+            S.glide = null;
+            S.cam = { eye: want.eye.slice(), target: want.target.slice(), fov: want.fov };
+          } else {
+            S.glide = { t: 0, from: { eye: S.cam.eye.slice(), target: S.cam.target.slice(), fov: S.cam.fov } };
+          }
+        }
         let eye, target, fov;
-        if (fast) { eye = want.eye.slice(); target = want.target.slice(); fov = want.fov; }
-        else {
+        if (fast) {
+          /* прыжок: камера приклеена, недоделанный довод не копим */
+          S.glide = null;
+          eye = want.eye.slice(); target = want.target.slice(); fov = want.fov;
+        } else if (S.glide) {
+          S.glide.t = Math.min(1, S.glide.t + dt / GLIDE_DUR);
+          const e = easeInOut(S.glide.t);
+          eye = lerp3(S.glide.from.eye, want.eye, e);
+          target = lerp3(S.glide.from.target, want.target, e);
+          fov = lerp(S.glide.from.fov, want.fov, e);
+          if (S.glide.t >= 1) S.glide = null;
+        } else {
+          const k = SNAP_SHOT[mode] ? 1 : 1 - Math.exp(-dt * (rigid ? 12 : 2.6));
           eye = lerp3(S.cam.eye, want.eye, k);
           target = lerp3(S.cam.target, want.target, k);
           fov = lerp(S.cam.fov, want.fov, k);
@@ -6463,6 +6690,56 @@
             break;
           case 'map':
             return { eye: add(p, [0, 120, 240]), target: p, fov: 55 };
+          /* Герой-кадр: корабль идёт в объектив. Планета и станция при этом
+             остаются за ним — крупный передний план вместо ещё одного вида
+             с кормы, каких в рейсе большинство. */
+          case 'ahead':
+            return {
+              eye: add(p, add(add(mul(f, 17), mul(r, 9)), mul(u, 11))),
+              target: add(p, add(mul(f, -2), mul(u, 0.4))),
+              fov: 50
+            };
+          /* Снизу-сзади: корабль силуэтом на звёздах, низкий горизонт. */
+          case 'low':
+            return {
+              eye: add(p, add(add(mul(f, -15), mul(r, 11)), mul(u, -8.5))),
+              target: add(p, add(mul(f, 7), mul(u, 1.6))),
+              fov: 56
+            };
+          /* Корабль на фоне планеты: камера с той стороны, откуда планета
+             за корпусом. Пустой кадр с одиноким кораблём — самая частая
+             беда вида с кормы; здесь за кораблём всегда есть мир. */
+          case 'world': {
+            const away = unit(sub(p, S.sys.planet.pos));
+            const side = unit(crs(away, UP));
+            return {
+              eye: add(p, add(add(mul(away, 30), mul(side, 13)), mul(UP, 5))),
+              target: add(p, mul(away, -4)),
+              fov: 54
+            };
+          }
+          /* Сверху-сзади, три четверти: корпус читается объёмом, за ним —
+             курс корабля. Чистый вид сверху плоский, поэтому камера ниже. */
+          case 'top':
+            return {
+              eye: add(p, add(add(mul(f, -16), mul(u, 26)), mul(r, 15))),
+              target: add(p, add(mul(f, 9), mul(u, -1))),
+              fov: 56
+            };
+          /* Против солнца: свет за кораблём, корпус читается контуром. */
+          case 'sun': {
+            const sun = S.sys.sun;
+            if (sun) {
+              const toSun = unit(sub(sun.pos, p));
+              const side = unit(crs(toSun, UP));
+              return {
+                eye: add(p, add(mul(toSun, -30), add(mul(side, 14), mul(UP, 4)))),
+                target: add(p, mul(toSun, -1.5)),
+                fov: 58
+              };
+            }
+            break;
+          }
           case 'raxxla': {
             const pp = S.sys.planet.pos, R = S.sys.planet.R;
             const a = S.t * 0.12;
@@ -6683,6 +6960,10 @@
             approachDist: S.sys && S.sys.approach ? Math.round(S.sys.approach.dist) : 0,
             approachDur: S.sys && S.sys.approach ? Math.round(S.sys.approach.dur * 10) / 10 : 0,
             cougarChance: (S.sys && S.sys.cougarChance) || 0,
+            stapelHull: S.sys && S.sys.info ? S.sys.info.stapel : null,
+            stapelTier: S.sys && S.sys.info ? S.sys.info.stapelTier : -1,
+            shipIdx: SHIP_CATALOG.findIndex((x) => x.name === S.playerShip),
+            shipPlan: S.shipPlan ? S.shipPlan.system : null,
             cougar: !!S.cougar
           };
         },
@@ -7094,6 +7375,40 @@
     } catch (e) { return Object.assign({}, LOOK_DEFAULT); }
   }
   let LOOK = loadLook();
+
+  /* FPS — диагностика по требованию: по умолчанию выключена,
+     состояние помним в localStorage, чтобы не возвращаться к настройке. */
+  const FPS_KEY = 'elite.ui.fps';
+  let FPS_ON = (() => { try { return localStorage.getItem(FPS_KEY) === '1'; } catch (e) { return false; } })();
+  let fpsFrames = 0, fpsSince = performance.now(), fpsValue = 0;
+  let fpsPrev = performance.now(), fpsWorst = 0;
+  function setFps(on) {
+    FPS_ON = !!on;
+    try { localStorage.setItem(FPS_KEY, FPS_ON ? '1' : '0'); } catch (e) {}
+    const el = byId('fps');
+    if (el) el.hidden = !FPS_ON;
+    const box = byId('lkFps');
+    if (box) box.checked = FPS_ON;
+  }
+  function tickFps(now) {
+    const d = now - fpsPrev;
+    fpsPrev = now;
+    if (d > fpsWorst) fpsWorst = d;
+    fpsFrames++;
+    /* Четыре раза в секунду: просадку видно, а цифра не дёргается. */
+    if (now - fpsSince < 250) return;
+    const span = now - fpsSince;
+    fpsValue = Math.round(fpsFrames * 1000 / span);
+    const ms = (span / fpsFrames).toFixed(1);
+    fpsFrames = 0; fpsSince = now;
+    if (!FPS_ON) { fpsWorst = 0; return; }
+    const el = byId('fps');
+    if (!el) return;
+    el.textContent = fpsValue + ' FPS · ' + ms + ' МС';
+    el.classList.toggle('low', fpsValue < 45);
+    el.title = 'худший кадр за окно: ' + Math.round(fpsWorst) + ' мс';
+    fpsWorst = 0;
+  }
   const hexRgb = (h) => {
     const n = parseInt(String(h || '#5ee6ff').slice(1), 16);
     return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
@@ -7172,6 +7487,8 @@
   byId('lkLine').addEventListener('input', (e) => { LOOK.line = +e.target.value; applyLook(); });
   byId('lkBloom').addEventListener('input', (e) => { LOOK.bloom = +e.target.value; applyLook(); });
   byId('lkDust').addEventListener('change', (e) => { LOOK.dust = e.target.checked; applyLook(); });
+  setFps(FPS_ON);
+  byId('lkFps').addEventListener('change', (e) => setFps(e.target.checked));
   byId('lkEngine').addEventListener('change', (e) => { LOOK.engine = e.target.checked; applyLook(); });
   byId('lkColors').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -7430,20 +7747,25 @@
       } else {
         g.beginPath(); g.arc(x, y, s.current ? 4 : 2.4, 0, Math.PI * 2); g.fill();
       }
+      if (s.yard) {
+        g.strokeStyle = s.plan ? '#ffd23f' : 'rgba(120,220,255,.55)';
+        g.lineWidth = 1;
+        g.strokeRect(x - 3.4, y - 3.4, 6.8, 6.8);
+      }
       if (s.current) {
         g.strokeStyle = 'rgba(223,246,255,.85)';
         g.lineWidth = 1;
         g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.stroke();
         g.beginPath(); g.arc(x, y, 11 + Math.sin(h.map.jumps + performance.now() / 700) * 1.4, 0, Math.PI * 2); g.stroke();
       }
-      const key = s.current || s.dest || rax;
+      const key = s.current || s.dest || s.plan || rax;
       if (key || (!compact && s.visited && s.dist < 12)) {
-        const label = s.name.toUpperCase();
+        const label = s.name.toUpperCase() + (s.plan ? ' · СТАПЕЛЬ' : '');
         g.font = key ? (compact ? '9px ui-monospace, SFMono-Regular, Menlo, monospace' : '10px ui-monospace, SFMono-Regular, Menlo, monospace') : '8px ui-monospace, SFMono-Regular, Menlo, monospace';
         const tw = g.measureText(label).width;
         let lx = x + (key ? 8 : 5);
         if (lx + tw > W - 8) lx = x - 8 - tw;
-        g.fillStyle = s.current ? '#eaf7ff' : s.dest ? '#ffd23f' : key ? 'rgba(150,200,220,.8)' : 'rgba(90,110,135,.35)';
+        g.fillStyle = s.current ? '#eaf7ff' : s.plan ? '#ffd23f' : s.dest ? '#ffd23f' : key ? 'rgba(150,200,220,.8)' : 'rgba(90,110,135,.35)';
         g.fillText(label, lx, y - (key ? 8 : 6));
       }
     }
@@ -7653,6 +7975,7 @@
     const i = h.info;
     byId('scName').textContent = String(h.system).toUpperCase();
     byId('scEco').textContent = i.economy || '—';
+    byId('scStapel').textContent = i.stapel || '—';
     byId('scGov').textContent = i.government || '—';
     byId('scTech').textContent = i.tech == null ? '—' : String(i.tech);
     byId('scPop').textContent = i.pop || '—';
@@ -7676,6 +7999,8 @@
     const laser = g.laser === 'military' ? 'MILITARY' : g.laser === 'beam' ? 'BEAM' : g.laser === 'mining' ? 'MINING' : 'PULSE';
     const rows = [
       ['КОРАБЛЬ', h.ship || '—'],
+      ['СТАПЕЛЬ', h.stapel ? h.stapel.hull : '—'],
+      ['КУРС', h.shipPlan ? (h.shipPlan.system + ' · ' + h.shipPlan.hull) : '—'],
       ['РАНГ', h.rank || '—'],
       ['УБИЙСТВ', String(h.kills == null ? 0 : h.kills)],
       ['КРЕДИТЫ', (h.cash == null ? 0 : h.cash) + ' CR'],
@@ -7747,6 +8072,12 @@
     $('info').textContent = (h.info && h.info.economy ? String(h.info.economy).toUpperCase() + ' · ' + String(h.info.government).toUpperCase() : 'КООРДИНАТЫ НЕИЗВЕСТНЫ');
     $('chapter').textContent = 'ГАЛАКТИКА ' + (h.galaxy || 1) + ' · РЕЙС ' + (h.chapter + 1);
     if (h.ship) $('hudShip').textContent = String(h.ship).toUpperCase();
+    const stapelRow = $('stapelRow');
+    if (stapelRow) {
+      const show = !!(h.stapel && h.stapel.better);
+      stapelRow.style.display = show ? 'flex' : 'none';
+      if (show) $('stapelName').textContent = h.stapel.hull;
+    }
     $('cash').textContent = h.cash.toFixed(1) + ' CR';
     $('fuel').textContent = h.fuel + ' СВ. ЛЕТ';
     $('rank').textContent = h.rank;
@@ -7868,6 +8199,7 @@
     engine.render();
     for (const ev of sc.events) EliteAudio.event(ev);
     if (now - lastHud > 100) { updateHUD(sc.hud); lastHud = now; }
+    tickFps(now);
     requestAnimationFrame(frame);
   }
 
@@ -7914,7 +8246,7 @@
     openLook(false);
     document.body.classList.add('ready');
     syncCams();
-    byId('saveMark').textContent = startMode === 'sandbox' ? ' · БЕЗ СОХРАНЕНИЯ' : '';
+    byId('saveMark').textContent = startMode === 'sandbox' ? 'БЕЗ СОХРАНЕНИЯ' : '';
     if (startMode === 'sandbox') toast('СЛУЧАЙНОЕ МЕСТО · ' + String(story.system).toUpperCase());
   }
 
