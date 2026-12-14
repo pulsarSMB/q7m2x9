@@ -240,6 +240,28 @@
   .bigtitle .t { color: #eaf7ff; font-size: clamp(34px, min(7vw, 9vh), 84px); letter-spacing: .42em; margin-left: .42em;
     text-shadow: 0 0 44px rgba(94,230,255,.45); }
   .bigtitle .s { color: var(--accent); font-size: 10.5px; letter-spacing: .3em; margin-top: 14px; text-transform: uppercase; }
+  .incoming { position: fixed; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center;
+    background: rgba(1,4,8,.82); padding: 6vh 6vw; cursor: pointer; }
+  .incoming.on { display: flex; }
+  .incoming__box { width: min(640px, 90vw); color: #eaf7ff; text-shadow: 0 0 28px rgba(94,230,255,.18); }
+  .incoming__head { color: var(--accent); font-size: 10.5px; letter-spacing: .30em; margin-bottom: 20px; }
+  .incoming__line { font-size: clamp(11px, 1.35vw, 13.5px); line-height: 1.75; letter-spacing: .06em;
+    white-space: pre-wrap; margin: 5px 0; }
+  .incoming__hint { color: var(--dim2); font-size: 9px; letter-spacing: .14em; margin-top: 26px; }
+  .trumbles { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+  .trumble { position: absolute; width: 18px; height: 14px; border-radius: 50% 50% 45% 45%;
+    background: radial-gradient(circle at 35% 30%, #fff6d8, #ffd37a 45%, #b5772b 100%);
+    box-shadow: 0 0 10px rgba(255,210,120,.35), inset -2px -2px 3px rgba(80,40,0,.35);
+    opacity: .85; animation: trumble-crawl 7s ease-in-out infinite alternate; }
+  .trumble::before, .trumble::after { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%;
+    background: #2a1d10; top: 5px; }
+  .trumble::before { left: 4px; }
+  .trumble::after { right: 4px; }
+  @keyframes trumble-crawl {
+    0% { transform: translate(0, 0) rotate(-8deg); }
+    50% { transform: translate(14px, -9px) rotate(10deg); }
+    100% { transform: translate(-10px, 6px) rotate(-4deg); }
+  }
   .intro { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; text-align: center;
     background: #04070b; transition: opacity 1s ease, visibility 1s; }
   .intro.gone { opacity: 0; visibility: hidden; }
@@ -342,6 +364,8 @@
   .seg button { flex: 1; font: inherit; font-size: 9.5px; letter-spacing: .06em; color: var(--dim);
     background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 6px 4px; cursor: pointer; }
   .seg button.on { color: #06121a; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .debugseg { flex-wrap: wrap; }
+  .debugseg button { flex: 1 1 calc(50% - 2px); white-space: normal; line-height: 1.3; }
   input[type=range] { width: 100%; accent-color: var(--accent); height: 18px; }
   .lookpanel input[type=range] { -webkit-appearance: none; appearance: none; height: 14px; margin: 3px 0 0;
     background: transparent; }
@@ -608,6 +632,14 @@
 <div id="ecmflash"></div>
 <div id="fade"></div>
 <div class="bigtitle" id="bigtitle"><div class="t" id="bigt"></div><div class="s" id="bigs"></div></div>
+<div class="incoming" id="incoming">
+  <div class="incoming__box">
+    <div class="incoming__head" id="incomingTitle">INCOMING MESSAGE</div>
+    <div id="incomingLines"></div>
+    <div class="incoming__hint">закроется само через несколько секунд</div>
+  </div>
+</div>
+<div class="trumbles" id="trumbles" aria-hidden="true"></div>
 
 <div class="hud top">
   <div class="brand">ELITE<span>история одного рейса</span></div>
@@ -723,6 +755,7 @@
     <div class="looktabs" id="looktabs">
       <button data-tab="look" class="on">ВИД</button>
       <button data-tab="world">МИР</button>
+      <button data-tab="debug" id="looktabDebug" hidden>ОТЛАДКА</button>
     </div>
     <div class="lookpanel__body looktab" id="tabLook">
       <div class="lookrow">
@@ -731,6 +764,7 @@
           <button data-v="solid">Плотные</button>
           <button data-v="wire">Каркас</button>
           <button data-v="grid">Сетка</button>
+          <button data-v="billboard">Билборд</button>
         </div>
       </div>
       <div class="lookrow">
@@ -771,13 +805,15 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 14:27</div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 18:44</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v16</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
       <div class="lookrow">
         <label>МИР И РЕЙС</label>
         <label class="lkcheck"><input type="checkbox" id="wdOn"> МИР ВКЛЮЧЁН</label>
+        <label class="lkcheck"><input type="checkbox" id="wdMissions"> МИССИИ 1984: CONSTRICTOR, THARGOID PLANS, TRUMBLES</label>
         <div class="lkhint">Слухи, трафик, экономика, восемь галактик и сделки с кораблями. Выключено — рейс идёт как в v1: ничего не меняется.</div>
       </div>
       <div class="lookrow">
@@ -801,7 +837,7 @@
       <div class="lookrow">
         <label>КОРАБЛИ</label>
         <label class="lkcheck"><input type="checkbox" id="wdShips"> КОМАНДИР МЕНЯЕТ КОРАБЛЬ</label>
-        <div class="lkhint">Cobra Mk III → Boa → Python → Constrictor → Transporter. Сделка видна в логе, в кадре и на панели.</div>
+        <div class="lkhint">Cobra Mk III → Boa → Python → Anaconda → Transporter. Constrictor — прототип ВМС, он только в миссии. Сделка видна в логе, в кадре и на панели.</div>
       </div>
       <div class="lookrow">
         <label>АСТЕРОИДЫ <b id="vBelt">30%</b></label>
@@ -821,7 +857,8 @@
       <div class="lookrow">
         <label>МИРЫ И ЗВЁЗДЫ</label>
         <label class="lkcheck"><input type="checkbox" id="wdWorlds"> ГАЗ, ЛЁД, ПУСТЫНИ, РАЗНЫЕ СОЛНЦА</label>
-        <label class="lkcheck"><input type="checkbox" id="wdMoons"> ЛУНЫ (наша вольность)</label>
+        <label class="lkcheck"><input type="checkbox" id="wdMoons"> ЛУНЫ ПО ELITE II (1–2)</label>
+        <label class="lkcheck"><input type="checkbox" id="wdBinaries"> ДВОЙНЫЕ И ТРОЙНЫЕ СОЛНЦА (FE2/FFE)</label>
       </div>
       <div class="lookrow">
         <label>ЗАПРАВКА <b id="vScoop">3.2</b></label>
@@ -837,6 +874,53 @@
         <button class="lkwide" id="wdExport">СКОПИРОВАТЬ НАСТРОЙКИ</button>
         <button class="lkwide" id="wdImport">ВСТАВИТЬ НАСТРОЙКИ</button>
         <div class="lkhint">JSON с видом и миром: пришли его мне — я вставлю эти значения по умолчанию в опубликованную версию. Вставка проверяет чужой набор у себя.</div>
+      </div>
+    </div>
+    <div class="lookpanel__body looktab" id="tabDebug" hidden>
+      <div class="lookrow">
+        <label>ОТЛАДКА · ТОЛЬКО ДЛЯ ПРОВЕРКИ</label>
+        <div class="lkhint">Вкладка появляется только с <b>?debug=1</b>. Сценарий меняет рейс и переносит корабль; вкладки «ВИД»/«МИР» и сохранение остаются. В обычной ссылке её нет.</div>
+      </div>
+      <div class="lookrow">
+        <label>МИССИИ 1984</label>
+        <div class="seg debugseg">
+          <button data-dbg="constrictor">Constrictor: след</button>
+          <button data-dbg="constrictor-boss">Constrictor: бой</button>
+          <button data-dbg="thargoid-ceerdi">Thargoid: Ceerdi</button>
+          <button data-dbg="thargoid-birera">Thargoid: Birera</button>
+          <button data-dbg="trumbles">Trumbles</button>
+        </div>
+        <div class="lkhint">«Constrictor: след» ставит заказ и переносит к первой системе; дальше можно нажать J. «Бой» сразу ставит к финальной. «Thargoid: Birera» сразу выдаёт награду.</div>
+      </div>
+      <div class="lookrow">
+        <label>ВСТРЕЧИ И НЕБО</label>
+        <div class="seg debugseg">
+          <button data-dbg="generation">Поколенческий</button>
+          <button data-dbg="hermit">Rock Hermit</button>
+          <button data-dbg="galaxy">Следующая галактика</button>
+        </div>
+      </div>
+      <div class="lookrow">
+        <label>КОРАБЛЬ</label>
+        <div class="seg debugseg">
+          <button data-dbg="ship-asp">Asp · 12.5</button>
+          <button data-dbg="ship-boa">Boa · 9.0</button>
+          <button data-dbg="ship-cobra">Cobra · 7.0</button>
+        </div>
+      </div>
+      <div class="lookrow">
+        <label>ПОКАЗАТЬ КАНОН</label>
+        <div class="seg debugseg">
+          <button data-dbg="visual">1984 + луны + солнца</button>
+          <button data-dbg="raxxla">Raxxla · прыжок</button>
+          <button data-dbg="thargoids">Таргоиды · прыжок</button>
+        </div>
+        <div class="lkhint">Raxxla и таргоиды запускаются следующим прыжком; редкость в обычном рейсе не меняется.</div>
+      </div>
+      <div class="lookrow">
+        <label>СОСТОЯНИЕ</label>
+        <div class="lkhint" id="debugInfo">—</div>
+        <div class="lkhint">Из консоли: <b>__story.debugPlay('constrictor-boss')</b>, <b>('generation')</b>, <b>('galaxy')</b>, <b>('ship-asp')</b>.</div>
       </div>
     </div>
     <div class="lookpanel__foot" id="lookFoot">
@@ -1130,7 +1214,8 @@
   const SC_FACE_FS = `#version 300 es
   precision highp float;
   in vec3 vWorld; in vec3 vNrm; in vec3 vColor; in float vAlpha;
-  uniform vec3 uCam, uLight;
+  uniform vec3 uCam, uLight, uLight2, uLight3;
+  uniform float uLightN;
   uniform float uFogNear, uFogFar;
   out vec4 o;
   void main() {
@@ -1139,6 +1224,20 @@
     vec3 L = normalize(uLight);
     float d = dot(N, L);
     float diff = max(d, 0.0) + 0.30 * max(-d, 0.0);
+    /* Свет от суммы солнц: каждое даёт свой диффуз, яркость не копится
+       от числа звёзд — делим на их количество. Один источник считает
+       ровно так же, как раньше. */
+    if (uLightN > 1.5) {
+      vec3 L2 = normalize(uLight2);
+      float d2 = dot(N, L2);
+      diff += max(d2, 0.0) + 0.30 * max(-d2, 0.0);
+    }
+    if (uLightN > 2.5) {
+      vec3 L3 = normalize(uLight3);
+      float d3 = dot(N, L3);
+      diff += max(d3, 0.0) + 0.30 * max(-d3, 0.0);
+    }
+    diff /= max(1.0, uLightN);
     float shade = 0.16 + 0.84 * diff;
     float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
     float fog = 1.0 - smoothstep(uFogNear, uFogFar, distance(uCam, vWorld));
@@ -1758,6 +1857,7 @@
       const U = (p, n) => gl.getUniformLocation(p, n);
 
       const FU2 = { mvp: U(faceProg2,'uMVP'), cam: U(faceProg2,'uCam'), light: U(faceProg2,'uLight'),
+                    light2: U(faceProg2,'uLight2'), light3: U(faceProg2,'uLight3'), lightN: U(faceProg2,'uLightN'),
                     fogNear: U(faceProg2,'uFogNear'), fogFar: U(faceProg2,'uFogFar') };
       const EU2 = { mvp: U(edgeProg2,'uMVP'), viewport: U(edgeProg2,'uViewport'), half: U(edgeProg2,'uHalf'),
                     cam: U(edgeProg2,'uCam'), fogNear: U(edgeProg2,'uFogNear'), fogFar: U(edgeProg2,'uFogFar') };
@@ -1789,29 +1889,79 @@
       const stFaceVBO = mkBuf(stFaceBuf);
       const dyFaceVBO = mkBuf(dyFaceBuf), dyEdgeVBO = mkBuf(dyEdgeBuf);
 
-      /* звёзды: сплюснутая сфера вокруг начала координат, чуть теплее к краям */
-      const STAR_N = 1800;
+      /* звёзды: сплюснутая сфера вокруг начала координат, чуть теплее к краям.
+         Часть звёзд лежит полосой вдоль случайной плоскости — у каждой
+         галактики своё небо: свой наклон полосы, оттенок и густота. */
+      const STAR_N = 2200;
       const starData = new Float32Array(STAR_N * 7);
-      for (let i = 0; i < STAR_N; i++) {
-        const az = Math.random() * Math.PI * 2;
-        const el = Math.acos(2 * Math.random() - 1);
-        const r = 3800 + Math.random() * 1000;
-        starData[i*7]   = r * Math.sin(el) * Math.cos(az);
-        starData[i*7+1] = r * Math.cos(el) * 0.62;
-        starData[i*7+2] = r * Math.sin(el) * Math.sin(az);
-        const warm = Math.random() < 0.18;
-        const b = 0.25 + Math.random() * 0.75;
-        starData[i*7+3] = b * (warm ? 1.0 : 0.72);
-        starData[i*7+4] = b * 0.84;
-        starData[i*7+5] = b * (warm ? 0.72 : 1.0);
-        starData[i*7+6] = Math.random() < 0.05 ? 2.4 + Math.random() * 1.8 : 0.7 + Math.random() * 1.1;
-      }
       const starVBO = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, starVBO);
       gl.bufferData(gl.ARRAY_BUFFER, starData, gl.DYNAMIC_DRAW);
+      let starKey = '';
+      function skyRandom(seed0) {
+        let a = seed0 >>> 0;
+        return () => {
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function buildSky(seed0, tint0) {
+        const rnd = skyRandom(seed0 >>> 0);
+        const tint = (tint0 && tint0.length >= 3) ? tint0 : [1, 1, 1];
+        const P = Math.PI * 2;
+        const gn = (() => {
+          const z = rnd() * 2 - 1, a = rnd() * P, r = Math.sqrt(Math.max(0, 1 - z * z));
+          return [Math.cos(a) * r, z, Math.sin(a) * r];
+        })();
+        let e1 = (() => {
+          const c = [-gn[2], 0, gn[0]];
+          const l = Math.hypot(c[0], c[1], c[2]);
+          return l < 0.1 ? [1, 0, 0] : [c[0] / l, c[1] / l, c[2] / l];
+        })();
+        const e2 = [gn[1] * e1[2] - gn[2] * e1[1], gn[2] * e1[0] - gn[0] * e1[2], gn[0] * e1[1] - gn[1] * e1[0]];
+        const bandN = Math.round(STAR_N * 0.36);
+        const warmChance = 0.16 + ((seed0 >>> 8) % 17) / 100;
+        for (let i = 0; i < STAR_N; i++) {
+          const band = i < bandN;
+          const r = 3800 + rnd() * 1000;
+          let x, y, z;
+          if (band) {
+            const a = rnd() * P;
+            const g = (rnd() + rnd() + rnd() - 1.5) * 0.17;
+            const ux = e1[0] * Math.cos(a) + e2[0] * Math.sin(a) + gn[0] * g;
+            const uy = e1[1] * Math.cos(a) + e2[1] * Math.sin(a) + gn[1] * g;
+            const uz = e1[2] * Math.cos(a) + e2[2] * Math.sin(a) + gn[2] * g;
+            const ul = Math.hypot(ux, uy, uz) || 1;
+            x = ux / ul * r; y = uy / ul * r * 0.62; z = uz / ul * r;
+          } else {
+            const az = rnd() * P;
+            const el = Math.acos(2 * rnd() - 1);
+            x = r * Math.sin(el) * Math.cos(az);
+            y = r * Math.cos(el) * 0.62;
+            z = r * Math.sin(el) * Math.sin(az);
+          }
+          const warm = rnd() < warmChance;
+          const b = (band ? 0.18 + rnd() * 0.55 : 0.25 + rnd() * 0.75);
+          const cr = b * (warm ? 1.0 : 0.72) * tint[0];
+          const cg = b * 0.84 * tint[1];
+          const cb = b * (warm ? 0.72 : 1.0) * tint[2];
+          starData[i*7]   = x;
+          starData[i*7+1] = y;
+          starData[i*7+2] = z;
+          starData[i*7+3] = cr;
+          starData[i*7+4] = cg;
+          starData[i*7+5] = cb;
+          starData[i*7+6] = band
+            ? (rnd() < 0.03 ? 2.2 + rnd() * 1.5 : 0.55 + rnd() * 0.9)
+            : (rnd() < 0.05 ? 2.4 + rnd() * 1.8 : 0.7 + rnd() * 1.1);
+        }
+      }
 
       const cam = { eye: [0, 0, 26], target: [0, 0, 0], up: [0, 1, 0], fov: 55, near: 0.5, far: 7000 };
-      let lightDir = [-0.42, 0.68, 0.60];
+      let lightDirs = [[-0.42, 0.68, 0.60], [0, 0, 0], [0, 0, 0]];
+      let lightCount = 1;
       let fogNear = 900, fogFar = 2800;
       let bgColor = [0.012, 0.016, 0.030], starsOn = true;
       let dynList = [], staticsList = [], sprites = [], lastStats = [0, 0];
@@ -1823,6 +1973,7 @@
       const addv = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
       const mulv = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
       let curCam = null;
+      buildSky((Math.random() * 0xffffffff) >>> 0, [1, 1, 1]);
 
       function euler(rx, ry, rz) {
         const cx = Math.cos(rx), sx = Math.sin(rx);
@@ -1933,9 +2084,22 @@
         if (!obj.mesh || obj.visible === false) return;
         const prep = prepMesh(obj.mesh);
         const rot = obj.rot || [0, 0, 0];
-        const R = euler(rot[0], rot[1], rot[2]);
-        const sc = obj.scale == null ? 1 : obj.scale;
         const P = obj.pos || [0, 0, 0];
+        let R;
+        if (obj.billboard && curCam) {
+          /* Плоская картинка всегда смотрит в объектив: локальная XY —
+             экран, Z — от камеры. Так живёт планета 1984: окружность,
+             кратер или меридиан, а не шар. */
+          const n = unit(sub(curCam.eye, P));
+          let bx = crs([0, 1, 0], n);
+          if (Math.hypot(bx[0], bx[1], bx[2]) < 0.01) bx = [1, 0, 0];
+          bx = unit(bx);
+          const by = unit(crs(n, bx));
+          R = [bx[0], by[0], n[0], bx[1], by[1], n[1], bx[2], by[2], n[2]];
+        } else {
+          R = euler(rot[0], rot[1], rot[2]);
+        }
+        const sc = obj.scale == null ? 1 : obj.scale;
         const pos = new Array(prep.v.length);
         for (let i = 0; i < prep.v.length; i++) {
           const q = prep.v[i];
@@ -2137,7 +2301,10 @@
         gl.useProgram(faceProg2);
         gl.uniformMatrix4fv(FU2.mvp, false, F.mvp);
         gl.uniform3fv(FU2.cam, F.eye);
-        gl.uniform3fv(FU2.light, unit(lightDir));
+        gl.uniform3fv(FU2.light, unit(lightDirs[0]));
+        gl.uniform3fv(FU2.light2, unit(lightDirs[1]));
+        gl.uniform3fv(FU2.light3, unit(lightDirs[2]));
+        gl.uniform1f(FU2.lightN, lightCount);
         gl.uniform1f(FU2.fogNear, fogNear);
         gl.uniform1f(FU2.fogFar, fogFar);
       }
@@ -2245,7 +2412,30 @@
         },
         getCamera: () => ({ eye: cam.eye.slice(), target: cam.target.slice(), fov: cam.fov }),
         setStatics, setDynamics, setSprites,
-        setLight: (v) => { lightDir = v.slice(); },
+        setLight: (v) => { lightDirs = [v.slice(), [0, 0, 0], [0, 0, 0]]; lightCount = 1; },
+        setLights: (list) => {
+          const arr = Array.isArray(list) ? list : (list ? [list] : []);
+          const dirs = [];
+          for (const item of arr) {
+            const d = Array.isArray(item) ? item : (item && item.dir);
+            if (d && d.length >= 3) dirs.push([d[0], d[1], d[2]]);
+            if (dirs.length >= 3) break;
+          }
+          if (!dirs.length) dirs.push([-0.42, 0.68, 0.60]);
+          lightDirs = [dirs[0], dirs[1] || [0, 0, 0], dirs[2] || [0, 0, 0]];
+          lightCount = dirs.length;
+        },
+        setSky: (spec) => {
+          spec = spec || {};
+          const seed = (spec.seed == null ? 0 : spec.seed) >>> 0;
+          const tint = spec.tint || [1, 1, 1];
+          const key = seed + '|' + tint.map((v) => (+v || 0).toFixed(2)).join(',');
+          if (key === starKey) return;
+          starKey = key;
+          buildSky(seed, tint);
+          gl.bindBuffer(gl.ARRAY_BUFFER, starVBO);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, starData);
+        },
         setFog: (n, f) => { fogNear = n; fogFar = f; },
         setBackground: (c) => { bgColor = c.slice(); },
         setStars: (on) => { starsOn = !!on; },
@@ -2772,6 +2962,40 @@
     return { name: 'Сетка планеты', v, e };
   }
 
+  /* Планета 1984 года: плоская окружность с одним кратером или с
+     экватором и меридианом. Это не шар и не карта: тот самый рисунок,
+     который узнаётся по одной линии. Движок ставит его к камере. */
+  function billboard(seed, opts = {}) {
+    const surface = opts.surface || 'meridians';
+    const seg = 64;
+    const v = [], e = [], c = [];
+    const addRing = (fn, n, color) => {
+      const start = v.length;
+      for (let i = 0; i < n; i++) {
+        v.push(fn((i / n) * Math.PI * 2));
+        c.push(color.slice());
+      }
+      for (let i = 0; i < n; i++) e.push([start + i, start + (i + 1) % n]);
+    };
+    const outer = [0.82, 0.95, 1.0];
+    const line = [0.55, 0.83, 1.0];
+    addRing((a) => [Math.cos(a), Math.sin(a), 0], seg, outer);
+    if (surface === 'craters') {
+      /* Один кратер, как на рисунке Data on System: чуть сбоку, чуть
+         сплюснутый перспективой. */
+      const ca = 0.42, cos = Math.cos(ca), sin = Math.sin(ca);
+      const cx = -0.30, cy = 0.16, rx = 0.27, ry = 0.15;
+      addRing((a) => {
+        const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+        return [cx + x * cos - y * sin, cy + x * sin + y * cos, 0];
+      }, 36, line);
+    } else {
+      addRing((a) => [Math.cos(a), Math.sin(a) * 0.28, 0], seg, line);
+      addRing((a) => [Math.cos(a) * 0.28, Math.sin(a), 0], seg, line);
+    }
+    return { name: 'Планета 1984', v, e, c };
+  }
+
   /* Каноническая подсказка карточки Data on System: экватор и два
      меридиана. Тонкие линии поверх залитой планеты, чтобы 3D-шар
      читался так же, как рисунок в карточке. */
@@ -2796,7 +3020,7 @@
     return { v, e: facesToEdges(f), f, n: null, c: null };
   }
 
-  window.CELESTIAL = { planet, asteroid, ring, thargoid, thargon, generation, monolith, crate, graticule, meridians, fbm };
+  window.CELESTIAL = { planet, asteroid, ring, thargoid, thargon, generation, monolith, crate, graticule, meridians, billboard, fbm };
 })();
 
 </script>
@@ -3514,11 +3738,24 @@
     ships: true,
     rocks: true,    beltDensity: 0.3,
     stations: true,
-    worlds: true,   moons: false,
+    worlds: true,   moons: true,
+    binaries: true,
     mining: true,   miningChance: 0.35,
     scoop: true,    scoopAt: 3.2,
-    law: true
+    law: true,
+    missions: true
   };
+
+  /* Три именные миссии 1984 года. Состояние живёт в командире: оно
+     переживает сохранение, а решения капитана остаются невидимыми
+     для наблюдателя — только бар, письма, журнал и описания систем. */
+  function missionDefaults() {
+    return {
+      constrictor: { state: 'idle', clue: null, target: null },
+      thargoid: { state: 'idle', pickup: 'Ceerdi', deliver: 'Birera', ambushSeen: false },
+      trumbles: { state: 'idle', count: 0, sun: false, jumps: 0 }
+    };
+  }
 
   /* Звёзды: от жёлтой до красного гиганта. Размер — это спрайт короны,
      форма планет от него не зависит, но свет и цвет системы меняются. */
@@ -3531,6 +3768,18 @@
     { color: [0.99, 0.74, 0.56], size: 250 }
   ];
 
+  /* Небо восьми галактик. Оттенок и полоса звёзд — у каждой свои; фон
+     меняется чуть заметно, чтобы не спорить с кораблём и HUD. */
+  const GALAXY_SKY = [
+    { bg: [0.012, 0.016, 0.030], tint: [1.00, 0.96, 0.90] },
+    { bg: [0.020, 0.012, 0.028], tint: [0.95, 0.86, 1.00] },
+    { bg: [0.010, 0.022, 0.026], tint: [0.80, 0.96, 1.00] },
+    { bg: [0.026, 0.018, 0.012], tint: [1.00, 0.88, 0.72] },
+    { bg: [0.012, 0.022, 0.015], tint: [0.86, 1.00, 0.86] },
+    { bg: [0.024, 0.014, 0.020], tint: [1.00, 0.84, 0.90] },
+    { bg: [0.008, 0.014, 0.026], tint: [0.80, 0.88, 1.00] },
+    { bg: [0.016, 0.016, 0.020], tint: [1.00, 1.00, 1.00] }
+  ];
   /* Что считается контрабандой на досмотре. */
   const CONTRABAND = ['Narcotics', 'Slaves', 'Firearms'];
   const PRICE_BASE = {};
@@ -3552,14 +3801,13 @@
   /* Корабли на рынке: командир меняет их сам, по деньгам. Сдаёт старый
      с потерей, берёт следующий. Наблюдатель только видит новый корпус. */
   const SHIP_CATALOG = [
-    { name: 'Cobra Mk III', price: 900,  cargo: 20, scale: 4.8 },
-    { name: 'Boa',          price: 1500,  cargo: 30, scale: 5.4 },
-    { name: 'Asp Mk II',    price: 1800,  cargo: 16, scale: 4.2 },
-    { name: 'Moray',        price: 2600,  cargo: 24, scale: 4.6 },
-    { name: 'Python',       price: 15000, cargo: 40, scale: 5.2 },
-    { name: 'Anaconda',     price: 22000, cargo: 70, scale: 8.4 },
-    { name: 'Constrictor',  price: 35000, cargo: 25, scale: 5.0 },
-    { name: 'Transporter',  price: 80000, cargo: 60, scale: 7.2 }
+    { name: 'Cobra Mk III', price: 900,  cargo: 20, scale: 4.8, range: 7.0 },
+    { name: 'Boa',          price: 1500,  cargo: 30, scale: 5.4, range: 9.0 },
+    { name: 'Asp Mk II',    price: 1800,  cargo: 16, scale: 4.2, range: 12.5 },
+    { name: 'Moray',        price: 2600,  cargo: 24, scale: 4.6, range: 8.0 },
+    { name: 'Python',       price: 15000, cargo: 40, scale: 5.2, range: 8.0 },
+    { name: 'Anaconda',     price: 22000, cargo: 70, scale: 8.4, range: 10.0 },
+    { name: 'Transporter',  price: 80000, cargo: 60, scale: 7.2, range: 7.0 }
   ];
   const TRADE_IN = 0.65;
   const GEAR_CATALOG = [
@@ -3673,6 +3921,13 @@
     const ships = packs.ships ? packs.ships.items : [];
     return ships.find((s) => s.name === name) || ships[0];
   }
+  /* Бак — свойство корпуса (Elite-A, new_range): Боа 9, Асп 12.5, Морэй 8,
+     Питон 8, Анаконда 10, Кобра 7. Транспортёр в Elite-A не покупался;
+     оставлен на семи, как Кобра. */
+  function shipRange(name) {
+    const s = SHIP_CATALOG.find((x) => x.name === name);
+    return s && s.range ? s.range : 7.0;
+  }
 
   window.EliteStory = {
     WORLD_DEFAULT: Object.assign({}, WORLD_DEFAULT),
@@ -3684,6 +3939,9 @@
          менять события рейса. */
       const drng = mulberry32((seed ^ 0x51ed270b) >>> 0);
       const vrng = mulberry32((seed ^ 0x2545f491) >>> 0);
+      /* Миссии и их редкие повороты живут отдельно: редкость Raxxla и
+         таргоидов не должна зависеть от того, взял ли капитан заказ. */
+      const mrng = mulberry32((seed ^ 0x6d2b79f5) >>> 0);
 
       function coriolisMesh() {
         const src = shipMesh('Coriolis');
@@ -3759,11 +4017,11 @@
           hull: 100, shieldF: 100, shieldA: 100, energy: 100, laserHeat: 0, cabin: 21,
           missiles: 3, fuel: 7.0, cash: 100.0, kills: 0, cargo: null, legal: 'CLEAN'
         },
-        playerShip: 'Cobra Mk III', playerMesh: null, shipValue: 900, shipScale: SHIP_SCALE, cargoMax: 20,
-        baseCargo: 20,
+        playerShip: 'Cobra Mk III', playerMesh: null, shipValue: 900, shipScale: SHIP_SCALE,
+        cargoMax: 20, baseCargo: 20, fuelMax: 7.0,
         gear: {
           cargoBay: false, ecm: false, laser: 'pulse', scoop: false, escape: false,
-          bomb: false, energy: false, docking: false, galDrive: false, mining: false,
+          bomb: false, energy: false, naval: false, docking: false, galDrive: false, mining: false,
           mounts: { front: 'pulse', rear: null, left: null, right: null }
         },
         lastTradeChapter: -99, bestTrade: 0, bestTradeName: '',
@@ -3771,7 +4029,9 @@
         traffic: [], trafficSpawned: false, trafficNear: false, rumor: null, raxxlaHints: 0,
         mineRock: null, mine: null, mined: false, scooped: false, jettison: [],
         chase: null, chaseWarn: false, beltHits: 0, lastBeltHit: -99, escapeLine: false,
+        galaxyWaitLogged: false,
         light: [0.88, 0.42, 0.14],
+        lights: [[0.88, 0.42, 0.14]],
         stationAngle: 0, stationSpin: 0.32,
         lasers: [], sparks: [], wake: [], dust: [], missiles: [], loot: [], ecm: null, ecmCd: 0,
         mountCd: { front: 0, rear: 0, left: 0, right: 0 },
@@ -3785,6 +4045,8 @@
         witch: false, flash: 0, shake: 0,
         seenThargoid: false, seenRaxxla: false, seenGeneration: false, seenCougar: false, seenHermit: false,
         cougar: null, raxxlaGalaxy: 0, raxxlaDue: false, jumpsSinceRaxxla: 0,
+        missions: missionDefaults(), message: null, msgSeq: 0, msgQueue: [],
+        ecmSurges: [], episode: null, galaxyPlan: null, missionHop: null,
         jumps: 0, jumpDistance: 0, fist: 0, nextJumpEvent: null, visited: { '1:Lave': 1 }, route: ['Lave'],
         piratesPending: false, combatOutcome: null,
         title: 'Погрузка', start: true, intro: true
@@ -3792,6 +4054,13 @@
       S.playerMesh = MESH.cobra;
       S.ship.cargo = { name: 'Food', tons: 12 };
       S.log = [];
+      S.lastRank = rank();
+      S.background = skyBackground();
+      function galaxySky() {
+        const n = GALAXY_SKY.length;
+        return GALAXY_SKY[(((S.galaxy || 1) - 1) % n + n) % n];
+      }
+      function skyBackground() { return galaxySky().bg.slice(); }
 
       /* Крепления текущего корпуса. В сейвах без поля mounts ставим
          прежний одиночный лазер в нос: старый командир не теряет пушку. */
@@ -3852,7 +4121,11 @@
       function distanceLy(a, b) {
         const A = systemOf(a), B = systemOf(b);
         if (!A || !B) return 0;
-        return Math.round(Math.hypot((A.x - B.x) * 0.4, (A.y - B.y) * 0.4) * 10) / 10;
+        /* Как на длинной карте оригинала: десятые доли отсекаются, а не
+           округляются. Из-за этого прыжок 7.08 на карте — 7.0, и к
+           Birera всё-таки есть подход (без этого третья галактика
+           распадалась на острова, а посылка была неисполнима). */
+        return Math.floor(Math.hypot((A.x - B.x) * 0.4, (A.y - B.y) * 0.4) * 10 + 1e-9) / 10;
       }
 
       /* ── стапель ──
@@ -3883,6 +4156,7 @@
       function stapelPlan(forRumor) {
         const W = S.world;
         if (!W.on || !W.ships || S.chapter < 2) return null;
+        if (savingForDrive()) return null;
         if (S.chapter - S.lastTradeChapter < 3) return null;
         const next = nextHull();
         if (!next) return null;
@@ -3901,6 +4175,35 @@
           if (!best || d < best.dist) best = { system: n, hull: next, cost, dist: d };
         }
         return best;
+      }
+      function galaxyEveryN() {
+        return clamp(S.world.galaxyEvery == null ? 8 : S.world.galaxyEvery, 4, 20);
+      }
+      function savingForDrive() {
+        const W = S.world;
+        if (!W.on || !W.galaxies || S.gear.galDrive) return false;
+        return S.jumpsInGalaxy >= galaxyEveryN() - 2;
+      }
+      /* Когда до перехода через галактику рукой подать, а привода ещё
+         нет, капитан ищет ближайший tech-10 мир: там его продают. */
+      function galaxyPlan() {
+        const W = S.world;
+        if (!W.on || !W.galaxies || S.gear.galDrive) return null;
+        if (!S.sys) return null;
+        const every = galaxyEveryN();
+        if (S.jumpsInGalaxy < every - 2) return null;
+        if (S.sys.info && (S.sys.info.tech || 0) >= 10) return null;
+        const here = S.sys.name;
+        let best = null;
+        for (const n of systemNames()) {
+          if (n === here) continue;
+          if (((info(n) || {}).tech || 0) < 10) continue;
+          const d = distanceLy(here, n);
+          if (!best || d < best.dist) best = { system: n, dist: d };
+        }
+        if (!best) return null;
+        const hop = routeHop(best.system);
+        return { system: hop || best.system, target: best.system, dist: best.dist };
       }
 
       /* ── экономика ──
@@ -3949,8 +4252,13 @@
          Из верхушки маржи выбираем не строго лучший, а случайный. */
       function chooseCargo() {
         const here = marketOf(S.sys.name);
-        const range = (S.world.on && S.world.scoop) ? 7 : Math.max(0.5, S.ship.fuel);
-        const plan = S.shipPlan;
+        const range = (S.world.on && S.world.scoop) ? S.fuelMax : Math.max(0.5, S.ship.fuel);
+        const mTarget = missionTarget();
+        const mHop = mTarget ? routeHop(mTarget) : null;
+        S.missionHop = mHop;
+        const plan = mHop ? { system: mHop, forced: true, kind: 'mission' }
+          : (S.galaxyPlan ? { system: S.galaxyPlan.system, forced: true, kind: 'galaxy' }
+            : (S.shipPlan ? { system: S.shipPlan.system, forced: false, kind: 'ship' } : null));
         const planDest = plan ? plan.system : null;
         const cands = [];
         for (const c of MARKET_ITEMS) {
@@ -3974,6 +4282,21 @@
             .sort((a, b) => ((b.sale - b.cost) / Math.max(1, b.dist)) - ((a.sale - a.cost) / Math.max(1, a.dist)))[0];
           if (deliver) {
             return { name: deliver.name, dest: deliver.dest, cost: deliver.cost, sale: deliver.sale, tons: tonsFor(deliver), dist: deliver.dist };
+          }
+          if (plan.forced) {
+            /* Заказ важнее маржи: капитан летит к цели даже пустым
+               или с самым дешёвым грузом. */
+            const avail = MARKET_ITEMS.filter((it) => here[it.name].qty > 0)
+              .sort((a, b) => here[a.name].price - here[b.name].price);
+            const it = avail[0] || MARKET_ITEMS[0];
+            const price = here[it.name] ? here[it.name].price : 0;
+            const sale = marketOf(planDest)[it.name] ? marketOf(planDest)[it.name].price : price;
+            return {
+              name: it.name, dest: planDest, cost: price, sale,
+              tons: Math.max(0, Math.min(S.cargoMax, here[it.name] ? here[it.name].qty : 0,
+                5 + Math.floor(mrng() * 13))),
+              dist: distanceLy(S.sys.name, planDest)
+            };
           }
           S.shipPlan = null;
         }
@@ -4040,6 +4363,20 @@
         c.name = label.name;
         c.tons = label.tons;
       }
+      function removeCargo(name, n) {
+        const c = S.ship.cargo;
+        if (!c) return 0;
+        if (!c.mix) c.mix = cargoMix(c);
+        const it = c.mix[name];
+        if (!it) return 0;
+        const got = Math.min(n, it.tons);
+        it.tons -= got;
+        if (it.tons <= 0) delete c.mix[name];
+        const label = cargoLabel(c);
+        c.name = label.name;
+        c.tons = label.tons;
+        return got;
+      }
 
       /* Карта: настоящие координаты из сидов, 1 клетка = 0.4 св. года. */
       function mapPoint(name) {
@@ -4100,6 +4437,11 @@
         if (eco === 2 || eco === 7) return roll < 0.50 ? 'desert' : roll < 0.78 ? 'rock' : 'ice';
         return roll < 0.38 ? 'rock' : roll < 0.62 ? 'ice' : roll < 0.82 ? 'desert' : 'gas';
       }
+      function moonPosAt(m, pp) {
+        const ca = Math.cos(m.angle) * m.orbitR;
+        const sa = Math.sin(m.angle) * m.orbitR;
+        return [pp[0] + ca, pp[1] + m.y + sa * Math.sin(m.incl), pp[2] + sa * Math.cos(m.incl)];
+      }
 
       /* ── система ── */
       function buildSystem(name, kind) {
@@ -4111,6 +4453,8 @@
            одном месте меняет все планеты и пояса в галактике. */
         const ar = mulberry32((sd ^ 0x2545f491) >>> 0);
         const rrng = mulberry32((sd ^ 0x5f3759df) >>> 0);
+        const mrng = mulberry32((sd ^ 0x6c8e9cf5) >>> 0);
+        const brng = mulberry32((sd ^ 0x3c6ef372) >>> 0);
         const inf = info(name);
         const worlds = !!(S.world.on && S.world.worlds);
         const pKind = isRax ? 'raxxla' : (worlds ? planetKindFor(inf, r()) : 'rock');
@@ -4124,11 +4468,27 @@
         /* Станция выше поверхности на добрый радиус: слот смотрит на
            планету, но вылет и заход не должны упираться в неё. */
         const stationPos = [planetPos[0] + 520 + r()*100, planetPos[1] + 70, planetPos[2] + 660];
-        let moonPos = null, moonKind = null, moon = null;
+        const moons = [];
         if (worlds && S.world.moons && !isRax) {
-          moonPos = [planetPos[0] + 620, planetPos[1] + 180, planetPos[2] - 260];
-          moonKind = pick(r, ['ice', 'rock', 'desert', 'ocean']);
-          moon = window.CELESTIAL.planet(sd ^ 0x9e37, { kind: moonKind, radius: 1, level: 2, surface });
+          const count = 1 + (mrng() < 0.45 ? 1 : 0);
+          for (let i = 0; i < count; i++) {
+            const mseed = (sd ^ (0x51ed270b + i * 0x9e3779b1)) >>> 0;
+            const kind = pick(mrng, ['ice', 'rock', 'desert', 'ocean']);
+            const msurface = (((inf.tech || 1) - 1) & 2) ? 'craters' : 'meridians';
+            const m = {
+              kind, surface: msurface,
+              mesh: window.CELESTIAL.planet(mseed, { kind, radius: 1, level: 2, surface: msurface }),
+              billboard: window.CELESTIAL.billboard(mseed, { surface: msurface }),
+              orbitR: planetR * (2.2 + i * 0.95 + mrng() * 0.45),
+              incl: (mrng() - 0.5) * 0.45,
+              angle: mrng() * TAU,
+              speed: (0.010 + mrng() * 0.012) * (mrng() < 0.5 ? -1 : 1),
+              scale: i === 0 ? (18 + mrng() * 14) : (11 + mrng() * 9),
+              y: (mrng() - 0.5) * planetR * 0.16
+            };
+            m.pos = moonPosAt(m, planetPos);
+            moons.push(m);
+          }
         }
         /* Направление на солнце разное от системы к системе: свет на
            планете и станции тоже становится своим. */
@@ -4173,8 +4533,37 @@
           threat: clamp(0.5 + warpDist / 10000, 0.5, 0.95)
         };
         const star = worlds ? STARS[((hashStr(name + ':star') ^ seed) >>> 0) % STARS.length] : STARS[0];
+        /* Первая звезда системы — прежняя; рядом с ней в мирах FE2/FFE
+           появляются ещё одна-две. Свет считается от суммы направлений. */
+        const suns = [{
+          pos: sunPos.slice(),
+          size: isRax ? 420 : star.size,
+          color: isRax ? [0.55, 0.95, 0.75] : star.color.slice()
+        }];
+        if (worlds && S.world.binaries && !isRax) {
+          const sunCount = 1 + (brng() < 0.35 ? 1 : 0) + (brng() < 0.12 ? 1 : 0);
+          const baseDir = unit(sub(sunPos, planetPos));
+          const sunDist = len(sub(sunPos, planetPos));
+          let side = unit(crs(baseDir, UP));
+          if (len(side) < 0.1) side = [1, 0, 0];
+          const side2 = unit(crs(baseDir, side));
+          for (let i = 1; i < sunCount; i++) {
+            const ang = 0.30 + brng() * 0.60;
+            const phi = brng() * TAU + i * 1.7;
+            const dir = unit(add(mul(baseDir, Math.cos(ang)),
+              add(mul(side, Math.sin(ang) * Math.cos(phi)), mul(side2, Math.sin(ang) * Math.sin(phi)))));
+            const comp = pick(brng, STARS);
+            suns.push({
+              pos: add(planetPos, mul(dir, sunDist)),
+              size: comp.size * (0.55 + brng() * 0.50),
+              color: comp.color.slice()
+            });
+          }
+        }
 
         const planet = window.CELESTIAL.planet(sd, { kind: pKind, radius: 1, level: 3, surface });
+        const bbSurface = surface || (((((inf.tech || 1) - 1) & 2) ? 'craters' : 'meridians'));
+        const planetBillboard = window.CELESTIAL.billboard(sd, { surface: bbSurface });
         /* Raxxla видна издалека: кольцо из зелёного света и второе,
            почти вертикальное кольцо-гало. У остальных газовых гигантов
            кольцо обычное, тёплое. */
@@ -4259,7 +4648,6 @@
           kind: 'meridian', mesh: meridian, pos: planetPos, scale: planetR * 1.001,
           faces: false, edges: true, color: isRax ? [0.55, 1.0, 0.80] : [0.72, 0.90, 1], alpha: 1, edgeAlpha: isRax ? 0.34 : 0.20
         });
-        if (moon) staticBase.push({ kind: 'moon', mesh: moon, pos: moonPos, scale: 22 + r()*14, alpha: 1 });
         if (ring) staticBase.push(isRax
           ? { kind: 'ring', mesh: ring, pos: planetPos, scale: planetR * 1.18, rot: ringRot, faces: true, edges: false, alpha: 0.42 }
           : { kind: 'ring', mesh: ring, pos: planetPos, scale: planetR * 1.18, rot: ringRot, faces: false, edgeAlpha: 0.62 });
@@ -4328,6 +4716,21 @@
             scale: generation.scale, faces: false, edges: true,
             color: [0.52, 0.62, 0.72], alpha: 1, edgeAlpha: 0.32
           });
+          /* Рядом с мёртвым кораблём — два маленьких обломка. Это не
+             корабли и не награда, а след того, что здесь случилось. */
+          const grng = mulberry32((sd ^ 0x7f4a7c15) >>> 0);
+          const hulks = ['Worm', 'Shuttle'];
+          for (let i = 0; i < 2; i++) {
+            const a = grng() * TAU, d = generation.scale * (0.55 + grng() * 0.55);
+            const hpos = [pos[0] + Math.cos(a) * d, pos[1] + (grng() - 0.5) * generation.scale * 0.5,
+              pos[2] + Math.sin(a) * d * 0.8];
+            staticBase.push({
+              kind: 'hulk', mesh: shipMesh(hulks[i]), pos: hpos,
+              rot: [grng() * TAU, grng() * TAU, grng() * TAU],
+              scale: 4 + grng() * 5, faces: false, edges: true,
+              color: [0.5, 0.6, 0.7], alpha: 1, edgeAlpha: 0.22
+            });
+          }
         }
         /* Cougar — прототип, который ищут в богатых технологичных мирах.
            В оригинале это примерно 1/9000; здесь — каждый четвёртый заход
@@ -4339,14 +4742,17 @@
         const sys = {
           name, kind: isRax ? 'raxxla' : 'normal', info: inf,
           approach, cougarChance,
-          planet: { pos: planetPos, R: planetR, kind: pKind, surface },
-          moon: moon ? { pos: moonPos, R: 26, kind: moonKind, surface } : null,
+          planet: { pos: planetPos, R: planetR, kind: pKind, surface, billboard: planetBillboard, billboardSurface: bbSurface },
+          moon: moons.length ? { pos: moons[0].pos, R: moons[0].scale, kind: moons[0].kind, surface: moons[0].surface } : null,
+          moons,
           station: {
             pos: stationPos, R: STATION_SCALE, rot: 0, kind: stationKind,
             mesh: st.mesh, slotZ: st.slotZ, slotHW: st.slotHW, slotHH: st.slotHH
           },
-          sun: { pos: sunPos, size: isRax ? 420 : star.size, color: isRax ? [0.55, 0.95, 0.75] : star.color },
-          light: unit(sub(sunPos, planetPos)),
+          sun: suns[0],
+          suns,
+          light: unit(sub(suns[0].pos, planetPos)),
+          lights: suns.map((s) => unit(sub(s.pos, planetPos))),
           jump: { pos: jumpPos }, staticBase, statics: [], graveyard, belt: beltRocks,
           hermit, generation
         };
@@ -4358,6 +4764,7 @@
         S.stationAngle = 0;
         S.stationSpin = 0.32;
         S.light = sys.light || [0.88, 0.42, 0.14];
+        S.lights = (sys.lights && sys.lights.length) ? sys.lights : [S.light];
         S.staticBase = sys.staticBase || [];
         restyleStatics();
         S.staticsVersion++;
@@ -4366,10 +4773,16 @@
       /* Три представления планет: плотное, каркасное и сетка координат.
          Статика печётся заново только при смене вида, не каждый кадр. */
       function restyleStatics() {
-        const mode = (S.look && S.look.planet) || 'solid';
+        const wanted = (S.look && S.look.planet) || 'solid';
+        /* Raxxla остаётся объёмной и при билборде: её жилы и обелиск —
+           часть награды, а не сменный костюм. */
+        const mode = (wanted === 'billboard' && S.sys && S.sys.kind === 'raxxla') ? 'solid' : wanted;
         const out = [];
         for (const o of (S.staticBase || [])) {
           if (o.kind === 'planet' || o.kind === 'moon') {
+            /* Билборд — плоский рисунок: его ставит сцена каждый кадр,
+               чтобы окружность смотрела в объектив. */
+            if (mode === 'billboard') continue;
             if (mode === 'wire') {
               out.push(Object.assign({}, o, { faces: false, edges: true, alpha: 1, edgeAlpha: o.kind === 'planet' ? 0.5 : 0.4 }));
             } else if (mode === 'grid') {
@@ -4382,7 +4795,7 @@
               out.push(Object.assign({}, o, { faces: true, edges: true, alpha: 1, edgeAlpha: o.kind === 'planet' ? 0.05 : 0.04 }));
             }
           } else if (o.kind === 'meridian') {
-            if (mode !== 'grid') out.push(o);
+            if (mode !== 'grid' && mode !== 'billboard') out.push(o);
           } else {
             out.push(o);
           }
@@ -4513,13 +4926,252 @@
         if (p === 'mining') forceShot('mining', 10);
         if (p === 'scoop') forceShot('scoop', 10);
         if (p === 'witchspace') { S.witch = true; S.background = [0.004, 0.022, 0.012]; S.starsOn = false; setSystem({ name: 'ВЕДЬМИН КОСМОС', kind: 'witch', info: {}, planet: { pos: [0,0,-900], R: 1 }, moon: { pos: [0,0,0], R: 1 }, station: { pos: [0,0,0], R: 1 }, sun: { pos: [0,0,-3000], size: 1, color: [0,1,0] }, jump: { pos: [0,0,0] }, statics: [] }); }
-        else if (S.witch) { S.witch = false; S.background = [0.012, 0.016, 0.030]; S.starsOn = true; }
+        else if (S.witch) { S.witch = false; S.background = skyBackground(); S.starsOn = true; }
       }
 
       function rank() {
         let i = 0;
         while (i < RANK_AT.length && S.ship.kills >= RANK_AT[i]) i++;
         return RANKS[Math.min(RANKS.length - 1, i - 1)];
+      }
+      function checkRankUp() {
+        const r = rank();
+        if (r === S.lastRank) return false;
+        S.lastRank = r;
+        say('Новый ранг: ' + r + '. Right On, Commander!', 'good');
+        return true;
+      }
+      function rankIndex() { return Math.max(0, RANKS.indexOf(rank())); }
+
+      /* ── письма и миссии ── */
+      function showMessage(title, lines, dur) {
+        S.message = { id: ++S.msgSeq, title: title || 'INCOMING MESSAGE', lines: lines || [], t: dur || 9 };
+      }
+      function queueMessage(title, lines, dur) {
+        S.msgQueue.push({ title: title || 'INCOMING MESSAGE', lines: lines || [], dur: dur || 9 });
+      }
+      function missionActive() {
+        const m = S.missions;
+        return m.constrictor.state === 'clue' || m.constrictor.state === 'target' ||
+          m.constrictor.state === 'fight' || m.thargoid.state === 'pickup' ||
+          m.thargoid.state === 'deliver' || m.trumbles.state === 'active' ||
+          m.trumbles.state === 'sun';
+      }
+      function activeMissionName() {
+        const m = S.missions;
+        if (m.constrictor.state === 'clue' || m.constrictor.state === 'target' || m.constrictor.state === 'fight') return 'constrictor';
+        if (m.thargoid.state === 'pickup' || m.thargoid.state === 'deliver') return 'thargoid';
+        if (m.trumbles.state === 'active' || m.trumbles.state === 'sun') return 'trumbles';
+        return null;
+      }
+      function missionTarget() {
+        const m = S.missions;
+        if (m.constrictor.state === 'clue') return m.constrictor.clue;
+        if (m.constrictor.state === 'target') return m.constrictor.target;
+        if (m.thargoid.state === 'pickup') return m.thargoid.pickup;
+        if (m.thargoid.state === 'deliver') return m.thargoid.deliver;
+        return null;
+      }
+      /* Что рассказать о системе в карточке Data on System. Это не
+         панель заданий: та же карточка, что и всегда, только с одной
+         фразой, которую сказали бы в порту. */
+      function missionHint(name) {
+        if (!name) return '';
+        const m = S.missions;
+        const c = m.constrictor;
+        if (c.state === 'clue' && name === c.clue) return 'В порту шепчутся: прототип ушёл в ' + c.target + '.';
+        if (c.state === 'target' && name === c.target) return 'Здесь последний раз видели военный прототип Constrictor.';
+        const t = m.thargoid;
+        if (t.state === 'pickup' && name === t.pickup) return 'Военно-морское адмиралтейство ждёт курьера.';
+        if (t.state === 'deliver' && name === t.deliver) return 'Штаб флота ждёт пакет с планами.';
+        if (t.state === 'deliver') return 'Таргоиды идут по следу.';
+        const tr = m.trumbles;
+        if ((tr.state === 'active' || tr.state === 'sun') && tr.count > 0) return 'Из трюма доносится писк.';
+        if (S.sys && S.sys.generation) return 'На орбите — мёртвый поколенческий корабль.';
+        if (S.sys && S.sys.hermit) return 'В поясе камней — Rock Hermit.';
+        return '';
+      }
+      function routeRange() {
+        return (S.world.on && S.world.scoop) ? S.fuelMax : Math.max(0.5, S.ship.fuel);
+      }
+      /* Один шаг к цели миссии: ближайший достижимый мир, который
+         сокращает расстояние. Если прогресса нет — всё равно самый
+         близкий к цели, чтобы капитан не застрял. */
+      function routeHop(target) {
+        const here = S.sys ? S.sys.name : null;
+        if (!here || !target || here === target) return null;
+        const range = routeRange();
+        /* Не жадный шаг: на карте есть местные минимумы, где ближайший
+           к цели мир — тот, откуда ты только что пришёл. Ищем путь в
+           графе прыжков (BFS) и берём первый шаг; смешной карусели из
+           двух соседних систем больше нет. */
+        const names = systemNames();
+        const prev = new Map();
+        prev.set(here, null);
+        const q = [here];
+        for (let qi = 0; qi < q.length && !prev.has(target); qi++) {
+          const cur = q[qi];
+          for (const n of names) {
+            if (prev.has(n) || n === cur) continue;
+            if (distanceLy(cur, n) > range + 0.01) continue;
+            prev.set(n, cur);
+            q.push(n);
+          }
+        }
+        if (!prev.has(target)) return null;
+        const path = [];
+        for (let p = target; p && p !== here; p = prev.get(p)) path.push(p);
+        path.reverse();
+        return path[0] || null;
+      }
+      function pickMissionSystem(from, range, exclude) {
+        const here = from || (S.sys && S.sys.name);
+        if (!here) return null;
+        const ex = exclude || [];
+        const cands = [];
+        for (const n of systemNames()) {
+          if (n === here || ex.indexOf(n) >= 0) continue;
+          if (distanceLy(here, n) <= range + 0.01) cands.push(n);
+        }
+        if (cands.length) return cands[Math.floor(mrng() * cands.length) % cands.length];
+        for (const n of systemNames()) {
+          if (n !== here && ex.indexOf(n) < 0) return n;
+        }
+        return null;
+      }
+      function startConstrictorMission() {
+        const here = S.sys ? S.sys.name : null;
+        const clue = pickMissionSystem(here, 7, []);
+        if (!clue) return false;
+        const target = pickMissionSystem(clue, 7, [here, clue]) || pickMissionSystem(clue, 1e9, [here, clue]);
+        if (!target) return false;
+        const c = S.missions.constrictor;
+        c.state = 'clue'; c.clue = clue; c.target = target;
+        showMessage('INCOMING MESSAGE', [
+          'КОМАНДОР JAMESON.',
+          'ВМС потеряли прототип Constrictor. Последний след — ' + clue + '.',
+          'У него щит и ECM. Награда: 5000 CR и 256 очков.'
+        ], 10);
+        say('ВМС: заказ принят. След ведёт в ' + clue + '.', 'warn');
+        sound('alert');
+        return true;
+      }
+      function startThargoidMission() {
+        if (!S.sys) return false;
+        const t = S.missions.thargoid;
+        const here = S.sys.name;
+        const pickup = systemOf('Ceerdi') ? 'Ceerdi' : pickMissionSystem(here, 7, []);
+        if (!pickup) return false;
+        const deliver = systemOf('Birera') ? 'Birera' : (pickMissionSystem(pickup, 7, [here, pickup]) || pickMissionSystem(pickup, 1e9, [here, pickup]));
+        if (!deliver) return false;
+        t.state = 'pickup'; t.pickup = pickup; t.deliver = deliver; t.ambushSeen = false;
+        showMessage('INCOMING MESSAGE', [
+          'КОМАНДОР JAMESON.',
+          'ВМС: нужны планы улья. Прибудьте на ' + pickup + '.',
+          'Затем доставьте их на ' + deliver + '. Таргоиды будут идти по следу.'
+        ], 10);
+        say('ВМС: курьерский заказ. Сначала ' + pickup + ', затем ' + deliver + '.', 'warn');
+        sound('alert');
+        return true;
+      }
+      function startTrumblesMission() {
+        const tr = S.missions.trumbles;
+        if (S.ship.cash < 5000) return false;
+        tr.state = 'active'; tr.count = 1; tr.sun = false; tr.jumps = 0;
+        S.ship.cash -= 5000;
+        showMessage('INCOMING MESSAGE', [
+          'КОМАНДОР JAMESON.',
+          'Принц Труна предлагает редкость за 5000 CR.',
+          'Капитан согласился. В трюме — один Trumble.'
+        ], 10);
+        say('Принц Труна: «Редчайшее существо в обитаемой вселенной».', 'info');
+        sound('load');
+        return true;
+      }
+      /* Заказы предлагаются только на стоянке и по одному за раз.
+         Constrictor — раньше остальных; после него в третьей галактике
+         приходит посылка; Trumbles — когда в кармане завелись деньги. */
+      function maybeOfferMissions() {
+        if (!S.world.on || !S.world.missions || missionActive()) return false;
+        const m = S.missions;
+        if (m.constrictor.state === 'idle' && S.chapter >= 1 && rankIndex() >= RANKS.indexOf('COMPETENT') &&
+            (S.galaxy === 1 || S.galaxy === 2)) {
+          return startConstrictorMission();
+        }
+        if (m.thargoid.state === 'idle' && m.constrictor.state === 'done' && S.galaxy === 3) {
+          return startThargoidMission();
+        }
+        if (m.trumbles.state === 'idle' && S.chapter >= 2 && S.ship.cash >= 5000) {
+          return startTrumblesMission();
+        }
+        return false;
+      }
+      /* Редкая встреча — не открытка на 12 секунд, а короткий эпизод:
+         титул, камера, маяк, две-три строки. Просмотр идёт в фазе
+         прибытия, поэтому её длительность растягивается под эпизод. */
+      function startEpisode(kind) {
+        if (kind === 'generation') {
+          S.episode = { kind, t: 0, dur: 18, l1: false, l2: false, l3: false };
+          S.dur = Math.max(S.dur, 18);
+          forceShot('generation', 18);
+          showBanner('ПОКОЛЕНЧЕСКИЙ КОРАБЛЬ', 'мёртв, но держит курс');
+        } else if (kind === 'hermit') {
+          S.episode = { kind, t: 0, dur: 15, l1: false, l2: false, l3: false };
+          S.dur = Math.max(S.dur, 15);
+          forceShot('hermit', 15);
+          showBanner('ROCK HERMIT', 'пиратская база · без имени');
+        }
+      }
+      function stepEpisode(dt) {
+        if (!S.episode) return;
+        const ep = S.episode;
+        ep.t += dt;
+        if (ep.kind === 'generation') {
+          if (!ep.l1 && ep.t >= 2) {
+            ep.l1 = true;
+            say('Поколенческий корабль. Мёртв, но ещё держит курс.', 'info');
+            sound('alert');
+          }
+          if (!ep.l2 && ep.t >= 7) {
+            ep.l2 = true;
+            say('В эфире — запись прошлого века.', 'info');
+          }
+          if (!ep.l3 && ep.t >= 12) {
+            ep.l3 = true;
+            say('Последняя строка: «Мы всё ещё летим».', 'info');
+          }
+        } else if (ep.kind === 'hermit') {
+          if (!ep.l1 && ep.t >= 1) {
+            ep.l1 = true;
+            say('Rock Hermit: камень с огнями. Пиратская база, не станция.', 'warn');
+            sound('alert');
+          }
+          if (!ep.l2 && ep.t >= 5) {
+            ep.l2 = true;
+            if (S.ship.hull < 100) {
+              S.ship.hull = Math.min(100, S.ship.hull + 15);
+              say('Ремонт в камне: корпус +15.', 'good');
+            } else {
+              say('Ремонтник осматривает корпус: всё цело.', 'info');
+            }
+          }
+          if (!ep.l3 && ep.t >= 9) {
+            ep.l3 = true;
+            const mix = cargoMix(S.ship.cargo);
+            let tons = 0;
+            for (const k in mix) tons += mix[k].tons;
+            const tr = S.missions.trumbles;
+            const extra = (tr.state === 'active' || tr.state === 'sun') ? tr.count : 0;
+            const free = Math.max(0, S.cargoMax - tons - extra);
+            if (free >= 3) {
+              addCargo('Narcotics', 3, 0);
+              say('Из ангара: 3 т Narcotics без документов.', 'warn');
+            } else {
+              say('Трюм полон: сделка в камне не состоялась.', 'info');
+            }
+          }
+        }
+        if (ep.t >= ep.dur) S.episode = null;
       }
 
       /* ── старт ── */
@@ -4761,6 +5413,15 @@
         }
       }
 
+      function updateMoons(dt) {
+        const sys = S.sys;
+        if (!sys || !sys.moons || !sys.moons.length) return;
+        for (const m of sys.moons) {
+          m.angle += m.speed * dt;
+          m.pos = moonPosAt(m, sys.planet.pos);
+        }
+      }
+
       /* ── добыча ── */
       function startMining() {
         const f = forward(S.ship), side = unit(crs(f, UP));
@@ -4929,16 +5590,31 @@
         if (!S.world.on || !S.world.economy) return;
         const tech = (S.sys.info && S.sys.info.tech) || 1;
         const cash = S.ship.cash;
+        const saving = savingForDrive();
         /* ракеты — расходник, их берут на любой станции */
-        if (S.ship.missiles < 4 && cash > 80 && rng() < 0.35) {
+        if (!saving && S.ship.missiles < 4 && cash > 80 && rng() < 0.35) {
           S.ship.missiles++;
           S.ship.cash -= 30;
           say('Куплена ракета: 30 CR. В подвеске ' + S.ship.missiles + '.', 'info');
         }
+        if (S.world.galaxies && !S.gear.galDrive) {
+          const every = galaxyEveryN();
+          if (S.jumpsInGalaxy >= every - 2 && tech >= 10 && S.ship.cash >= 5000 + 220) {
+            S.ship.cash -= 5000;
+            S.gear.galDrive = true;
+            S.galaxyWaitLogged = false;
+            say('Снаряжение: GALACTIC HYPERDRIVE — 5000 CR.', 'good');
+            sound('load');
+            return;
+          }
+        }
+        if (saving) return;
         const cands = GEAR_CATALOG.filter((g) => {
           if (tech < g.tech || S.gear[g.id] || S.ship.cash < g.price + 220) return false;
           /* Лазеры покупаются отдельно, по креплениям, в maybeBuyMounts. */
           if (g.id === 'beam' || g.id === 'military') return false;
+          if (g.id === 'galDrive' && !S.world.galaxies) return false;
+          if (g.id === 'energy' && S.gear.naval) return false;
           return true;
         });
         if (!cands.length || rng() > 0.55) return;
@@ -4947,6 +5623,7 @@
         S.gear[g.id] = true;
         if (g.id === 'cargoBay') S.cargoMax = S.baseCargo + 15;
         if (g.id === 'mining') S.gear.mining = true;
+        if (g.id === 'galDrive') S.galaxyWaitLogged = false;
         say('Снаряжение: куплено ' + g.name + ' — ' + g.price + ' CR.', 'good');
         sound('load');
       }
@@ -4957,6 +5634,7 @@
          боевое крепление: это отдельный инструмент, его берут в maybeBuyGear. */
       function maybeBuyMounts() {
         if (!S.world.on || !S.world.economy) return;
+        if (savingForDrive()) return;
         const tech = (S.sys.info && S.sys.info.tech) || 1;
         const slots = mountSlots();
         const options = [];
@@ -4990,6 +5668,7 @@
       function maybeTradeShip() {
         const W = S.world;
         if (!W.on || !W.ships) return;
+        if (savingForDrive()) return;
         if (S.chapter < 2) return;
         if (S.chapter - S.lastTradeChapter < 3) return;
         const i = SHIP_CATALOG.findIndex((s) => s.name === S.playerShip);
@@ -5012,6 +5691,8 @@
         S.shipValue = next.price;
         S.baseCargo = next.cargo;
         S.cargoMax = next.cargo + (S.gear.cargoBay ? 15 : 0);
+        S.fuelMax = shipRange(next.name);
+        S.ship.fuel = S.fuelMax;
         S.lastTradeChapter = S.chapter;
         S.shipPlan = null;
         /* На новом корпусе креплений может быть меньше. Снятые лазеры
@@ -5097,7 +5778,41 @@
         S.ship.cash += 40 + Math.floor(rng() * 120);
         dropLoot(p.pos, 1 + (rng() < 0.5 ? 1 : 0) + (rng() < 0.25 ? 1 : 0));
         if (rng() < 0.15) dropPod(p.pos);
-        say('Пират уничтожен. Right On, Commander!', 'good');
+        if (p.mission === 'constrictor') {
+          S.missions.constrictor.state = 'done';
+          S.ship.cash += 5000;
+          S.ship.kills += 256;
+          /* ВМС забирает прототип и оставляет привод: без него следующая
+             глава истории — Ceerdi и Birera — была бы за семью замками. */
+          S.gear.galDrive = true;
+          S.galaxyWaitLogged = false;
+          queueMessage('INCOMING MESSAGE', [
+            'CONSTRICTOR УНИЧТОЖЕН.',
+            'Награда: 5000 CR, 256 очков и GALACTIC HYPERDRIVE.'
+          ], 9);
+          say('Constrictor уничтожен. 5000 CR, 256 очков и гипердрайв.', 'good');
+          sound('load');
+        } else {
+          say('Пират уничтожен.', 'good');
+        }
+        checkRankUp();
+      }
+      function pirateDamage(p, dmg) {
+        if (!p || p.dead || p.hp <= 0) return;
+        if (p.shield > 0) {
+          const hit = Math.min(p.shield, dmg);
+          p.shield -= hit;
+          dmg -= hit;
+          p.shieldFlash = 0.24;
+          if (p.shield <= 0) {
+            p.shield = 0;
+            say('Щит Constrictor погас. Корпус открыт.', 'warn');
+            sound('hit');
+          }
+        }
+        if (dmg <= 0) return;
+        p.hp -= dmg;
+        if (p.hp <= 0) destroyPirate(p);
       }
 
       function fireLaser(from, to, color, dmg, target, owner, life, kind) {
@@ -5119,9 +5834,8 @@
             sound('hit');
             S.shake = Math.max(S.shake, 0.35);
           } else {
-            target.hp -= dmg;
             sparkBurst(target.pos, [1, 0.75, 0.35], 10, false);
-            if (target.hp <= 0) destroyPirate(target);
+            pirateDamage(target, dmg);
           }
         }
       }
@@ -5138,6 +5852,23 @@
             breakT: 0, breakDir: [0,0,1], agility: 1.2 + rng() * 0.8
           });
         }
+      }
+
+      /* Прототип ВМС не обычный пират: у него щит, ECM и запас прочности.
+         Встречается один раз, в финале заказа. */
+      function spawnConstrictor() {
+        S.pirates = [];
+        S.ship.missileCd = 7;
+        const base = add(S.ship.pos, [rnd(mrng, -70, 70), rnd(mrng, -25, 25), rnd(mrng, -150, -100)]);
+        S.pirates.push({
+          name: 'Constrictor', mesh: shipMesh('Constrictor'), pos: base, vel: [0, 0, 0],
+          yaw: 0, pitch: 0, roll: 0,
+          hp: 120, maxHp: 120, shield: 70, maxShield: 70,
+          ecm: true, ecmCd: 3.5, fire: 0.7 + mrng(), seed: mrng() * TAU,
+          missileCd: 4 + mrng() * 4, breakT: 0, breakDir: [0, 0, 1],
+          agility: 1.1 + mrng() * 0.4, mission: 'constrictor',
+          color: [0.82, 0.95, 1], scale: 4.8, shieldFlash: 0
+        });
       }
 
       /* Куда на корпусе висит пушка и куда она смотрит. Доли взяты из
@@ -5210,6 +5941,8 @@
       function updatePirates(dt) {
         for (const p of S.pirates) {
           if (p.hp <= 0) continue;
+          p.ecmCd = Math.max(0, (p.ecmCd || 0) - dt);
+          p.shieldFlash = Math.max(0, (p.shieldFlash || 0) - dt);
           const toShip = sub(S.ship.pos, p.pos);
           const dist = len(toShip);
           p.breakT = Math.max(0, (p.breakT || 0) - dt);
@@ -5253,7 +5986,10 @@
         /* игрок сам ведёт бой: доворачивает корпусом, а не «смотрит» на цель */
         if (S.gear.bomb && S.ship.hull < 42 && S.pirates.length >= 2) {
           S.gear.bomb = false;
-          for (const p of S.pirates) { p.hp = 0; explode(p.pos); }
+          for (const p of S.pirates) {
+            if (p.mission === 'constrictor') { pirateDamage(p, 9999); continue; }
+            p.hp = 0; explode(p.pos);
+          }
           S.pirates = [];
           S.flash = 1;
           S.shake = Math.max(S.shake, 1);
@@ -5341,9 +6077,18 @@
           m.vel = mul(forward(m), 58);
           m.pos = add(m.pos, mul(m.vel, dt));
           const dist = len(sub(m.pos, aim));
+          if (m.side === 'player' && m.target && m.target.ecm && (m.target.ecmCd || 0) <= 0 && dist < 70) {
+            m.target.ecmCd = 8.5;
+            S.ecmSurges.push({ pos: m.target.pos.slice(), t: 0, life: 1.1, r0: 3, r1: 15 });
+            m.life = 99;
+            say('Constrictor: ECM. Ракета сбита.', 'warn');
+            sound('ecm');
+            continue;
+          }
           if (dist < 5) {
             if (m.side === 'player') {
-              destroyPirate(m.target);
+              if (m.target && m.target.mission === 'constrictor') pirateDamage(m.target, 65);
+              else destroyPirate(m.target);
             } else {
               explode(S.ship.pos);
               S.ship.shieldF = Math.max(0, S.ship.shieldF - 30);
@@ -5416,6 +6161,14 @@
           S.jumpsSinceRaxxla = 0;
           return 'raxxla';
         }
+        /* По следу за планами таргоиды приходят сами: первый раз —
+           обязательно, дальше по каноническим 22%. Вне миссии частота
+           прежняя, и её монета живёт в story-rng. */
+        const th = S.missions.thargoid;
+        if (th.state === 'deliver') {
+          if (!th.ambushSeen) { th.ambushSeen = true; return 'thargoid'; }
+          if (mrng() < 0.22) return 'thargoid';
+        }
         if (!S.seenThargoid && S.chapter >= 1 && rng() < 0.12) return 'thargoid';
         if (S.chapter >= 9 && rng() < 0.10) return 'thargoid';
         return 'normal';
@@ -5423,6 +6176,15 @@
 
       function doJumpSwap() {
         S.jumps++;
+        const tr = S.missions.trumbles;
+        if (tr.state === 'active' && tr.count > 0) {
+          tr.jumps = (tr.jumps || 0) + 1;
+          tr.count = Math.min(12, Math.max(tr.count + 1, tr.count * 2));
+          const eatF = removeCargo('Food', Math.min(2, tr.count));
+          const eatN = eatF < 2 ? removeCargo('Narcotics', Math.min(2 - eatF, tr.count)) : 0;
+          const eaten = eatF + eatN;
+          say('Trumbles: ' + tr.count + ' шт.' + (eaten ? ' Съедено ' + eaten + ' т груза.' : ''), 'warn');
+        }
         if (S.fist > 0) {
           S.fist >>= 1;
           updateLegal();
@@ -5461,17 +6223,26 @@
         /* Восемь галактик: каждые N прыжков карта меняется целиком. */
         const W = S.world;
         S.jumpsInGalaxy++;
-        if (W.on && W.galaxies && S.jumpsInGalaxy >= clamp(W.galaxyEvery == null ? 8 : W.galaxyEvery, 4, 20)) {
-          S.jumpsInGalaxy = 0;
-          S.galaxy = S.galaxy >= GALAXIES.length ? 1 : S.galaxy + 1;
-          S.fist = 0;
-          updateLegal();
-          S.route.length = 0;
-          S.dest = pick(rng, systemNames());
-          showBanner('ГАЛАКТИКА ' + S.galaxy, 'восемь и ни одной знакомой звезды');
-          say('Прыжок через галактику. Это уже не прежние звёзды.', 'warn');
-          say('Галактика ' + S.galaxy + ' из ' + GALAXIES.length + '. Карта пересчитана.', 'info');
-          sound('raxxla');
+        if (W.on && W.galaxies && S.jumpsInGalaxy >= galaxyEveryN()) {
+          if (S.gear.galDrive && !missionActive()) {
+            S.gear.galDrive = false;
+            S.jumpsInGalaxy = 0;
+            S.galaxyWaitLogged = false;
+            S.galaxyPlan = null;
+            S.galaxy = S.galaxy >= GALAXIES.length ? 1 : S.galaxy + 1;
+            S.background = skyBackground();
+            S.fist = 0;
+            updateLegal();
+            S.route.length = 0;
+            S.dest = pick(rng, systemNames());
+            showBanner('ГАЛАКТИКА ' + S.galaxy, 'восемь и ни одной знакомой звезды');
+            say('Галактический прыжок. Привод сгорел; это уже не прежние звёзды.', 'warn');
+            say('Галактика ' + S.galaxy + ' из ' + GALAXIES.length + '. Карта пересчитана.', 'info');
+            sound('raxxla');
+          } else if (!S.gear.galDrive && !S.galaxyWaitLogged) {
+            S.galaxyWaitLogged = true;
+            say('Галактический прыжок: нужен GALACTIC HYPERDRIVE. Капитан ищет tech-10 мир.', 'warn');
+          }
         }
         if (S.escapeLine) {
           S.escapeLine = false;
@@ -5497,15 +6268,15 @@
           say('Tionisla: кладбище кораблей. Мёртвые корпуса держат орбиту.', 'info');
           forceShot('graveyard', 14);
         }
-        if (S.sys.hermit && rng() < 0.72) {
-          S.seenHermit = true;
-          forceShot('hermit', 12);
-          say('Rock Hermit: камень с огнями. Пиратская база, не станция.', 'warn');
-        }
-        if (S.sys.generation && !S.seenGeneration) {
+        const focus = (W.on && W.galaxies && destName === 'Tionisla' && S.galaxy === 1) ||
+          (S.missions.constrictor.state === 'target' && destName === S.missions.constrictor.target);
+        S.episode = null;
+        if (!focus && S.sys.generation && !S.seenGeneration) {
           S.seenGeneration = true;
-          forceShot('generation', 16);
-          say('Поколенческий корабль. Мёртв, но ещё держит курс.', 'info');
+          startEpisode('generation');
+        } else if (!focus && S.sys.hermit && !S.seenHermit) {
+          S.seenHermit = true;
+          startEpisode('hermit');
         }
         if (!S.seenCougar && rng() < (sys.cougarChance || 0)) {
           S.seenCougar = true;
@@ -5524,8 +6295,14 @@
       /* ── глава ── */
       function nextChapter() {
         S.chapter++;
+        /* Письмо, которое капитан получил в полёте, ждёт стоянки. */
+        let dockMsg = false;
+        if (S.msgQueue.length) {
+          const q = S.msgQueue.shift();
+          showMessage(q.title, q.lines, q.dur);
+          dockMsg = true;
+        }
         const sh = S.ship;
-        const beforeRank = rank();
         const W = S.world;
         const econ = !!(W.on && W.economy);
         const cargo = sh.cargo || { name: 'Food', tons: 0 };
@@ -5571,18 +6348,18 @@
         /* Топливо: 2 Cr за световой год. Командир заправляется, если
            есть деньги, но иногда бережёт кредиты и идёт к солнцу. */
         if (S.world.on && S.world.scoop) {
-          const need = Math.max(0, 7 - sh.fuel);
+          const need = Math.max(0, S.fuelMax - sh.fuel);
           const buy = (sh.cash > 40 && rng() < 0.55) ? need : Math.min(need, 0.5);
           const cost = buy * 2;
           if (buy > 0 && sh.cash >= cost) {
             sh.cash -= cost;
-            sh.fuel = Math.min(7, sh.fuel + buy);
+            sh.fuel = Math.min(S.fuelMax, sh.fuel + buy);
             if (buy > 0.6) say('Топливо: ' + sh.fuel.toFixed(1) + ' св. лет, −' + Math.round(cost) + ' CR.', 'info');
           } else {
-            sh.fuel = Math.min(7, sh.fuel + 0.5);
+            sh.fuel = Math.min(S.fuelMax, sh.fuel + 0.5);
           }
         } else {
-          sh.fuel = 7.0;
+          sh.fuel = S.fuelMax;
         }
         const ns = stationOut(36);
         sh.pos = ns.p;
@@ -5602,6 +6379,8 @@
         maybeBuyMounts();
         maybeBuyGear();
         S.shipPlan = econ ? stapelPlan(false) : null;
+        if (!dockMsg) maybeOfferMissions();
+        S.galaxyPlan = econ ? galaxyPlan() : null;
         if (econ) {
           const load = chooseCargo();
           S.dest = load.dest;
@@ -5633,8 +6412,6 @@
         S.dockSeq = (S.dockSeq || 0) + 1;
         setPhase('dock', 15);
         scheduleRumors();
-        const afterRank = rank();
-        if (afterRank !== beforeRank) say('Новый ранг: ' + afterRank + '.', 'good');
         sound('load');
       }
 
@@ -5643,6 +6420,8 @@
         dt = clamp(dt, 0, 0.05);
         S.prevShipPos = S.ship.pos.slice();
         S.t += dt; S.pt += dt;
+        if (S.message) { S.message.t -= dt; if (S.message.t <= 0) S.message = null; }
+        stepEpisode(dt);
         /* Станция почти замирает на заходе: слот должен ждать корабль,
            а не уезжать от него по кругу. */
         const steady = S.phase === 'arrival' || S.phase === 'quiet' ||
@@ -5711,6 +6490,15 @@
           case 'transit': {
             steer(dt, S.sys.jump.pos, 150, 1.2);
             if (S.pt > 6 && !S.trafficNear) spawnTraffic(true);
+            const tr = S.missions.trumbles;
+            if (tr.state === 'active' && tr.count > 0 && (tr.jumps || 0) >= 1 && !S.scooped) {
+              S.scooped = true;
+              tr.state = 'sun';
+              setPhase('scoop', 18);
+              say('Trumbles жрут трюм. Командир идёт к солнцу.', 'warn');
+              sound('fuel');
+              break;
+            }
             /* топливо кончается — сворачиваем к солнцу, потом прыжок */
             const jumpNeed = S.jumpDistance || distanceLy(S.sys.name, S.dest);
             if (S.world.on && S.world.scoop && !S.scooped &&
@@ -5730,10 +6518,21 @@
             const sun = S.sys.sun;
             const away = unit(sub(S.ship.pos, sun.pos));
             steer(dt, add(sun.pos, mul(away, 320)), 320, 1.3);
-            S.ship.fuel = Math.min(7, S.ship.fuel + dt * 0.6);
+            S.ship.fuel = Math.min(S.fuelMax, S.ship.fuel + dt * 0.6);
             if (S.pt > 3.5 && !S.fuelLine) {
               S.fuelLine = true;
               say('Корона. Топливо принято: ' + S.ship.fuel.toFixed(1) + ' св. лет.', 'good');
+            }
+            if (S.missions.trumbles.state === 'sun' && S.missions.trumbles.count > 0 && S.pt > 3.5) {
+              S.missions.trumbles.count = 0;
+              S.missions.trumbles.state = 'done';
+              queueMessage('INCOMING MESSAGE', [
+                'TRUMBLES ЗАТИХЛИ.',
+                'Трюм чист.'
+              ], 8);
+              say('Trumbles затихли. В трюме тишина.', 'good');
+              showBanner('ТРЮМ ЧИСТ', 'Trumbles не пережили корону');
+              sound('load');
             }
             if (S.pt > S.dur) { S.fuelLine = false; beginJump(); }
             break;
@@ -5809,6 +6608,43 @@
             steer(dt, hold, app ? app.cruise : 120, 1.2);
             settle(hold, dt, 70);
             if (S.pt > S.dur) {
+              const cn = S.sys.name;
+              const mc = S.missions.constrictor;
+              const mt = S.missions.thargoid;
+              const tr = S.missions.trumbles;
+              if (mc.state === 'clue' && cn === mc.clue) {
+                mc.state = 'target';
+                say('В порту шепчутся: прототип ушёл в ' + mc.target + '.', 'info');
+              } else if (mc.state === 'target' && cn === mc.target) {
+                mc.state = 'fight';
+                spawnConstrictor();
+                setPhase('pirates', 9);
+                say('Constrictor! Прототип ВМС. Щит и ECM.', 'warn');
+                showBanner('CONSTRICTOR', 'прототип ВМС · щит и ECM');
+                sound('alert');
+                break;
+              } else if (mt.state === 'pickup' && cn === mt.pickup) {
+                mt.state = 'deliver';
+                queueMessage('INCOMING MESSAGE', [
+                  'ПЛАНЫ У ВАС НА БОРТУ.',
+                  'Курс на ' + mt.deliver + '. Таргоиды уже знают.'
+                ], 9);
+                say('ВМС: планы приняты. Курс на ' + mt.deliver + '.', 'warn');
+                showBanner('ПЛАНЫ НА БОРТУ', 'таргоиды идут по следу');
+                sound('load');
+              } else if (mt.state === 'deliver' && cn === mt.deliver) {
+                mt.state = 'done';
+                S.gear.naval = true;
+                S.ship.kills += 256;
+                checkRankUp();
+                queueMessage('INCOMING MESSAGE', [
+                  'ПЛАНЫ ДОСТАВЛЕНЫ.',
+                  'NAVAL ENERGY UNIT установлен. 256 очков.'
+                ], 9);
+                say('ВМС: планы доставлены. Награда: NAVAL ENERGY UNIT, 256 очков.', 'good');
+                showBanner('ПЛАНЫ ДОСТАВЛЕНЫ', 'NAVAL ENERGY UNIT · 256 очков');
+                sound('raxxla');
+              }
               const canMine = S.world.on && S.world.rocks && S.world.mining &&
                 S.sys.belt && S.sys.belt.length && !S.mined &&
                 rng() < clamp(S.world.miningChance == null ? 0.35 : S.world.miningChance, 0, 1);
@@ -5876,12 +6712,17 @@
             const p0 = S.pirates[0];
             if (p0) steer(dt, p0.pos, 78, 2.6);
             updatePirates(dt);
-            if (S.pt > S.dur) { setPhase('combat', 36); say('Бой.', 'warn'); sound('alert'); }
+            if (S.pt > S.dur) {
+              const boss = S.pirates.some((p) => p.mission === 'constrictor');
+              setPhase('combat', boss ? 70 : 36);
+              say('Бой.', 'warn'); sound('alert');
+            }
             break;
           }
           case 'combat': {
             updateCombat(dt);
-            if (S.pt > S.dur || S.pirates.length === 0) {
+            const bossAlive = S.pirates.some((p) => p.mission === 'constrictor' && p.hp > 0);
+            if (S.pirates.length === 0 || (S.pt > S.dur && !bossAlive)) {
               S.pirates = [];
               setPhase('approach', 16);
               say('Заход на планету ' + S.sys.name + '.', 'info');
@@ -6006,6 +6847,7 @@
         updateMissiles(dt);
         updateTraffic(dt);
         updateBelt(dt);
+        updateMoons(dt);
         if (S.cougar) {
           S.cougar.t += dt;
           S.cougar.pos = add(S.cougar.pos, mul(S.cougar.vel, dt));
@@ -6053,7 +6895,7 @@
         }
         /* системы корабля: щиты, энергия, лазер, ECM */
         sh.energy = Math.min(100, sh.energy + dt * 6);
-        const regen = S.gear.energy ? 1.6 : 1;
+        const regen = S.gear.naval ? 2.4 : (S.gear.energy ? 1.6 : 1);
         sh.shieldF = Math.min(100, sh.shieldF + dt * 2.4 * regen);
         sh.shieldA = Math.min(100, sh.shieldA + dt * 1.8 * regen);
         sh.laserHeat = Math.max(0, sh.laserHeat - dt * 42);
@@ -6062,6 +6904,8 @@
           : 21 + Math.sin(S.t * 0.3) * 1.5 + sh.laserHeat * 0.03;
         S.ecmCd = Math.max(0, S.ecmCd - dt);
         if (S.ecm) { S.ecm.t += dt; if (S.ecm.t > S.ecm.life) S.ecm = null; }
+        for (const e of S.ecmSurges) e.t += dt;
+        S.ecmSurges = S.ecmSurges.filter((e) => e.t < e.life);
 
         /* канистры: дрейфуют, затем притягиваются к трюму */
         for (const c of S.loot) {
@@ -6099,7 +6943,7 @@
           S.ship.shieldA = 100;
           S.ship.energy = 100;
           S.ship.cargo = null;
-          S.ship.fuel = 7;
+          S.ship.fuel = S.fuelMax;
           S.pirates = [];
           S.missiles = [];
           S.cougar = null;
@@ -6177,6 +7021,7 @@
           seenHermit: !!S.seenHermit,
           raxxlaGalaxy: S.raxxlaGalaxy,
           rumor: S.rumor ? JSON.parse(JSON.stringify(S.rumor)) : null,
+          missions: JSON.parse(JSON.stringify(S.missions)),
           rng: { story: rng.get(), dust: drng.get(), camera: vrng.get() }
         };
       }
@@ -6201,24 +7046,45 @@
         S.jumpsInGalaxy = Math.max(0, Math.round(num(c.jumpsInGalaxy, 0)));
         S.jumpsSinceRaxxla = Math.max(0, Math.round(num(c.jumpsSinceRaxxla, 0)));
         S.raxxlaHints = Math.max(0, Math.round(num(c.raxxlaHints, 0)));
+        const md = missionDefaults();
+        if (c.missions && typeof c.missions === 'object') {
+          for (const key of ['constrictor', 'thargoid', 'trumbles']) {
+            const src = c.missions[key];
+            if (!src || typeof src !== 'object') continue;
+            for (const f of Object.keys(md[key])) {
+              if (f in src) md[key][f] = src[f];
+            }
+          }
+        }
+        S.missions = md;
+        S.missions.trumbles.count = Math.max(0, Math.round(num(S.missions.trumbles.count, 0)));
+        S.message = null;
+        S.msgQueue = [];
+        S.ecmSurges = [];
+        S.episode = null;
+        S.galaxyPlan = null;
+        S.missionHop = null;
 
         const sh = S.ship;
         const shipDef = RANDOM ? pick(rng, SHIP_CATALOG) : null;
         const shipName = shipDef ? shipDef.name
           : ((typeof c.ship === 'string' && c.ship) ? c.ship : 'Cobra Mk III');
+        S.fuelMax = shipRange(shipName);
         sh.cash = RANDOM ? Math.round(40 + rng() * 960) : num(c.cash, 100);
-        sh.fuel = clamp(num(c.fuel, 7), 0, 7);
+        sh.fuel = clamp(num(c.fuel, S.fuelMax), 0, S.fuelMax);
         sh.hull = clamp(num(c.hull, 100), 0, 100);
         sh.shieldF = clamp(num(c.shieldF, 100), 0, 100);
         sh.shieldA = clamp(num(c.shieldA, 100), 0, 100);
         sh.energy = clamp(num(c.energy, 100), 0, 100);
         sh.missiles = Math.max(0, Math.round(num(c.missiles, 3)));
         sh.kills = Math.max(0, Math.round(num(c.kills, 0)));
+        S.lastRank = rank();
         sh.cabin = 21;
         sh.laserHeat = 0;
         S.fist = Math.max(0, Math.round(num(c.fist, 0)));
         updateLegal();
 
+        S.gear.naval = false;
         Object.assign(S.gear, c.gear || {});
         S.gear.mounts = Object.assign({ front: null, rear: null, left: null, right: null },
           (c.gear && c.gear.mounts) || {});
@@ -6309,7 +7175,7 @@
         S.lastBeltHit = -99;
         S.witch = false;
         S.starsOn = true;
-        S.background = [0.012, 0.016, 0.030];
+        S.background = skyBackground();
         S.flash = 0;
         S.shake = 0;
         S.cam = null;
@@ -6375,6 +7241,43 @@
             flat: g.pack === 'plate' || g.pack === 'splinter'
           };
         };
+
+        /* Планета 1984 и её луны: плоский рисунок, который движок ставит
+           к объективу каждый кадр. Шар при этом не печётся (restyleStatics). */
+        if (look.planet === 'billboard' && S.sys && S.sys.kind !== 'raxxla' && !S.witch) {
+          if (S.sys.planet && S.sys.planet.billboard) {
+            dyn.push({
+              mesh: S.sys.planet.billboard, pos: S.sys.planet.pos, scale: S.sys.planet.R,
+              billboard: true, faces: false, edges: true, color: [0.82, 0.95, 1],
+              alpha: 1, edgeAlpha: clamp(0.88 * edgeK, 0, 1)
+            });
+          }
+        }
+        for (const m of (S.sys && S.sys.moons ? S.sys.moons : [])) {
+          if (look.planet === 'billboard') {
+            dyn.push({
+              mesh: m.billboard, pos: m.pos, scale: m.scale,
+              billboard: true, faces: false, edges: true, color: [0.82, 0.95, 1],
+              alpha: 1, edgeAlpha: clamp(0.78 * edgeK, 0, 1)
+            });
+          } else if (look.planet === 'wire') {
+            dyn.push({
+              mesh: m.mesh, pos: m.pos, rot: [0, S.t * 0.03 + m.angle, 0], scale: m.scale,
+              faces: false, edges: true, alpha: 1, edgeAlpha: clamp(0.40 * edgeK, 0, 1)
+            });
+          } else if (look.planet === 'grid') {
+            dyn.push({ mesh: m.mesh, pos: m.pos, rot: [0, S.t * 0.03 + m.angle, 0], scale: m.scale, faces: true, edges: false, alpha: 1 });
+            dyn.push({
+              mesh: MESH.graticule, pos: m.pos, scale: m.scale * 1.002, rot: [0.15, 0.3, 0],
+              faces: false, edges: true, alpha: 1, edgeAlpha: clamp(0.38 * edgeK, 0, 1), color: [0.55, 0.85, 1]
+            });
+          } else {
+            dyn.push({
+              mesh: m.mesh, pos: m.pos, rot: [0, S.t * 0.03 + m.angle, 0], scale: m.scale,
+              faces: true, edges: true, alpha: 1, edgeAlpha: clamp(0.04 * edgeK, 0, 1)
+            });
+          }
+        }
 
         /* станция */
         if (!S.witch && S.sys && S.sys.station && S.sys.kind !== 'witch') {
@@ -6534,7 +7437,21 @@
         const povPir = view === 'pirate-eye' ? shotPirate() : null;
         for (const p of S.pirates) {
           if (p.hp <= 0 || p === povPir) continue;
-          dyn.push({ mesh: p.mesh, pos: p.pos, rot: [p.pitch, p.yaw, p.roll], scale: 4.2, color: [1.0, 0.52, 0.32], alpha: 0.08 * fillK, edgeAlpha: clamp(0.86 * edgeK, 0, 1) });
+          const boss = p.mission === 'constrictor';
+          dyn.push({
+            mesh: p.mesh, pos: p.pos, rot: [p.pitch, p.yaw, p.roll],
+            scale: p.scale || 4.2, color: p.color || [1.0, 0.52, 0.32],
+            alpha: (boss ? 0.11 : 0.08) * fillK,
+            edgeAlpha: clamp((boss ? 0.98 : 0.86) * edgeK, 0, 1)
+          });
+          if (p.shield > 0) {
+            dyn.push({
+              mesh: MESH.graticule, pos: p.pos, rot: [0, S.t * 0.45, 0], scale: 7.0,
+              faces: false, edges: true, color: [0.45, 0.85, 1], alpha: 1,
+              edgeAlpha: clamp((0.16 + 0.30 * (p.shield / Math.max(1, p.maxShield)) +
+                (p.shieldFlash || 0) * 1.4) * edgeK, 0, 1)
+            });
+          }
         }
         /* таргоны */
         if (S.police) dyn.push({ mesh: MESH.viper, pos: S.police.pos, rot: [S.police.pitch, S.police.yaw, S.police.roll], scale: 4.0, color: [0.45, 0.78, 1], alpha: 0.09 * fillK, edgeAlpha: clamp(0.88 * edgeK, 0, 1) });
@@ -6608,6 +7525,22 @@
             dyn.push({ line: [q0, q1], color: [0.35, 0.7, 1], alpha: a * 0.7 });
           }
         }
+        /* ECM Constrictor — те же кольца, но вокруг прототипа. */
+        for (const e of S.ecmSurges) {
+          const k = Math.min(1, e.t / e.life);
+          const rr = e.r0 + (e.r1 - e.r0) * k;
+          const a = (1 - k) * 0.75;
+          const N = 30;
+          for (let i = 0; i < N; i++) {
+            const a0 = (i / N) * TAU, a1 = ((i + 1) / N) * TAU;
+            const p0 = add(e.pos, add(mul(r, Math.cos(a0) * rr), mul(u, Math.sin(a0) * rr)));
+            const p1 = add(e.pos, add(mul(r, Math.cos(a1) * rr), mul(u, Math.sin(a1) * rr)));
+            const q0 = add(e.pos, add(mul(f, Math.cos(a0) * rr), mul(u, Math.sin(a0) * rr)));
+            const q1 = add(e.pos, add(mul(f, Math.cos(a1) * rr), mul(u, Math.sin(a1) * rr)));
+            dyn.push({ line: [p0, p1], color: [0.55, 0.9, 1], alpha: a });
+            dyn.push({ line: [q0, q1], color: [0.35, 0.7, 1], alpha: a * 0.7 });
+          }
+        }
         /* искры. Из кабины — точками, как облако в оригинале: длинные
            оранжевые линии у самой камеры читались как лучи прожекторов. */
         for (const s of S.sparks) {
@@ -6678,16 +7611,55 @@
 
         /* солнце: сначала мягкий ореол, потом чёткий диск — иначе это
            не звезда, а размытое пятно неизвестного происхождения */
-        if (S.sys && S.sys.sun && !S.witch) {
-          const sun = S.sys.sun;
-          const core = [Math.min(1, sun.color[0] + 0.30), Math.min(1, sun.color[1] + 0.25), Math.min(1, sun.color[2] + 0.20)];
-          sprites.push({ pos: sun.pos, size: sun.size, color: sun.color, alpha: 0.26, core: 0.10 });
-          sprites.push({ pos: sun.pos, size: sun.size * 0.20, color: core, alpha: 0.95, core: 0.85 });
-          /* у самого солнца корона шире и ярче: иначе заправка — просто
-             яркая точка впереди, а не жар над кабиной */
-          if (S.phase === 'scoop') {
-            sprites.push({ pos: sun.pos, size: sun.size * 2.6, color: sun.color, alpha: 0.20, core: 0.03 });
+        if (S.sys && !S.witch) {
+          const suns = (S.sys.suns && S.sys.suns.length) ? S.sys.suns : (S.sys.sun ? [S.sys.sun] : []);
+          for (let si = 0; si < suns.length; si++) {
+            const sun = suns[si];
+            const core = [Math.min(1, sun.color[0] + 0.30), Math.min(1, sun.color[1] + 0.25), Math.min(1, sun.color[2] + 0.20)];
+            sprites.push({ pos: sun.pos, size: sun.size, color: sun.color, alpha: 0.26, core: 0.10 });
+            sprites.push({ pos: sun.pos, size: sun.size * 0.20, color: core, alpha: 0.95, core: 0.85 });
+            /* у самого солнца корона шире и ярче: иначе заправка — просто
+               яркая точка впереди, а не жар над кабиной */
+            if (si === 0 && S.phase === 'scoop') {
+              sprites.push({ pos: sun.pos, size: sun.size * 2.6, color: sun.color, alpha: 0.20, core: 0.03 });
+            }
           }
+        }
+        /* Поколенческий корабль: два мёртвых маяка на концах корпуса. */
+        if (S.sys && S.sys.generation && !S.witch) {
+          const g = S.sys.generation;
+          const R = rotM(g.rot[0], g.rot[1], g.rot[2]);
+          for (const off of [-0.72, 0.75]) {
+            const p = add(g.pos, rotV(R, [0, 0, off * g.scale]));
+            sprites.push({
+              pos: p, size: 1.9, color: [1, 0.45, 0.25],
+              alpha: 0.42 + 0.32 * Math.sin(S.t * 2.4 + off), core: 0.65
+            });
+          }
+        }
+        /* Rock Hermit: прямоугольный ангар, огни и мелкий транспорт.
+           Рисунок живёт в стороне планеты, поэтому его видно с её орбиты. */
+        if (S.sys && S.sys.hermit && !S.witch) {
+          const h = S.sys.hermit;
+          const hc = add(h.pos, mul(h.n, h.scale * 1.02));
+          const hw = h.scale * 0.20, hh = h.scale * 0.11;
+          const corner = (sx, sy) => add(hc, add(mul(h.r, sx * hw), mul(h.u, sy * hh)));
+          const c0 = corner(-1, -1), c1 = corner(1, -1), c2 = corner(1, 1), c3 = corner(-1, 1);
+          const a = 0.42 + 0.26 * Math.sin(S.t * 2.2);
+          dyn.push({ line: [c0, c1], color: [1, 0.72, 0.30], alpha: a });
+          dyn.push({ line: [c1, c2], color: [1, 0.72, 0.30], alpha: a });
+          dyn.push({ line: [c2, c3], color: [1, 0.72, 0.30], alpha: a });
+          dyn.push({ line: [c3, c0], color: [1, 0.72, 0.30], alpha: a });
+          sprites.push({
+            pos: hc, size: 2.5, color: [1, 0.55, 0.25],
+            alpha: 0.38 + 0.26 * Math.sin(S.t * 1.7), core: 0.7
+          });
+          const sp = add(hc, add(mul(h.n, h.scale * 0.35),
+            add(mul(h.r, Math.sin(S.t * 0.16) * h.scale * 0.38), mul(h.u, h.scale * 0.12))));
+          dyn.push({
+            mesh: shipMesh('Shuttle'), pos: sp, rot: [0, S.t * 0.18, 0], scale: 3.6,
+            color: [0.70, 0.80, 0.95], alpha: 0.05 * fillK, edgeAlpha: clamp(0.60 * edgeK, 0, 1)
+          });
         }
         /* вспышки взрывов */
         if (S.flashes) {
@@ -6701,9 +7673,11 @@
         return {
           statics: S.statics, staticsVersion: S.staticsVersion,
           dynamics: dyn, sprites,
-          background: S.background, stars: S.starsOn, light: S.light,
+          background: S.background, stars: S.starsOn, light: S.light, lights: S.lights,
+          sky: { seed: (S.seed ^ (S.galaxy * 0x9e3779b1)) >>> 0, tint: galaxySky().tint },
           camera: cam,
           hud: buildHud(),
+          message: S.message,
           events: S.events.splice(0),
           phase: S.phase, camMode: S.camMode,
           view
@@ -6732,12 +7706,22 @@
               better: S.sys.info.stapelTier > SHIP_CATALOG.findIndex((x) => x.name === S.playerShip)
             }
           : null;
+        const cargoList = cargoManifest(sh.cargo);
+        const trNow = S.missions.trumbles;
+        if ((trNow.state === 'active' || trNow.state === 'sun') && trNow.count > 0) {
+          cargoList.unshift({ name: 'Trumbles', tons: trNow.count, color: [1, 0.85, 0.4] });
+        }
+        const infoOut = S.sys ? (() => {
+          const base = S.sys.info || {};
+          const hint = missionHint(S.sys.name);
+          return hint ? Object.assign({}, base, { desc: (base.desc ? base.desc + ' ' : '') + hint }) : base;
+        })() : {};
         return {
           commander: 'JAMESON', ship: S.playerShip.toUpperCase(), cargoMax: S.cargoMax,
           system: S.sys ? S.sys.name : '—', from: S.from, dest: S.phase === 'raxxla' ? 'RAXXLA' : S.dest,
-          cash: Math.round(sh.cash), fuel: sh.fuel.toFixed(1),
+          cash: Math.round(sh.cash), fuel: sh.fuel.toFixed(1), fuelMax: S.fuelMax.toFixed(1),
           hull: Math.round(sh.hull), rank: rank(), legal: sh.legal,
-          cargo: sh.cargo, cargoList: cargoManifest(sh.cargo), info: S.sys ? S.sys.info : {},
+          cargo: sh.cargo, cargoList, info: infoOut, trumbles: trNow.count || 0,
           gear: Object.assign({}, S.gear, { mounts: Object.assign({}, S.gear.mounts) }),
           mountSlots: mountSlots(), kills: sh.kills, fist: S.fist, baseCargo: S.baseCargo,
           stapel,
@@ -6782,7 +7766,7 @@
         arrival: ['wide', 'planet', 'ship', 'ahead', 'world', 'sun'],
         mining: ['mining', 'cockpit', 'ship', 'top'],
         scoop: ['scoop', 'ship', 'wide', 'sun'],
-        pirates: ['pirate', 'duel', 'ahead', 'low', 'orbit', 'wide'],
+        pirates: ['battle', 'duel', 'ahead', 'low', 'orbit', 'wide'],
         combat: ['duel', 'cockpit', 'pirate-eye', 'battle', 'orbit', 'wing', 'pirate', 'ahead', 'low', 'world'],
         quiet: ['planet', 'ship', 'wide', 'sun', 'world'],
         chase: ['ship', 'wide', 'cockpit', 'planet', 'ahead', 'low'],
@@ -6885,7 +7869,7 @@
          полёте это десятки единиц, и передний план уезжает: корабль проходит
          мимо объектива, кадр пустеет. */
       const SNAP_SHOT = { ahead: 1, low: 1, top: 1, world: 1, sun: 1, scoop: 1,
-        orbit: 1, wing: 1, pirate: 1, duel: 1, 'pirate-eye': 1, docking: 1, slot: 1 };
+        orbit: 1, wing: 1, pirate: 1, duel: 1, battle: 1, 'pirate-eye': 1, docking: 1, slot: 1 };
 
       function driftShot(name, want) {
         const sh = S.shot;
@@ -7061,9 +8045,9 @@
               side = unit(side);
               const sway = Math.sin(S.t * 0.6 + pir.seed) * 1.1;
               return {
-                eye: add(pir.pos, add(add(mul(side, 2.0 + sway),
-                  mul(UP, 2.0 + Math.sin(S.t * 0.45 + pir.seed) * 0.35)), mul(dir, -7.0))),
-                target: add(lerp3(pir.pos, p, 0.58), mul(UP, 0.5)), fov: 58
+                eye: add(pir.pos, add(add(mul(side, 6.5 + sway),
+                  mul(UP, 5.5 + Math.sin(S.t * 0.45 + pir.seed) * 0.35)), mul(dir, -26.0))),
+                target: add(lerp3(pir.pos, p, 0.56), mul(UP, 0.5)), fov: 58
               };
             }
             break;
@@ -7124,11 +8108,14 @@
               side = unit(side);
               const mid = lerp3(p, pir.pos, 0.5);
               const sg = (S.shot && S.shot.drift && S.shot.drift.side < 0) ? -1 : 1;
-              const R = clamp(sep * 0.85 + 16, 22, 110);
+              /* Дистанция растёт вместе с разлётом пары: иначе на
+                 сближении корабли занимают весь кадр и кажутся
+                 сцепившимися, а на дальнем — камера смотрит мимо них. */
+              const R = Math.max(sep * 1.7 + 34, 96);
               const a = S.t * 0.28 * sg;
               return {
                 eye: add(mid, add(mul(side, Math.cos(a) * R),
-                  add(mul(UP, 7 + Math.sin(a) * R * 0.35),
+                  add(mul(UP, R * (0.9 + 0.3 * Math.sin(a))),
                       mul(dir, Math.sin(S.t * 0.4) * R * 0.08)))),
                 target: mid, fov: 56
               };
@@ -7152,7 +8139,7 @@
               let side = crs(toPlanet, UP);
               if (len(side) < 0.01) side = crs(toPlanet, [1, 0, 0]);
               side = unit(side);
-              const R = clamp(spread * 2.2 + 24, 46, 170);
+              const R = Math.max(spread * 2.8 + 40, 90);
               const sw = Math.sin(S.t * 0.21) * R * 0.30;
               return {
                 eye: add(mid, add(mul(toPlanet, -R * 0.82),
@@ -7359,6 +8346,144 @@
         else if (m === 'pirate') { say('Взгляд с борта пирата.', 'info'); }
       }
 
+      /* ── отладка: попасть в сценарий, не проживая полчаса ──
+         Это не управление рейсом и не часть подарка: доступно только через
+         ?debug=1 в оболочке или из консоли. Сценарий сам выбирает системы,
+         ставит миссию/эпизод и переносит корабль в нужное прибытие. */
+      function debugCleanTransients() {
+        S.pirates = []; S.thargoids = []; S.thargons = []; S.lasers = []; S.loot = [];
+        S.missiles = []; S.sparks = []; S.ecmSurges = []; S.crates = [];
+        S.police = null; S.piratesPending = false; S.chase = null; S.chaseWarn = false;
+        S.escapeLine = false; S.forcePirates = false; S.forceDest = null; S.forceEvent = null;
+        S.nextJumpEvent = null; S.episode = null; S.shot = null; S.jumped = false;
+        S.cougar = null; S.mineRock = null; S.mine = null; S.jettison = []; S.wake = [];
+        S.launchRings = null; S.ecm = null; S.scooped = false; S.msgQueue = [];
+      }
+      function debugTeleport(name) {
+        S.debugTouched = true;
+        if (!name || !systemOf(name)) return { ok: false, why: 'нет системы ' + name };
+        debugCleanTransients();
+        S.dest = name;
+        S.jumpsInGalaxy = 0;
+        S.from = S.sys ? S.sys.name : name;
+        doJumpSwap();
+        return {
+          ok: true, system: S.sys ? S.sys.name : name, phase: S.phase,
+          episode: S.episode ? S.episode.kind : null,
+          mission: activeMissionName(), galaxy: S.galaxy
+        };
+      }
+      function debugFindSystem(kind) {
+        for (const n of systemNames()) {
+          if (n === 'Tionisla') continue;
+          const sys = buildSystem(n, 'normal');
+          if (kind === 'generation' && sys.generation) return n;
+          if (kind === 'hermit' && sys.hermit) return n;
+        }
+        return null;
+      }
+      function debugShip(name) {
+        const def = SHIP_CATALOG.find((x) => x.name === name);
+        if (!def) return { ok: false, why: 'нет корпуса ' + name };
+        S.playerShip = def.name;
+        S.playerMesh = shipMesh(def.name) || S.playerMesh;
+        S.shipScale = def.scale;
+        S.shipValue = def.price;
+        S.baseCargo = def.cargo;
+        S.cargoMax = def.cargo + (S.gear.cargoBay ? 15 : 0);
+        S.fuelMax = shipRange(def.name);
+        S.ship.fuel = S.fuelMax;
+        S.shipPlan = null;
+        fixMounts();
+        forceShot('ship', 6);
+        showBanner(def.name.toUpperCase(), 'отладка · полный бак ' + S.fuelMax.toFixed(1));
+        say('Отладка: корпус ' + def.name + ', бак ' + S.fuelMax.toFixed(1) + ' св. лет.', 'info');
+        return { ok: true, ship: S.playerShip, fuelMax: S.fuelMax };
+      }
+      function debugScenario(kind) {
+        S.debugTouched = true;
+        switch (kind) {
+          case 'constrictor':
+          case 'constrictor-boss': {
+            S.missions = missionDefaults();
+            S.chapter = Math.max(1, S.chapter);
+            if (rankIndex() < RANKS.indexOf('COMPETENT')) {
+              S.ship.kills = Math.max(S.ship.kills, RANK_AT[RANKS.indexOf('COMPETENT')]);
+            }
+            S.lastRank = rank();
+            S.message = null; S.msgQueue = [];
+            if (!startConstrictorMission()) return { ok: false, why: 'Constrictor: нет систем' };
+            if (kind === 'constrictor-boss') S.missions.constrictor.state = 'target';
+            const target = kind === 'constrictor-boss' ? S.missions.constrictor.target : S.missions.constrictor.clue;
+            return debugTeleport(target);
+          }
+          case 'thargoid-ceerdi':
+          case 'thargoid-birera': {
+            S.world.on = true; S.world.galaxies = true; S.world.missions = true;
+            S.galaxy = 3;
+            S.background = skyBackground();
+            S.route.length = 0;
+            S.jumpsInGalaxy = 0;
+            S.missions = missionDefaults();
+            S.missions.constrictor.state = 'done';
+            S.message = null; S.msgQueue = [];
+            if (!startThargoidMission()) return { ok: false, why: 'Thargoid: нет систем' };
+            if (kind === 'thargoid-birera') S.missions.thargoid.state = 'deliver';
+            return debugTeleport(kind === 'thargoid-birera' ? 'Birera' : 'Ceerdi');
+          }
+          case 'trumbles': {
+            S.missions = missionDefaults();
+            S.chapter = Math.max(2, S.chapter);
+            S.ship.cash = Math.max(S.ship.cash, 5000);
+            S.message = null; S.msgQueue = [];
+            if (!startTrumblesMission()) return { ok: false, why: 'Trumbles: не хватило денег' };
+            S.missions.trumbles.count = 3;
+            return { ok: true, state: 'active', count: 3 };
+          }
+          case 'generation':
+          case 'hermit': {
+            S.world.on = true;
+            if (kind === 'generation') {
+              S.world.worlds = true;
+            } else {
+              S.world.stations = true; S.world.rocks = true;
+              S.world.beltDensity = Math.max(S.world.beltDensity || 0, 0.8);
+            }
+            S.missions = missionDefaults();
+            S.message = null; S.msgQueue = [];
+            if (kind === 'generation') S.seenGeneration = false;
+            else { S.seenGeneration = true; S.seenHermit = false; }
+            const dest = debugFindSystem(kind);
+            if (!dest) return { ok: false, why: kind + ': в этой галактике нет' };
+            return debugTeleport(dest);
+          }
+          case 'galaxy': {
+            S.world.on = true; S.world.galaxies = true;
+            S.missions = missionDefaults();
+            S.message = null; S.msgQueue = [];
+            S.gear.galDrive = false;
+            S.galaxy = S.galaxy >= GALAXIES.length ? 1 : S.galaxy + 1;
+            S.background = skyBackground();
+            S.route.length = 0;
+            S.jumpsInGalaxy = 0;
+            const dest = pick(rng, systemNames());
+            const r = debugTeleport(dest);
+            showBanner('ГАЛАКТИКА ' + S.galaxy, 'отладка · новый небосвод');
+            say('Отладка: галактика ' + S.galaxy + ', ' + dest + '.', 'info');
+            return r;
+          }
+          case 'raxxla':
+          case 'thargoids': {
+            S.forceEvent = kind === 'raxxla' ? 'raxxla' : 'thargoid';
+            return nextJump();
+          }
+          case 'ship-asp': return debugShip('Asp Mk II');
+          case 'ship-boa': return debugShip('Boa');
+          case 'ship-cobra': return debugShip('Cobra Mk III');
+          default: return { ok: false, why: 'неизвестный сценарий ' + kind };
+        }
+      }
+
       return {
         tick,
         simulate(dt) { step(clamp(dt, 0, 0.05)); },
@@ -7392,9 +8517,11 @@
           S.world.stations = !!S.world.stations;
           S.world.worlds = !!S.world.worlds;
           S.world.moons = !!S.world.moons;
+          S.world.binaries = !!S.world.binaries;
           S.world.mining = !!S.world.mining;
           S.world.scoop = !!S.world.scoop;
           S.world.law = !!S.world.law;
+          S.world.missions = !!S.world.missions;
           S.world.rumorChance = num(S.world.rumorChance, 0.55, 0, 1);
           S.world.trafficDensity = num(S.world.trafficDensity, 0.55, 0, 1);
           S.world.priceSpread = num(S.world.priceSpread, 0.5, 0, 1);
@@ -7419,6 +8546,7 @@
         debugState() {
           return {
             phase: S.phase, chapter: S.chapter, galaxy: S.galaxy, jumps: S.jumps, dockSeq: S.dockSeq,
+            debugTouched: !!S.debugTouched,
             phaseDur: S.dur, mounts: Object.assign({}, S.gear.mounts), mountSlots: mountSlots(),
             mountShots: Object.assign({}, S.mountShots),
             dockDepth: +(S.dockDepth || 0).toFixed(1), dockFade: +(S.dockFade || 0).toFixed(2),
@@ -7433,17 +8561,31 @@
             planetR: S.sys && S.sys.planet ? Math.round(S.sys.planet.R) : 0,
             planetTech: S.sys && S.sys.info ? S.sys.info.tech : null,
             moon: !!(S.sys && S.sys.moon),
+            moons: S.sys && S.sys.moons ? S.sys.moons.length : 0,
             star: S.sys && S.sys.sun ? S.sys.sun.color : null,
+            suns: S.sys && S.sys.suns ? S.sys.suns.length : 0,
+            lights: S.lights ? S.lights.length : 0,
             belt: S.sys && S.sys.belt ? S.sys.belt.length : 0,
             beltHits: S.beltHits || 0, hull: Math.round(S.ship.hull),
             legal: S.ship.legal, fist: S.fist,
             gear: Object.assign({}, S.gear, { mounts: Object.assign({}, S.gear.mounts) }),
-            fuel: +S.ship.fuel.toFixed(2),
+            galDrive: !!S.gear.galDrive, naval: !!S.gear.naval,
+            kills: S.ship.kills,
+            fuel: +S.ship.fuel.toFixed(2), fuelMax: S.fuelMax,
             mining: !!S.mineRock, loot: (S.loot || []).length,
             hermit: !!(S.sys && S.sys.hermit), generation: !!(S.sys && S.sys.generation),
             approachDist: S.sys && S.sys.approach ? Math.round(S.sys.approach.dist) : 0,
             approachDur: S.sys && S.sys.approach ? Math.round(S.sys.approach.dur * 10) / 10 : 0,
             cougarChance: (S.sys && S.sys.cougarChance) || 0,
+            mission: activeMissionName(),
+            missions: JSON.parse(JSON.stringify(S.missions)),
+            message: S.message ? { id: S.message.id, title: S.message.title, lines: S.message.lines.slice() } : null,
+            episode: S.episode ? S.episode.kind : null,
+            seenGeneration: !!S.seenGeneration, seenHermit: !!S.seenHermit,
+            galaxyPlan: S.galaxyPlan ? S.galaxyPlan.system : null,
+            missionHop: S.missionHop || null,
+            lastRank: S.lastRank,
+            trumbles: S.missions.trumbles.count,
             stapelHull: S.sys && S.sys.info ? S.sys.info.stapel : null,
             stapelTier: S.sys && S.sys.info ? S.sys.info.stapelTier : -1,
             shipIdx: SHIP_CATALOG.findIndex((x) => x.name === S.playerShip),
@@ -7465,6 +8607,7 @@
           return {
             name, gov: sys.info.gov, tech: sys.info.tech, eco: sys.info.eco,
             hermit: !!sys.hermit, generation: !!sys.generation,
+            suns: sys.suns ? sys.suns.length : 0, moons: sys.moons ? sys.moons.length : 0,
             cougarChance: sys.cougarChance || 0,
             approachDist: sys.approach ? Math.round(sys.approach.dist) : 0,
             approachDur: sys.approach ? Math.round(sys.approach.dur * 10) / 10 : 0,
@@ -7472,7 +8615,8 @@
           };
         },
         debugGalaxies() { return GALAXIES.map((g) => g.slice()); },
-        debugSetFuel(v) { S.ship.fuel = clamp(+v || 0, 0, 7); S.scooped = false; },
+        debugSetFuel(v) { S.ship.fuel = clamp(+v || 0, 0, S.fuelMax); S.scooped = false; },
+        debugMessage(title, lines, dur) { showMessage(title, lines, dur); },
         debugContraband() { addCargo('Narcotics', 4, 0); },
         debugMounts(m) {
           if (m && typeof m === 'object') {
@@ -7492,7 +8636,20 @@
             statics: (S.statics || []).map((o) => o.kind),
             cam: S.cam, ship: S.ship.pos, planet: S.sys && S.sys.planet.pos,
             sun: S.sys && S.sys.sun ? S.sys.sun.pos : null,
-            pirates: S.pirates.map((p) => ({ pos: p.pos, hp: p.hp, name: p.name }))
+            suns: S.sys && S.sys.suns ? S.sys.suns.length : 0,
+            moons: S.sys && S.sys.moons ? S.sys.moons.length : 0,
+            message: S.message ? S.message.title : null,
+            episode: S.episode ? S.episode.kind : null,
+            pirates: S.pirates.map((p) => ({ pos: p.pos, hp: p.hp, name: p.name, shield: p.shield || 0 }))
+          };
+        },
+        debugCamera() {
+          const auto = S.camMode === 'auto';
+          const mode = auto ? (S.shot ? S.shot.name : 'ship') : S.camMode;
+          return {
+            mode, auto, cam: S.cam, glide: !!S.glide, camKey: S.camKey,
+            shot: S.shot ? S.shot.name : null, shotPir: S.shot && S.shot.pir ? S.shot.pir.name : null,
+            want: desiredCamera(mode)
           };
         },
         debugDock() {
@@ -7527,7 +8684,20 @@
             sound('missile'); say('Пират пустил ракету. ECM готов.', 'warn');
           } else S.forceEvent = name;
         },
+        /* Быстрые сценарии для вкладки «ОТЛАДКА»: см. debugScenario выше. */
+        debugPlay(kind) { return debugScenario(kind); },
+        debugArrive(name) { return debugTeleport(name); },
+        /* Тестовая стрелка: куда прилететь следующим рейсом. В обычном
+           рейсе маршрут ведёт капитан; это только для проверок. */
+        debugDest(name) {
+          if (typeof name === 'string' && systemOf(name)) {
+            S.forceDest = name;
+            return name;
+          }
+          return null;
+        },
         get camMode() { return S.camMode; },
+        get debugTouched() { return !!S.debugTouched; },
         get seed() { return S.seed; },
         get phase() { return S.phase; },
         get chapter() { return S.chapter; },
@@ -7801,6 +8971,8 @@
   engine.setLight([0.88, 0.42, 0.14]);
 
   const qs = new URLSearchParams(location.search);
+  const DEBUG = qs.get('debug') === '1';
+  if (DEBUG) document.getElementById('looktabDebug').hidden = false;
   const parsed = parseInt(qs.get('seed'), 10);
   const seed = Number.isFinite(parsed) ? (parsed >>> 0) : (Math.floor(Math.random() * 1e9) >>> 0);
   $('seed').textContent = String(seed);
@@ -7895,12 +9067,11 @@
     if (now - fpsSince < 250) return;
     const span = now - fpsSince;
     fpsValue = Math.round(fpsFrames * 1000 / span);
-    const ms = (span / fpsFrames).toFixed(1);
     fpsFrames = 0; fpsSince = now;
     if (!FPS_ON) { fpsWorst = 0; return; }
     const el = byId('fps');
     if (!el) return;
-    el.textContent = fpsValue + ' FPS · ' + ms + ' МС';
+    el.textContent = fpsValue + ' FPS';
     el.classList.toggle('low', fpsValue < 45);
     el.title = 'худший кадр за окно: ' + Math.round(fpsWorst) + ' мс';
     fpsWorst = 0;
@@ -7938,7 +9109,7 @@
     for (const b of byId('lkColors').children) b.classList.toggle('on', b.dataset.c === LOOK.color);
   }
   const PRESETS = {
-    '1984': { planet: 'wire', ship: 'wire', fill: 0.55, edge: 1, line: 1.1, bloom: 0.25, dust: false, engine: false, color: '#dff6ff' },
+    '1984': { planet: 'billboard', ship: 'wire', fill: 0.55, edge: 1, line: 1.1, bloom: 0.25, dust: false, engine: false, color: '#dff6ff' },
     amiga: { planet: 'solid', ship: 'filled', fill: 1.7, edge: 0.8, line: 1.5, bloom: 0.7, dust: true, engine: false, color: '#7fe3ff' },
     our: Object.assign({}, LOOK_DEFAULT)
   };
@@ -7946,8 +9117,10 @@
     for (const b of byId('looktabs').children) b.classList.toggle('on', b.dataset.tab === name);
     byId('tabLook').hidden = name !== 'look';
     byId('tabWorld').hidden = name !== 'world';
+    byId('tabDebug').hidden = name !== 'debug';
     /* пресеты вида на вкладке «МИР» не нужны: там свой сброс */
     byId('lookFoot').style.display = name === 'look' ? '' : 'none';
+    if (name === 'debug') refreshDebugInfo();
   }
   function openCmd(on) {
     const el = byId('cmdpanel');
@@ -7963,6 +9136,43 @@
     }
     if (on && tab) switchLookTab(tab);
   }
+  function refreshDebugInfo() {
+    const el = byId('debugInfo');
+    if (!el) return;
+    try {
+      const st = window.__story.debugState();
+      const m = st.missions || {};
+      const ms = (x) => (x && x.state) ? x.state : '—';
+      el.textContent = 'ГАЛАКТИКА ' + st.galaxy + ' · ' + st.system + ' · ФАЗА ' + st.phase +
+        ' · БОРТ ' + st.ship + ' · ТОПЛИВО ' + Number(st.fuel).toFixed(1) + '/' + Number(st.fuelMax).toFixed(1) +
+        ' · C:' + ms(m.constrictor) + ' · T:' + ms(m.thargoid) + ' · Tr:' + ms(m.trumbles);
+    } catch (e) { el.textContent = '—'; }
+  }
+  function debugVisual() {
+    if (!byId('wdOn').checked) byId('wdOn').click();
+    if (!byId('wdWorlds').checked) byId('wdWorlds').click();
+    if (!byId('wdMoons').checked) byId('wdMoons').click();
+    if (!byId('wdBinaries').checked) byId('wdBinaries').click();
+    const preset = document.querySelector('#lookpanel [data-preset="1984"]');
+    if (preset) preset.click();
+    refreshDebugInfo();
+  }
+  byId('tabDebug').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dbg]');
+    if (!b) return;
+    const kind = b.dataset.dbg;
+    if (kind === 'visual') { debugVisual(); return; }
+    const r = window.__story.debugPlay(kind);
+    refreshDebugInfo();
+    if (window.__story.debugTouched) {
+      const mark = byId('saveMark');
+      if (mark) mark.textContent = 'ОТЛАДКА · БЕЗ СОХРАНЕНИЯ';
+    }
+    if (r && r.ok === false) {
+      const el = byId('debugInfo');
+      if (el) el.textContent = 'Ошибка: ' + (r.why || kind);
+    }
+  });
   byId('looktabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]');
     if (b) switchLookTab(b.dataset.tab);
@@ -8012,8 +9222,8 @@
   const WORLD_DEFAULT = (window.EliteStory && window.EliteStory.WORLD_DEFAULT) || {
     on: true, rumors: true, rumorChance: 0.55, traffic: true, trafficDensity: 0.55,
     economy: true, priceSpread: 0.5, galaxies: true, galaxyEvery: 8, ships: true,
-    rocks: true, beltDensity: 0.3, stations: true, worlds: true, moons: false,
-    mining: true, miningChance: 0.35, scoop: true, scoopAt: 3.2, law: true
+    rocks: true, beltDensity: 0.3, stations: true, worlds: true, moons: true, binaries: true,
+    mining: true, miningChance: 0.35, scoop: true, scoopAt: 3.2, law: true, missions: true
   };
   function loadWorld() {
     let out = Object.assign({}, WORLD_DEFAULT);
@@ -8037,7 +9247,9 @@
     set('wdOn', WORLD.on); set('wdRumors', WORLD.rumors); set('wdTrafficOn', WORLD.traffic);
     set('wdEconomy', WORLD.economy); set('wdGalaxies', WORLD.galaxies); set('wdShips', WORLD.ships);
     set('wdRocks', WORLD.rocks); set('wdMining', WORLD.mining); set('wdStations', WORLD.stations);
-    set('wdWorlds', WORLD.worlds); set('wdMoons', WORLD.moons); set('wdScoop', WORLD.scoop); set('wdLaw', WORLD.law);
+    set('wdWorlds', WORLD.worlds); set('wdMoons', WORLD.moons); set('wdBinaries', WORLD.binaries);
+    set('wdScoop', WORLD.scoop); set('wdLaw', WORLD.law);
+    set('wdMissions', WORLD.missions);
     const val = (id, v) => { const el = byId(id); if (el) el.value = v; };
     val('wdRumor', WORLD.rumorChance); val('wdTraffic', WORLD.trafficDensity);
     val('wdGalaxy', WORLD.galaxyEvery);
@@ -8062,8 +9274,10 @@
   bindWorldCheck('wdStations', 'stations');
   bindWorldCheck('wdWorlds', 'worlds');
   bindWorldCheck('wdMoons', 'moons');
+  bindWorldCheck('wdBinaries', 'binaries');
   bindWorldCheck('wdScoop', 'scoop');
   bindWorldCheck('wdLaw', 'law');
+  bindWorldCheck('wdMissions', 'missions');
   bindWorldRange('wdRumor', 'rumorChance');
   bindWorldRange('wdTraffic', 'trafficDensity');
   bindWorldRange('wdGalaxy', 'galaxyEvery');
@@ -8106,7 +9320,7 @@
       : (data.planet || data.ship ? data : null);
     const worldIn = data.world && typeof data.world === 'object' ? data.world : (lookIn ? null : data);
     if (lookIn) {
-      if (['solid', 'wire', 'grid'].indexOf(lookIn.planet) >= 0) LOOK.planet = lookIn.planet;
+      if (['solid', 'wire', 'grid', 'billboard'].indexOf(lookIn.planet) >= 0) LOOK.planet = lookIn.planet;
       if (['wire', 'filled', 'amber'].indexOf(lookIn.ship) >= 0) LOOK.ship = lookIn.ship;
       const num = (k, lo, hi) => { if (Number.isFinite(+lookIn[k])) LOOK[k] = Math.min(hi, Math.max(lo, +lookIn[k])); };
       num('fill', 0, 2); num('edge', 0, 1.4); num('line', 0.7, 3); num('bloom', 0, 1.6);
@@ -8351,7 +9565,7 @@
     if (!h || !h.ship) return;
     setBar('g-fs', (h.shieldF == null ? 100 : h.shieldF) / 100, { low: (h.shieldF || 0) < 30 });
     setBar('g-as', (h.shieldA == null ? 100 : h.shieldA) / 100, { low: (h.shieldA || 0) < 30 });
-    setBar('g-fu', (parseFloat(h.fuel) || 0) / 7, { low: (parseFloat(h.fuel) || 0) < 1.5 });
+    setBar('g-fu', (parseFloat(h.fuel) || 0) / (parseFloat(h.fuelMax) || 7), { low: (parseFloat(h.fuel) || 0) < 1.5 });
     setBar('g-ct', (h.cabin || 0) / 120, { hot: (h.cabin || 0) > 60 });
     setBar('g-lt', (h.laserHeat || 0) / 255, { hot: (h.laserHeat || 0) > 150 });
     setBar('g-al', (h.altitude || 0) / 900);
@@ -8453,14 +9667,11 @@
     g.lineWidth = 1;
     const craters = [3, 4, 7, 8, 11, 12, 15].indexOf(+info.tech) >= 0;
     if (craters) {
-      const spots = [[-0.42, -0.28, 0.18], [0.28, 0.18, 0.14], [0.04, -0.5, 0.10], [-0.18, 0.44, 0.12], [0.46, -0.36, 0.08]];
-      for (const [x, y, rr] of spots) {
-        g.beginPath(); g.ellipse(cx + x * r, cy + y * r, rr * r, rr * r * 0.65, 0.4, 0, TAU); g.stroke();
-      }
+      /* Один кратер, как на билборде 1984: не карта, а знак планеты. */
+      g.beginPath(); g.ellipse(cx - 0.30 * r, cy + 0.16 * r, 0.27 * r, 0.15 * r, 0.42, 0, TAU); g.stroke();
     } else {
       g.beginPath(); g.ellipse(cx, cy, r, r * 0.28, 0, 0, TAU); g.stroke();
       g.beginPath(); g.ellipse(cx, cy, r * 0.28, r, 0, 0, TAU); g.stroke();
-      g.beginPath(); g.ellipse(cx, cy, r * 0.72, r, 0.42, 0, TAU); g.stroke();
     }
     g.restore();
     g.strokeStyle = 'rgba(94,230,255,.18)';
@@ -8503,7 +9714,7 @@
       ['РАНГ', h.rank || '—'],
       ['УБИЙСТВ', String(h.kills == null ? 0 : h.kills)],
       ['КРЕДИТЫ', (h.cash == null ? 0 : h.cash) + ' CR'],
-      ['ТОПЛИВО', (h.fuel || 0) + ' СВ. ЛЕТ'],
+      ['ТОПЛИВО', (h.fuel || 0) + (h.fuelMax ? ' / ' + h.fuelMax : '') + ' СВ. ЛЕТ'],
       ['ТРЮМ', h.cargo ? (h.cargo.tons + '/' + h.cargoMax + ' Т') : ('0/' + h.cargoMax + ' Т')],
       ['ЗАПИСЬ', (h.legal || 'CLEAN') + ' (' + (h.fist || 0) + ')'],
       ...slots.map((m) => [mountLabel[m] || ('ПУШКА · ' + String(m).toUpperCase()), laserName(mounts[m])]),
@@ -8514,7 +9725,8 @@
     const eq = [
       ['ECM SYSTEM', g.ecm], ['FUEL SCOOP', g.scoop], ['DOCKING COMPUTER', g.docking],
       ['CARGO BAY +15', g.cargoBay], ['ESCAPE CAPSULE', g.escape], ['ENERGY BOMB', g.bomb],
-      ['EXTRA ENERGY UNIT', g.energy], ['GALACTIC HYPERDRIVE', g.galDrive],
+      ['EXTRA ENERGY UNIT', g.energy], ['NAVAL ENERGY UNIT', g.naval],
+      ['GALACTIC HYPERDRIVE', g.galDrive],
       ['MINING LASER · КАМЕНЬ', g.mining]
     ];
     byId('statusGear').innerHTML = '<div class="statusgear">' + eq.map(([k, on]) =>
@@ -8553,6 +9765,7 @@
   let lastPhase = '', lastMusicPhase = '';
   let lastDockSeq = -1;
   let lastBanner = 0;
+  let lastMessageId = 0;
   let bigTimer = 0;
   function bigTitle(t, s) {
     $('bigt').textContent = t;
@@ -8561,10 +9774,46 @@
     clearTimeout(bigTimer);
     bigTimer = setTimeout(() => $('bigtitle').classList.remove('show'), 5200);
   }
+  function showIncoming(msg) {
+    const el = byId('incoming');
+    if (!el) return;
+    byId('incomingTitle').textContent = msg.title || 'INCOMING MESSAGE';
+    const box = byId('incomingLines');
+    box.textContent = '';
+    for (const line of (msg.lines || [])) {
+      const d = document.createElement('div');
+      d.className = 'incoming__line';
+      d.textContent = line;
+      box.appendChild(d);
+    }
+    el.classList.add('on');
+  }
+  function hideIncoming() {
+    const el = byId('incoming');
+    if (el) el.classList.remove('on');
+  }
   let staticsVersion = -1;
   let last = performance.now();
   let lastHud = 0;
 
+  let trumbleLast = -1;
+  function syncTrumbles(n) {
+    n = Math.max(0, Math.min(6, n | 0));
+    if (n === trumbleLast) return;
+    trumbleLast = n;
+    const box = byId('trumbles');
+    if (!box) return;
+    box.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div');
+      d.className = 'trumble';
+      d.style.left = (6 + (i * 19 + 9) % 60) + 'vw';
+      d.style.top = (15 + (i * 29 + 7) % 55) + 'vh';
+      d.style.animationDuration = (5.5 + (i % 4) * 1.3) + 's';
+      d.style.animationDelay = (-i * 1.1) + 's';
+      box.appendChild(d);
+    }
+  }
   function updateHUD(h) {
     $('sys').textContent = String(h.from || h.system).toUpperCase();
     $('dest').textContent = String(h.dest).toUpperCase();
@@ -8578,7 +9827,7 @@
       if (show) $('stapelName').textContent = h.stapel.hull;
     }
     $('cash').textContent = h.cash.toFixed(1) + ' CR';
-    $('fuel').textContent = h.fuel + ' СВ. ЛЕТ';
+    $('fuel').textContent = h.fuel + (h.fuelMax && h.fuelMax !== h.fuel ? ' / ' + h.fuelMax : '') + ' СВ. ЛЕТ';
     $('rank').textContent = h.rank;
     $('legal').textContent = h.legal;
     $('hull').textContent = h.hull + '%';
@@ -8600,6 +9849,7 @@
       if (list.length > 4) mh += '<div class="manifest__empty">ещё ' + (list.length - 4) + '</div>';
       manifest.innerHTML = mh;
     }
+    syncTrumbles(h.trumbles || 0);
     updateDash(h);
     $('ptitle').textContent = String(h.title || '').toUpperCase();
 
@@ -8614,6 +9864,7 @@
     $('log').innerHTML = html;
     lastHudObj = h;
     if (byId('cmdpanel').classList.contains('on')) renderStatusPanel(h);
+    if (DEBUG && byId('tabDebug') && !byId('tabDebug').hidden) refreshDebugInfo();
     if (started && h.info && h.system && h.system !== sysCardName) {
       sysCardName = h.system;
       renderSysCard(h);
@@ -8648,6 +9899,13 @@
     }
     const dt = started ? real : 0;
     const sc = story.scene(dt);
+    if (sc.message && sc.message.id !== lastMessageId) {
+      lastMessageId = sc.message.id;
+      showIncoming(sc.message);
+    } else if (!sc.message && lastMessageId) {
+      lastMessageId = 0;
+      hideIncoming();
+    }
     if (started && story.dockSeq !== lastDockSeq) {
       lastDockSeq = story.dockSeq;
       saveStation();
@@ -8672,7 +9930,9 @@
     engine.setDynamics(sc.dynamics);
     engine.setSprites(sc.sprites);
     engine.setBackground(sc.background);
-    if (sc.light) engine.setLight(sc.light);
+    if (sc.lights && engine.setLights) engine.setLights(sc.lights);
+    else if (sc.light) engine.setLight(sc.light);
+    if (sc.sky && engine.setSky) engine.setSky(sc.sky);
     engine.setStars(sc.stars);
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     const camWant = started ? sc.camera : story.introCamera(now / 1000);
@@ -8726,6 +9986,7 @@
      Пишем только когда рейс «с начала» и ушёл дальше сохранённого. */
   function saveStation() {
     if (!started || startMode !== 'auto' || !story || story.phase !== 'dock') return;
+    if (story.debugTouched) return;
     if (story.jumps < 1) return;
     if (SAVE && story.chapter <= SAVE.chapter) return;
     const data = Object.assign({ v: 1, at: Date.now(), world: story.getWorld() }, story.snapshot());
@@ -8746,7 +10007,7 @@
     openLook(false);
     document.body.classList.add('ready');
     syncCams();
-    byId('saveMark').textContent = startMode === 'sandbox' ? 'БЕЗ СОХРАНЕНИЯ' : '';
+    byId('saveMark').textContent = '';
     if (startMode === 'sandbox') toast('СЛУЧАЙНОЕ МЕСТО · ' + String(story.system).toUpperCase());
   }
 
