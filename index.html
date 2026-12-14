@@ -823,7 +823,7 @@
 <div class="toast" id="toast"></div>
 
 <div class="hud foot">
-  <span class="seed">SEED <span id="seed">—</span> · сборка 14.12 07:52<span id="saveMark"></span></span>
+  <span class="seed">SEED <span id="seed">—</span> · сборка 14.12 09:29<span id="saveMark"></span></span>
   <button id="cmdBtn" class="cmdbtn" title="Борт командира">▾</button>
   <button id="lookOpen">ВИД</button>
   <button id="mute">ЗВУК</button>
@@ -2466,7 +2466,7 @@
   const ROCK = { deep: [0.08,0.20,0.27], low: [0.13,0.36,0.38], mid: [0.24,0.52,0.46], high: [0.46,0.64,0.50], ice: [0.82,0.92,0.95] };
   const GAS  = { deep: [0.26,0.17,0.15], low: [0.50,0.31,0.19], mid: [0.76,0.57,0.33], high: [0.94,0.86,0.68], ice: [0.96,0.94,0.90] };
   const ICE  = { deep: [0.10,0.20,0.28], low: [0.26,0.46,0.58], mid: [0.56,0.76,0.86], high: [0.84,0.94,0.98], ice: [0.95,0.99,1.0] };
-  const RAX  = { deep: [0.07,0.17,0.14], low: [0.11,0.34,0.27], mid: [0.18,0.56,0.42], high: [0.40,0.84,0.60], ice: [0.72,1.0,0.86] };
+  const RAX  = { deep: [0.030,0.10,0.08], low: [0.060,0.22,0.16], mid: [0.11,0.40,0.29], high: [0.24,0.66,0.44], ice: [0.55,0.88,0.72] };
   const OCEAN = { deep: [0.02,0.07,0.16], low: [0.04,0.17,0.34], mid: [0.10,0.36,0.52], high: [0.32,0.58,0.44], ice: [0.88,0.96,1.0] };
   const DESERT = { deep: [0.16,0.10,0.07], low: [0.34,0.21,0.11], mid: [0.58,0.38,0.19], high: [0.82,0.66,0.40], ice: [0.93,0.90,0.82] };
   const PALETTES = { rock: ROCK, gas: GAS, ice: ICE, raxxla: RAX, ocean: OCEAN, desert: DESERT };
@@ -2539,7 +2539,17 @@
         const lat = Math.asin(Math.max(-1, Math.min(1, pn[1])));
         const mer = Math.pow(Math.abs(Math.sin(lon * 3)), 24);
         const eq = Math.exp(-(lat * lat) / 0.0025);
-        col = MIX(col, [0.72, 0.90, 1.0], Math.max(mer, eq) * 0.22);
+        const lineCol = kind === 'raxxla' ? [0.55, 1.0, 0.80] : [0.72, 0.90, 1.0];
+        col = MIX(col, lineCol, Math.max(mer, eq) * 0.22);
+      }
+      /* Raxxla: по тёмному миру идут тонкие светящиеся жилы. Это не
+         сетка и не город — скорее трещины, из которых сочится свет;
+         планета должна запомниться силуэтом, а не цветом. */
+      if (kind === 'raxxla') {
+        const pn = nrm(p);
+        const vein = fbm(pn[0] * 5.4 + 3.1, pn[1] * 5.4, pn[2] * 5.4, (seed ^ 0x51ed270b) >>> 0, 3);
+        const crack = Math.pow(1 - Math.abs(vein * 2 - 1), 26);
+        col = MIX(col, [0.58, 1.0, 0.80], crack * 0.9);
       }
       return col;
     });
@@ -2685,6 +2695,18 @@
     return { v, e: facesToEdges(f), t: [], n: [], c };
   }
 
+  /* Обелиск Raxxla: тонкая чёрная плита с ярким ребром. Ставится на
+     орбиту и медленно идёт вокруг планеты — единственный правильный
+     угол у неё один, и его надо поймать. */
+  function monolith() {
+    const v = [
+      [-0.13, -1, -0.05], [0.13, -1, -0.05], [0.13, 1, -0.05], [-0.13, 1, -0.05],
+      [-0.13, -1, 0.05], [0.13, -1, 0.05], [0.13, 1, 0.05], [-0.13, 1, 0.05]
+    ];
+    const f = [[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];
+    return { v, e: facesToEdges(f), f, n: null, c: null };
+  }
+
   /* Сетка координат планеты: параллели и меридианы линиями. Это третье
      представление — плотный шар, каркас из треугольников или глобус. */
   function graticule(latStep = 20, lonStep = 30, seg = 48) {
@@ -2735,7 +2757,7 @@
     return { v, e: facesToEdges(f), f, n: null, c: null };
   }
 
-  window.CELESTIAL = { planet, asteroid, ring, thargoid, thargon, generation, crate, graticule, meridians, fbm };
+  window.CELESTIAL = { planet, asteroid, ring, thargoid, thargon, generation, monolith, crate, graticule, meridians, fbm };
 })();
 
 </script>
@@ -3599,6 +3621,7 @@
         boulder: shipMesh('Boulder'),
         mamba: shipMesh('Mamba'),
         generation: window.CELESTIAL.generation(),
+        monolith: window.CELESTIAL.monolith(),
         pirate: PIRATE_NAMES.map((n) => ({ name: n, mesh: shipMesh(n) })).filter((p) => p.mesh),
         thargoid: window.CELESTIAL.thargoid(),
         thargon: window.CELESTIAL.thargon(),
@@ -3895,6 +3918,11 @@
         const isRax = kind === 'raxxla';
         const sd = (hashStr(name) ^ seed ^ (S.galaxy > 1 ? S.galaxy * 0x9e3779b1 : 0)) >>> 0;
         const r = mulberry32(sd);
+        /* Отдельные потоки: дальность, редкости и вид системы не должны
+           сдвигать друг другу случайные числа. Иначе новая монета в
+           одном месте меняет все планеты и пояса в галактике. */
+        const ar = mulberry32((sd ^ 0x2545f491) >>> 0);
+        const rrng = mulberry32((sd ^ 0x5f3759df) >>> 0);
         const inf = info(name);
         const worlds = !!(S.world.on && S.world.worlds);
         const pKind = isRax ? 'raxxla' : (worlds ? planetKindFor(inf, r()) : 'rock');
@@ -3902,9 +3930,8 @@
            2816–6911 км, а не случайный. */
         const rr = clamp((inf.radius - 2816) / (6911 - 2816), 0, 1);
         const planetR = isRax ? 230 : (pKind === 'gas' ? 210 + rr * 70 : 145 + rr * 75);
-        const surface = (worlds && !isRax)
-          ? ((((inf.tech || 1) - 1) & 2) ? 'craters' : 'meridians')
-          : null;
+        const surface = isRax ? 'meridians'
+          : (worlds ? ((((inf.tech || 1) - 1) & 2) ? 'craters' : 'meridians') : null);
         const planetPos = isRax ? [-420, -110, -980] : [-300 + (r()-0.5)*160, -60 + (r()-0.5)*70, -640 - r()*160];
         /* Станция выше поверхности на добрый радиус: слот смотрит на
            планету, но вылет и заход не должны упираться в неё. */
@@ -3915,21 +3942,60 @@
           moonKind = pick(r, ['ice', 'rock', 'desert', 'ocean']);
           moon = window.CELESTIAL.planet(sd ^ 0x9e37, { kind: moonKind, radius: 1, level: 2, surface });
         }
-        const jumpPos = [1650, 360, 1150];
         /* Направление на солнце разное от системы к системе: свет на
            планете и станции тоже становится своим. */
         let sunPos;
         if (worlds) {
-          const sa = r() * TAU, sr = 1700 + r() * 900;
-          sunPos = [planetPos[0] + Math.cos(sa) * sr, planetPos[1] + 500 + r() * 900, planetPos[2] + Math.sin(sa) * sr];
+          const sunA = r() * TAU, sr = 1700 + r() * 900;
+          sunPos = [planetPos[0] + Math.cos(sunA) * sr, planetPos[1] + 500 + r() * 900, planetPos[2] + Math.sin(sunA) * sr];
         } else {
           sunPos = [planetPos[0] + 1900, planetPos[1] + 900, planetPos[2] + 300];
         }
+        /* ── дальность подхода ──
+           В оригинале планета стоит в 3–7 единицах от выхода, станция —
+           в одной. Для зрителя это слишком длинно, поэтому диапазон
+           сжат: 2.15–4.55 единицы. Окраины (слабый tech, малый pop,
+           анархия) дальше обжитых миров — так у расстояния появляется
+           смысл, а не только разброс. Точка выхода лежит между станцией
+           и солнцем, ближе к освещённой стороне: планета в кадре, а
+           станция остаётся рядом. */
+        const pop = parseFloat(inf.pop) || 0;
+        const frontier = ((inf.tech || 1) <= 6 ? 1 : 0) + (pop < 2 ? 1 : 0) + ((inf.gov || 0) <= 1 ? 1 : 0);
+        const warpDist = Math.round(2150 + ar() * 1100 + frontier * 430);
+        const stDir = unit(sub(stationPos, planetPos));
+        const sunDir = unit(sub(sunPos, planetPos));
+        const baseDir = unit(add(stDir, mul(sunDir, 0.9)));
+        const spreadA = (ar() - 0.5) * 1.4;
+        const yDir = (ar() - 0.5) * 0.26;
+        const cand = (ang) => {
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          return unit([
+            baseDir[0] * ca - baseDir[2] * sa,
+            yDir,
+            baseDir[0] * sa + baseDir[2] * ca
+          ]);
+        };
+        const dA = cand(spreadA), dB = cand(-spreadA);
+        const arriveDir = dot(dA, sunDir) >= dot(dB, sunDir) ? dA : dB;
+        const jumpPos = add(planetPos, mul(arriveDir, warpDist));
+        const approach = {
+          dist: warpDist,
+          dur: Math.round((9 + (warpDist - 2000) / 300) * 10) / 10,
+          cruise: 120 + Math.max(0, warpDist - 2100) * 0.03,
+          threat: clamp(0.5 + warpDist / 10000, 0.5, 0.95)
+        };
         const star = worlds ? STARS[((hashStr(name + ':star') ^ seed) >>> 0) % STARS.length] : STARS[0];
 
         const planet = window.CELESTIAL.planet(sd, { kind: pKind, radius: 1, level: 3, surface });
-        let ring = null, ringRot = [0.42, 0.25, 0.1];
-        if (isRax) ring = window.CELESTIAL.ring(1.55, 2.25, { segments: 120, seed: sd });
+        /* Raxxla видна издалека: кольцо из зелёного света и второе,
+           почти вертикальное кольцо-гало. У остальных газовых гигантов
+           кольцо обычное, тёплое. */
+        let ring = null, ringRot = [0.42, 0.25, 0.1], halo = null;
+        if (isRax) {
+          ring = window.CELESTIAL.ring(1.42, 2.10, { segments: 160, seed: sd, color: [0.36, 0.92, 0.68] });
+          ringRot = [0.55, 0.35, 0.18];
+          halo = window.CELESTIAL.ring(2.28, 2.44, { segments: 160, seed: (sd ^ 0x9e3779b9) >>> 0, color: [0.62, 1.0, 0.86] });
+        }
         else if (worlds && pKind === 'gas' && r() < 0.6) {
           ring = window.CELESTIAL.ring(1.5 + r()*0.3, 2.0 + r()*0.55, { segments: 110, seed: sd, color: [0.64, 0.58, 0.47] });
           ringRot = [r()*0.6 - 0.1, r()*TAU, (r()-0.5)*0.5];
@@ -4003,10 +4069,16 @@
         ];
         if (meridian) staticBase.push({
           kind: 'meridian', mesh: meridian, pos: planetPos, scale: planetR * 1.001,
-          faces: false, edges: true, color: [0.72, 0.90, 1], alpha: 1, edgeAlpha: 0.20
+          faces: false, edges: true, color: isRax ? [0.55, 1.0, 0.80] : [0.72, 0.90, 1], alpha: 1, edgeAlpha: isRax ? 0.34 : 0.20
         });
         if (moon) staticBase.push({ kind: 'moon', mesh: moon, pos: moonPos, scale: 22 + r()*14, alpha: 1 });
-        if (ring) staticBase.push({ kind: 'ring', mesh: ring, pos: planetPos, scale: planetR * 1.18, rot: ringRot, faces: false, edgeAlpha: 0.62 });
+        if (ring) staticBase.push(isRax
+          ? { kind: 'ring', mesh: ring, pos: planetPos, scale: planetR * 1.18, rot: ringRot, faces: true, edges: false, alpha: 0.42 }
+          : { kind: 'ring', mesh: ring, pos: planetPos, scale: planetR * 1.18, rot: ringRot, faces: false, edgeAlpha: 0.62 });
+        if (halo) staticBase.push({
+          kind: 'halo', mesh: halo, pos: planetPos, scale: planetR * 1.18,
+          rot: [Math.PI / 2, 0.25, 0.4], faces: true, edges: false, alpha: 0.30
+        });
         for (const a of asteroids) staticBase.push({ kind: 'rock', mesh: a.mesh, pos: a.pos, rot: a.rot, scale: a.scale, alpha: 1, edgeAlpha: 0.26 });
 
         /* Tionisla: кладбище кораблей. Мёртвые корпуса на орбите — не
@@ -4030,12 +4102,16 @@
         const stationKind = (!isRax && S.world.on && S.world.stations && inf.tech >= 10)
           ? 'dodo' : 'coriolis';
         const st = STATION_TYPES[stationKind] || STATION_TYPES.coriolis;
-        /* Редкие встречи: пиратская база в камне и мёртвый поколенческий
-           корабль. Оба — статика системы, поэтому видны и с камеры, и
-           при обычном облёте. */
+        /* Редкие встречи — свойство системы, а не брошенная на каждом
+           заходе монета. Пиратская база ищет беззаконие и пояс камней,
+           поколенческий корабль — старый стабильный мир. В оригинале
+           эти вероятности куда меньше; здесь они сжаты, но разнесены
+           по системам, чтобы искать было где. */
+        const hermitChance = (inf.gov <= 1) ? 0.40 : (inf.gov === 2 ? 0.14 : 0);
+        const hermitRoll = rrng();
         let hermit = null;
         if (!isRax && S.world.on && S.world.stations && S.world.rocks &&
-            beltRocks.length && r() < 0.10) {
+            beltRocks.length && hermitRoll < hermitChance) {
           const a = r() * TAU, d = planetR * (2.1 + r() * 0.8);
           const pos = [planetPos[0] + Math.cos(a) * d, planetPos[1] + (r() - 0.5) * planetR * 0.4,
                        planetPos[2] + Math.sin(a) * d * 0.84];
@@ -4051,8 +4127,10 @@
             color: [0.62, 0.56, 0.46], alpha: 0.55, edgeAlpha: 0.45
           });
         }
+        const genChance = (inf.tech <= 7 && inf.gov >= 5) ? 0.16 : (inf.tech <= 9 ? 0.03 : 0);
+        const genRoll = rrng();
         let generation = null;
-        if (!isRax && S.world.on && S.world.worlds && r() < 0.035) {
+        if (!isRax && S.world.on && S.world.worlds && genRoll < genChance) {
           const a = r() * TAU, d = 900 + r() * 600;
           const pos = [planetPos[0] + Math.cos(a) * d, planetPos[1] + 180 + r() * 160,
                        planetPos[2] + Math.sin(a) * d * 0.8];
@@ -4063,8 +4141,16 @@
             color: [0.52, 0.62, 0.72], alpha: 1, edgeAlpha: 0.32
           });
         }
+        /* Cougar — прототип, который ищут в богатых технологичных мирах.
+           В оригинале это примерно 1/9000; здесь — каждый четвёртый заход
+           в редкой tech-системе и почти никогда в остальных. */
+        const cougarChance = isRax ? 0
+          : (inf.tech >= 12 && inf.eco <= 1) ? 0.25
+          : (inf.tech >= 8) ? 0.02
+          : 0.005;
         const sys = {
           name, kind: isRax ? 'raxxla' : 'normal', info: inf,
+          approach, cougarChance,
           planet: { pos: planetPos, R: planetR, kind: pKind, surface },
           moon: moon ? { pos: moonPos, R: 26, kind: moonKind, surface } : null,
           station: {
@@ -5046,10 +5132,11 @@
         S.visited[S.galaxy + ':' + destName] = 1;
         S.route.push(destName);
         if (S.route.length > 24) S.route.shift();
-        S.ship.pos = add(sys.jump.pos, [-420, -90, -300]);
+        S.ship.pos = sys.jump.pos.slice();
         S.ship.vel = mul(unit(sub(sys.station.pos, S.ship.pos)), 140);
-        setPhase('arrival', 10);
+        setPhase('arrival', sys.approach.dur);
         say('Прибытие: ' + destName + '. ' + S.sys.info.economy + ', ' + S.sys.info.government.toLowerCase() + '.', 'info');
+        if (sys.approach.dist >= 3600) say('Дальний заход: планета растёт медленно.', 'info');
         if (S.sys.info.desc) say(S.sys.info.desc, 'info');
         if (W.on && W.galaxies && destName === 'Tionisla' && S.galaxy === 1) {
           say('Tionisla: кладбище кораблей. Мёртвые корпуса держат орбиту.', 'info');
@@ -5065,7 +5152,7 @@
           S.shot = { name: 'generation', until: S.t + 16 };
           say('Поколенческий корабль. Мёртв, но ещё держит курс.', 'info');
         }
-        if (!S.seenCougar && rng() < 0.035) {
+        if (!S.seenCougar && rng() < (sys.cougarChance || 0)) {
           S.seenCougar = true;
           S.cougar = {
             pos: add(sys.station.pos, [rng() * 80 - 40, 20, rng() * 80 - 40]),
@@ -5076,7 +5163,7 @@
           say('Cougar. Один раз за рейс — и уже ушёл.', 'good');
           sound('alert');
         }
-        S.piratesPending = rng() < 0.72;
+        S.piratesPending = rng() < sys.approach.threat;
       }
 
       /* ── глава ── */
@@ -5303,7 +5390,10 @@
                 doJumpSwap();
               }
             }
-            if (S.pt > S.dur && S.phase === 'jump') { S.jumped = false; setPhase('arrival', 10); }
+            if (S.pt > S.dur && S.phase === 'jump') {
+              S.jumped = false;
+              setPhase('arrival', S.sys && S.sys.approach ? S.sys.approach.dur : 10);
+            }
             break;
           }
           case 'witchspace': {
@@ -5326,12 +5416,12 @@
               const from = S.from;
               setSystem(sys);
               S.from = from;
-              S.ship.pos = add(sys.jump.pos, [-420, -90, -300]);
+              S.ship.pos = sys.jump.pos.slice();
               S.ship.vel = mul(unit(sub(sys.station.pos, S.ship.pos)), 140);
-              setPhase('arrival', 10);
+              setPhase('arrival', sys.approach.dur);
               say('Вырвались. Прибытие: ' + destName + '.', 'good');
               S.seenThargoid = true;
-              S.piratesPending = rng() < 0.5;
+              S.piratesPending = rng() < sys.approach.threat * 0.7;
             }
             break;
           }
@@ -5341,15 +5431,16 @@
             S.ship.yaw = angleLerp(S.ship.yaw, Math.atan2(p.pos[0]-S.ship.pos[0], p.pos[2]-S.ship.pos[2]), 1 - Math.exp(-dt * 0.8));
             if (S.pt > 8 && !S.raxxlaLine) { S.raxxlaLine = true; say('Ни сигнала, ни маяка. Только кольцо и станция без имени.', 'info'); }
             if (S.pt > 16 && !S.raxxlaLine2) { S.raxxlaLine2 = true; say('Тот, кто это видел, уже не вернулся домой прежним.', 'good'); }
+            if (S.pt > 20 && !S.raxxlaLine3) { S.raxxlaLine3 = true; say('Второе кольцо идёт против вращения. Так не бывает.', 'info'); }
             if (S.pt > S.dur) {
-              S.raxxlaLine = false; S.raxxlaLine2 = false;
+              S.raxxlaLine = false; S.raxxlaLine2 = false; S.raxxlaLine3 = false;
               const sys = buildSystem(S.dest, 'normal');
               setSystem(sys);
               S.from = 'Raxxla';
-              S.ship.pos = add(sys.jump.pos, [-420, -90, -300]);
+              S.ship.pos = sys.jump.pos.slice();
               S.ship.vel = [0,0,0];
               S.nextJumpEvent = 'normal';
-              setPhase('arrival', 10);
+              setPhase('arrival', sys.approach.dur);
               say('Прыжок прочь. Raxxla остаётся позади.', 'info');
               S.piratesPending = false;
             }
@@ -5357,7 +5448,8 @@
           }
           case 'arrival': {
             const hold = stationOut(380).p;
-            steer(dt, hold, 120, 1.2);
+            const app = S.sys && S.sys.approach;
+            steer(dt, hold, app ? app.cruise : 120, 1.2);
             settle(hold, dt, 70);
             if (S.pt > S.dur) {
               const canMine = S.world.on && S.world.rocks && S.world.mining &&
@@ -5370,7 +5462,8 @@
                 say('Пояс густой. Командир выбирает камень побольше.', 'info');
               } else if (S.piratesPending || S.forcePirates) {
                 S.forcePirates = false;
-                spawnPirates(1 + (rng() < 0.72 ? 1 : 0));
+                const far = app && app.dist > 3600;
+                spawnPirates(1 + (rng() < 0.72 ? 1 : 0) + (far && rng() < 0.45 ? 1 : 0));
                 setPhase('pirates', 8);
                 say('Пираты! ' + S.pirates.map((p) => p.name).join(', ') + '.', 'warn');
                 sound('alert');
@@ -5898,8 +5991,10 @@
         /* станция */
         if (!S.witch && S.sys && S.sys.station && S.sys.kind !== 'witch') {
           const sp = stationPose();
-          const stCol = sp.kind === 'dodo' ? [0.48, 0.74, 1] : [0.40, 0.78, 1];
-          dyn.push({ mesh: sp.mesh, pos: sp.pos, rot: sp.rot, scale: STATION_SCALE, color: stCol, alpha: 0.15 * fillK, edgeAlpha: clamp(0.5 * edgeK, 0, 1) });
+          const stCol = S.sys.kind === 'raxxla' ? [0.36, 0.86, 0.66]
+            : sp.kind === 'dodo' ? [0.48, 0.74, 1] : [0.40, 0.78, 1];
+          const stAlpha = S.sys.kind === 'raxxla' ? 0.10 : 0.15;
+          dyn.push({ mesh: sp.mesh, pos: sp.pos, rot: sp.rot, scale: STATION_SCALE, color: stCol, alpha: stAlpha * fillK, edgeAlpha: clamp(0.5 * edgeK, 0, 1) });
           /* Два отдельных кольца, как в v1: внешний воротник и плоскость
              слота. Они не соединены — так чище; лишние кольца внутри
              убраны, на стыковке они читались как клетка. */
@@ -5920,6 +6015,35 @@
           const lip = frameAt(0, 1, 1);            // плоскость слота
           ring(gate, [0.82, 1, 0.98], 0.95);
           ring(lip, [0.9, 1, 0.98], 0.9);
+        }
+        /* Raxxla: обелиск на орбите и три зелёных маяка на кольце.
+           Плита чёрная, ребро светится — единственное искусственное,
+           что здесь есть, кроме станции без имени. */
+        if (S.sys && S.sys.kind === 'raxxla') {
+          const rp = S.sys.planet.pos, R = S.sys.planet.R;
+          /* Камера Raxxla облетает планету по азимуту a; обелиск держится
+             в кадре чуть сбоку и всегда повёрнут к зрителю широкой
+             гранью. Иначе он читается как тонкая вертикальная черта. */
+          const a = S.t * 0.12;
+          const ma = a + 0.75;
+          const mp = add(rp, [Math.cos(ma) * R * 1.50, R * 0.10, Math.sin(ma) * R * 1.50]);
+          const mrot = [0.10, Math.PI / 2 - a, 0.14];
+          dyn.push({
+            mesh: MESH.monolith, pos: mp, rot: mrot, scale: R * 0.26,
+            faces: true, edges: false, color: [0.006, 0.016, 0.012], alpha: 0.92
+          });
+          dyn.push({
+            mesh: MESH.monolith, pos: mp, rot: mrot, scale: R * 0.261,
+            faces: false, edges: true, color: [0.55, 1.0, 0.80], alpha: 1, edgeAlpha: 0.8
+          });
+          sprites.push({ pos: add(mp, [0, R * 0.26, 0]), size: 5.0, color: [0.6, 1.0, 0.82], alpha: 0.75, core: 0.9 });
+          for (let i = 0; i < 3; i++) {
+            const b = S.t * 0.07 + i * TAU / 3;
+            sprites.push({
+              pos: add(rp, [Math.cos(b) * R * 2.75, R * (0.25 + Math.sin(b * 1.7) * 0.18), Math.sin(b) * R * 2.75]),
+              size: 5.0, color: [0.55, 1.0, 0.82], alpha: 0.35 + 0.25 * Math.sin(S.t * 1.1 + i), core: 0.8
+            });
+          }
         }
         /* Rock Hermit: на камне — прямоугольный ангар, смотрит на планету.
            Никаких спрайтов: только контур, чтобы не читался как чужой огонь. */
@@ -6297,7 +6421,13 @@
             const side = unit(crs(toP, UP));
             const a = Math.sin(S.t * 0.07) * 0.35;
             const eye = add(p, add(add(mul(toP, -50), mul(side, 230)), [0, 150, 0]));
-            return { eye: add(eye, mul(side, a * 60)), target: add(p, mul(toP, 70)), fov: 50 };
+            /* На прибытии планета ещё далеко, и прежний «широкий» кадр
+               смотрел мимо неё в пустое небо. Ведём взгляд к планете —
+               тогда разброс дальности виден глазом, а не только в HUD. */
+            const target = S.phase === 'arrival'
+              ? lerp3(p, pp, 0.42)
+              : add(p, mul(toP, 70));
+            return { eye: add(eye, mul(side, a * 60)), target, fov: S.phase === 'arrival' ? 52 : 50 };
           }
           case 'planet': {
             const pp = S.sys.planet.pos;
@@ -6336,7 +6466,7 @@
           case 'raxxla': {
             const pp = S.sys.planet.pos, R = S.sys.planet.R;
             const a = S.t * 0.12;
-            return { eye: add(pp, [Math.cos(a) * R * 2.6, R * 0.62, Math.sin(a) * R * 2.6]), target: add(pp, [0, 0, 0]), fov: 52 };
+            return { eye: add(pp, [Math.cos(a) * R * 3.4, R * 0.78, Math.sin(a) * R * 3.4]), target: add(pp, [0, 0, 0]), fov: 52 };
           }
           case 'graveyard': {
             const gy = S.sys.graveyard || [];
@@ -6550,6 +6680,9 @@
             legal: S.ship.legal, fist: S.fist, gear: Object.assign({}, S.gear), fuel: +S.ship.fuel.toFixed(2),
             mining: !!S.mineRock, loot: (S.loot || []).length,
             hermit: !!(S.sys && S.sys.hermit), generation: !!(S.sys && S.sys.generation),
+            approachDist: S.sys && S.sys.approach ? Math.round(S.sys.approach.dist) : 0,
+            approachDur: S.sys && S.sys.approach ? Math.round(S.sys.approach.dur * 10) / 10 : 0,
+            cougarChance: (S.sys && S.sys.cougarChance) || 0,
             cougar: !!S.cougar
           };
         },
@@ -6561,6 +6694,18 @@
         },
         debugMarketFull(name) { return Object.assign({}, marketOf(name || (S.sys && S.sys.name) || 'Lave')); },
         debugInfo(name) { return Object.assign({}, info(name)); },
+        /* Для проверок редкостей: собрать систему, не трогая текущую. */
+        debugSystem(name) {
+          const sys = buildSystem(name, 'normal');
+          return {
+            name, gov: sys.info.gov, tech: sys.info.tech, eco: sys.info.eco,
+            hermit: !!sys.hermit, generation: !!sys.generation,
+            cougarChance: sys.cougarChance || 0,
+            approachDist: sys.approach ? Math.round(sys.approach.dist) : 0,
+            approachDur: sys.approach ? Math.round(sys.approach.dur * 10) / 10 : 0,
+            jumpDist: sys.jump ? Math.round(len(sub(sys.jump.pos, sys.planet.pos))) : 0
+          };
+        },
         debugGalaxies() { return GALAXIES.map((g) => g.slice()); },
         debugSetFuel(v) { S.ship.fuel = clamp(+v || 0, 0, 7); S.scooped = false; },
         debugContraband() { addCargo('Narcotics', 4, 0); },
