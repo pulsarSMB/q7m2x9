@@ -109,6 +109,10 @@
     border-radius: 50%; cursor: pointer; }
   .cmdpanel__head button:hover, .status__toggle:hover { color: var(--accent); border-color: rgba(94,230,255,.45); }
   .cmdpanel__body { padding: 0 14px; }
+  .callsign-input { width: 100%; font: inherit; font-size: 10px; letter-spacing: .12em; color: #dff6ff;
+    background: rgba(4,8,13,.65); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; outline: none; }
+  .callsign-input:focus { border-color: rgba(94,230,255,.55); color: var(--accent); box-shadow: 0 0 0 2px rgba(94,230,255,.08); }
+  .callsign-input::selection { background: rgba(94,230,255,.28); }
   .cmdbtn { display: none; width: 22px; height: 22px; padding: 0; border-radius: 50%;
     font-size: 11px; line-height: 1; }
 
@@ -293,6 +297,19 @@
   .intro.title .intro__saturn, .intro.title .intro__boot, .intro.title .loadbar { opacity: 0; transition: opacity .8s ease; }
   .intro.title .intro__logo { font-size: clamp(40px, 9vw, 96px); }
   .intro button { opacity: 0; animation: fadein .6s ease 2.1s forwards; }
+  /* позывной на титуле: имя — подсвеченная строка, правка — рядом с ней */
+  .intro__line .name-edit { color: #cfe9ff; border-bottom: 1px dotted rgba(94,230,255,.45); cursor: text; }
+  .intro__line .name-edit:hover, .intro__line .name-edit:focus-visible {
+    color: var(--accent); border-bottom-color: var(--accent); outline: none; }
+  .intro__line .name-input { -webkit-appearance: none; appearance: none; font: inherit; letter-spacing: inherit;
+    color: var(--accent); background: transparent; border: 0; border-bottom: 1px dotted rgba(94,230,255,.55);
+    border-radius: 0; padding: 0; margin: 0; width: 1px; outline: none; vertical-align: baseline;
+    caret-color: var(--accent); }
+  .intro__line .name-input:focus { border-bottom-style: solid; border-bottom-color: var(--accent); }
+  .intro__line .name-input::placeholder { color: #cfe9ff; opacity: .78; }
+  .intro__line .name-input::selection { background: rgba(94,230,255,.22); color: #eaf7ff; }
+  .name-measure { position: absolute; visibility: hidden; pointer-events: none; white-space: pre;
+    font: inherit; letter-spacing: inherit; }
   /* кнопка следующего прыжка */
   .jumpbtn { position: fixed; right: 22px; bottom: 64px; z-index: 5; pointer-events: auto;
     font: inherit; font-size: 10px; letter-spacing: .12em; color: #06121a; background: var(--accent);
@@ -673,7 +690,7 @@
 
 <aside class="hud status" id="cmdrStatus">
   <div class="status__top" id="statusToggle" title="Раскрыть борт">
-    <div class="status__name">CMDR <b>JAMESON</b></div>
+    <div class="status__name">CMDR <b data-cmdr>JAMESON</b></div>
     <button class="status__toggle" id="cmdToggle" title="Раскрыть борт">▾</button>
   </div>
   <div class="status__ship" id="hudShip">COBRA MK III</div>
@@ -691,12 +708,17 @@
 <aside class="cmdpanel" id="cmdpanel">
   <div class="cmdpanel__head" id="cmdHead">
     <div>
-      <span>CMDR <b>JAMESON</b></span>
+      <span>CMDR <b data-cmdr>JAMESON</b></span>
       <small>БОРТ · СНАРЯЖЕНИЕ И ЖУРНАЛ</small>
     </div>
     <button id="cmdClose" title="Скрыть подробности" aria-label="Скрыть подробности">▴</button>
   </div>
   <div class="cmdpanel__body">
+    <div class="lookrow callsign-row" id="callsignRow">
+      <label for="callsignInput">ПОЗЫВНОЙ</label>
+      <input class="callsign-input" id="callsignInput" type="text" maxlength="12" autocomplete="off"
+             autocapitalize="off" spellcheck="false" value="JAMESON" aria-label="Позывной командира">
+    </div>
     <div class="lookrow">
       <label>КОМАНДИР</label>
       <div id="statusGrid"></div>
@@ -747,7 +769,7 @@
   <div class="lookpanel__box">
     <div class="lookpanel__head">
       <div class="lookpanel__id">
-        <span class="lookpanel__cmdr">CMDR <b>JAMESON</b></span>
+        <span class="lookpanel__cmdr">CMDR <b data-cmdr>JAMESON</b></span>
         <span class="lookpanel__sub">НАСТРОЙКИ · БОРТ</span>
       </div>
       <button id="lookClose">×</button>
@@ -805,8 +827,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 18:44</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v16</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 20:20</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v17</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -930,7 +952,7 @@
       <button data-preset="reset">СБРОС</button>
     </div>
     <div class="share" id="share">
-      <div class="share__head"><span>CMDR JAMESON · НАСТРОЙКИ</span><button id="shareClose">×</button></div>
+      <div class="share__head"><span>CMDR <span data-cmdr>JAMESON</span> · НАСТРОЙКИ</span><button id="shareClose">×</button></div>
       <textarea id="shareText" spellcheck="false" placeholder="Вставь сюда JSON настроек и нажми «Применить»"></textarea>
       <div class="share__hint" id="shareHint">Скопируй текст и пришли его в чат — я вставлю эти значения по умолчанию в опубликованную версию. «Применить» — проверить набор у себя.</div>
       <div class="share__row">
@@ -957,7 +979,8 @@
   <div class="intro__logo">ELITE</div>
   <canvas class="intro__saturn" id="saturn" width="420" height="210"></canvas>
   <div class="intro__sub">недетерминированная история</div>
-  <div class="intro__line">CMDR JAMESON · COBRA MK III · LAVE</div>
+  <div class="intro__line" id="introLine">CMDR <span class="name-edit" id="titleCommander" role="button" tabindex="0"
+    title="Изменить позывной" aria-label="Изменить позывной" data-cmdr>JAMESON</span> · COBRA MK III · LAVE<span class="name-measure" id="commanderMeasure" aria-hidden="true"></span></div>
   <div class="loadbar"><i></i></div>
   <div class="prompt" id="introPrompt">LOAD NEW COMMANDER (Y/N)?</div>
   <button id="start">Y · НАЧАТЬ</button>
@@ -3538,6 +3561,14 @@
     if (a < 0) a += TAU;
     return a - Math.PI;
   }
+  /* Позывной командира: короткий, без управляющих символов. Пустой —
+     канонный JAMESON; это же значение видит и снимок командира. */
+  function commanderName(v) {
+    const s = String(v == null ? '' : v)
+      .replace(/[\u0000-\u001f\u007f]/g, '')
+      .replace(/\s+/g, ' ').trim().slice(0, 12);
+    return s || 'JAMESON';
+  }
 
   /* ── вселенная: три сида и восьмиричная машина ──
      В 1984 вся галактика выводится из трёх 16-битных чисел. Система
@@ -4006,7 +4037,7 @@
       };
 
       const S = {
-        t: 0, seed, chapter: 0,
+        t: 0, seed, chapter: 0, commander: commanderName(opts.commander),
         look: { planet: 'solid', ship: 'wire', fill: 1, edge: 1, dust: true, engine: false, shipColor: [0.70, 0.94, 1] },
         world: Object.assign({}, WORLD_DEFAULT, opts.world || {}),
         galaxy: 1, jumpsInGalaxy: 0, bannerSeq: 0, banner: null,
@@ -5048,7 +5079,7 @@
         const c = S.missions.constrictor;
         c.state = 'clue'; c.clue = clue; c.target = target;
         showMessage('INCOMING MESSAGE', [
-          'КОМАНДОР JAMESON.',
+          'КОМАНДОР ' + S.commander + '.',
           'ВМС потеряли прототип Constrictor. Последний след — ' + clue + '.',
           'У него щит и ECM. Награда: 5000 CR и 256 очков.'
         ], 10);
@@ -5066,7 +5097,7 @@
         if (!deliver) return false;
         t.state = 'pickup'; t.pickup = pickup; t.deliver = deliver; t.ambushSeen = false;
         showMessage('INCOMING MESSAGE', [
-          'КОМАНДОР JAMESON.',
+          'КОМАНДОР ' + S.commander + '.',
           'ВМС: нужны планы улья. Прибудьте на ' + pickup + '.',
           'Затем доставьте их на ' + deliver + '. Таргоиды будут идти по следу.'
         ], 10);
@@ -5080,7 +5111,7 @@
         tr.state = 'active'; tr.count = 1; tr.sun = false; tr.jumps = 0;
         S.ship.cash -= 5000;
         showMessage('INCOMING MESSAGE', [
-          'КОМАНДОР JAMESON.',
+          'КОМАНДОР ' + S.commander + '.',
           'Принц Труна предлагает редкость за 5000 CR.',
           'Капитан согласился. В трюме — один Trumble.'
         ], 10);
@@ -5194,7 +5225,7 @@
           s: 0.5 + drng() * 1.6
         });
       }
-      say('CMDR JAMESON. Cobra Mk III, борт «Лаве».', 'hi');
+      say('CMDR ' + S.commander + '. Cobra Mk III, борт «Лаве».', 'hi');
       say('Станция «Lave»: погрузка ' + S.ship.cargo.tons + ' т ' + S.ship.cargo.name.toLowerCase() + '.', 'info');
       sound('load');
 
@@ -6983,6 +7014,7 @@
       function snapshot() {
         return {
           seed: S.seed,
+          commander: S.commander,
           system: S.sys ? S.sys.name : '',
           galaxy: S.galaxy,
           chapter: S.chapter,
@@ -7717,7 +7749,7 @@
           return hint ? Object.assign({}, base, { desc: (base.desc ? base.desc + ' ' : '') + hint }) : base;
         })() : {};
         return {
-          commander: 'JAMESON', ship: S.playerShip.toUpperCase(), cargoMax: S.cargoMax,
+          commander: S.commander, ship: S.playerShip.toUpperCase(), cargoMax: S.cargoMax,
           system: S.sys ? S.sys.name : '—', from: S.from, dest: S.phase === 'raxxla' ? 'RAXXLA' : S.dest,
           cash: Math.round(sh.cash), fuel: sh.fuel.toFixed(1), fuelMax: S.fuelMax.toFixed(1),
           hull: Math.round(sh.hull), rank: rank(), legal: sh.legal,
@@ -8495,6 +8527,8 @@
         setCameraMode,
         introCamera,
         setIntro(v) { S.intro = !!v; },
+        setCommander(v) { S.commander = commanderName(v); },
+        hintCommander() { say('Позывной можно вписать в борту командира.', 'info'); },
         setLook(patch) {
           const prev = S.look.planet;
           Object.assign(S.look, patch || {});
@@ -8995,6 +9029,143 @@
   }
   let SAVE = loadSave();
   const byId = (id) => document.getElementById(id);
+
+  /* ── позывной командира ──
+     Не вшит в страницу: JAMESON — канонный default, своё имя живёт
+     локально и в снимке командира. Правится на титуле и в борту. */
+  const CMDR_KEY = 'elite.commander.v1';
+  const CMDR_HINT_KEY = 'elite.commander.hint.v1';
+  const CMDR_DEFAULT = 'JAMESON';
+  const normCommander = (v) => String(v == null ? '' : v)
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 12);
+  function loadCommander() {
+    let raw = '';
+    try { raw = localStorage.getItem(CMDR_KEY) || ''; } catch (e) {}
+    if (!raw && SAVE && typeof SAVE.commander === 'string') raw = SAVE.commander;
+    return normCommander(raw) || CMDR_DEFAULT;
+  }
+  let COMMANDER = loadCommander();
+  function syncCommanderUI() {
+    for (const el of document.querySelectorAll('[data-cmdr]')) el.textContent = COMMANDER;
+    const board = byId('callsignInput');
+    if (board && document.activeElement !== board) board.value = COMMANDER;
+  }
+  function applyCommander(raw) {
+    COMMANDER = normCommander(raw) || CMDR_DEFAULT;
+    try { localStorage.setItem(CMDR_KEY, COMMANDER); } catch (e) {}
+    if (SAVE) SAVE.commander = COMMANDER;
+    if (story && story.setCommander) story.setCommander(COMMANDER);
+    syncCommanderUI();
+    return COMMANDER;
+  }
+  function measureCommander(v) {
+    const m = byId('commanderMeasure');
+    if (!m) return '8ch';
+    m.textContent = v || ' ';
+    const w = m.getBoundingClientRect().width;
+    return Math.max(18, Math.ceil(w) + 2) + 'px';
+  }
+  function titleCommanderSpan() {
+    const s = document.createElement('span');
+    s.className = 'name-edit';
+    s.id = 'titleCommander';
+    s.setAttribute('role', 'button');
+    s.setAttribute('tabindex', '0');
+    s.title = 'Изменить позывной';
+    s.setAttribute('aria-label', 'Изменить позывной');
+    s.setAttribute('data-cmdr', '');
+    s.textContent = COMMANDER;
+    return s;
+  }
+  let titleCommanderBusy = false;
+  function closeTitleCommander() {
+    const input = byId('titleCommanderInput');
+    if (!input) return;
+    titleCommanderBusy = true;
+    input.replaceWith(titleCommanderSpan());
+    titleCommanderBusy = false;
+    syncCommanderUI();
+  }
+  function commitTitleCommander() {
+    if (titleCommanderBusy) return;
+    const input = byId('titleCommanderInput');
+    if (!input) return;
+    const v = normCommander(input.value);
+    if (v) applyCommander(v);
+    closeTitleCommander();
+  }
+  function cancelTitleCommander() {
+    if (titleCommanderBusy) return;
+    closeTitleCommander();
+  }
+  function openTitleCommander() {
+    const span = byId('titleCommander');
+    if (!span) return;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'name-input';
+    input.id = 'titleCommanderInput';
+    input.maxLength = 12;
+    input.autocomplete = 'off';
+    input.autocapitalize = 'off';
+    input.spellcheck = false;
+    input.setAttribute('aria-label', 'Позывной командира');
+    input.value = '';
+    input.placeholder = COMMANDER;
+    input.style.width = measureCommander(COMMANDER);
+    input.addEventListener('input', () => {
+      input.style.width = measureCommander(input.value || input.placeholder);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); commitTitleCommander(); }
+      else if (e.key === 'Escape') { e.preventDefault(); cancelTitleCommander(); }
+      e.stopPropagation();
+    });
+    input.addEventListener('blur', commitTitleCommander);
+    span.replaceWith(input);
+    input.focus();
+  }
+  function bindCommanderFields() {
+    const line = byId('introLine');
+    if (line) {
+      line.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('#titleCommander')) openTitleCommander();
+      });
+      line.addEventListener('keydown', (e) => {
+        if (!e.target || e.target.id !== 'titleCommander') return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault(); e.stopPropagation();
+          openTitleCommander();
+        }
+      });
+    }
+    const board = byId('callsignInput');
+    if (board) {
+      let before = COMMANDER;
+      board.addEventListener('focus', () => { before = COMMANDER; });
+      board.addEventListener('input', () => {
+        applyCommander(normCommander(board.value) || CMDR_DEFAULT);
+      });
+      board.addEventListener('blur', () => {
+        applyCommander(normCommander(board.value) || CMDR_DEFAULT);
+        board.value = COMMANDER;
+      });
+      board.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); board.blur(); }
+        else if (e.key === 'Escape') {
+          e.preventDefault();
+          applyCommander(before);
+          board.value = COMMANDER;
+          board.blur();
+        }
+        e.stopPropagation();
+      });
+    }
+  }
+  bindCommanderFields();
+  story.setCommander(COMMANDER);
+  syncCommanderUI();
 
   /* загрузочный экран: Сатурн из точек, как на кассете 1984-го */
   function drawSaturn() {
@@ -9909,6 +10080,7 @@
     if (started && story.dockSeq !== lastDockSeq) {
       lastDockSeq = story.dockSeq;
       saveStation();
+      maybeCommanderHint();
     }
     if (started && sc.phase !== lastPhase) {
       lastPhase = sc.phase;
@@ -9997,6 +10169,19 @@
     } catch (e) {}
   }
 
+  /* Один раз после первой стыковки: если командир ещё канонный, журнал
+     напоминает, где вписать свой позывной. Подсказка не повторяется. */
+  let commanderHintShown = false;
+  function maybeCommanderHint() {
+    if (commanderHintShown || COMMANDER !== CMDR_DEFAULT || story.debugTouched) return;
+    let seen = false;
+    try { seen = !!localStorage.getItem(CMDR_HINT_KEY); } catch (e) {}
+    if (seen) return;
+    commanderHintShown = true;
+    try { localStorage.setItem(CMDR_HINT_KEY, '1'); } catch (e) {}
+    if (story.hintCommander) story.hintCommander();
+  }
+
   function startFlight() {
     started = true;
     simAcc = 0;
@@ -10034,7 +10219,7 @@
     if (!SAVE || started) return;
     startMode = 'auto';
     if (SAVE.world) WORLD = Object.assign({}, WORLD_DEFAULT, SAVE.world);
-    story = EliteStory.create({ seed: SAVE.seed >>> 0, world: WORLD });
+    story = EliteStory.create({ seed: SAVE.seed >>> 0, world: WORLD, commander: COMMANDER });
     window.__story = story;
     story.load(SAVE);
     $('seed').textContent = String(story.seed);
@@ -10050,7 +10235,7 @@
     if (started) return;
     startMode = 'sandbox';
     const seed = (Math.floor(Math.random() * 1e9)) >>> 0;
-    story = EliteStory.create({ seed, world: WORLD });
+    story = EliteStory.create({ seed, world: WORLD, commander: COMMANDER });
     window.__story = story;
     story.randomStart();
     $('seed').textContent = String(story.seed);
@@ -10066,6 +10251,8 @@
   $('jumpOpen').addEventListener('click', beginRandom);
 
   window.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     if (!started) {
       const k = String(e.key || '').toLowerCase();
       if (e.key === 'Enter' || e.key === ' ' || k === 'y') {
