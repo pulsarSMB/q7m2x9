@@ -364,13 +364,20 @@
   .share__row button { flex: 1; font: inherit; font-size: 9px; letter-spacing: .06em; color: var(--dim);
     background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 8px 4px; cursor: pointer; }
   .share__row button:hover { color: #cfe9ff; border-color: rgba(94,230,255,.4); }
-  .intro__look { margin-top: 14px; font: inherit; font-size: 9.5px; letter-spacing: .16em; color: var(--dim);
-    background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 6px 14px; cursor: pointer; }
-  .intro__look:hover { color: var(--accent); border-color: rgba(94,230,255,.4); }
+  /* вторичные кнопки интро: «начать сначала», «с любого места», вид */
+  .intro button.intro__look { margin-top: 12px; font: inherit; font-size: 9.5px; letter-spacing: .16em;
+    color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 5px;
+    padding: 6px 14px; cursor: pointer; box-shadow: none; }
+  .intro button.intro__look:hover { color: var(--accent); border-color: rgba(94,230,255,.4); background: transparent; }
   .toast { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); z-index: 26; padding: 8px 16px;
     background: rgba(6,12,18,.95); border: 1px solid var(--line); border-radius: 6px; color: #cfe9ff;
     font-size: 10px; letter-spacing: .18em; opacity: 0; pointer-events: none; transition: opacity .2s; }
   .toast.on { opacity: 1; }
+
+  .intro__save { color: var(--dim); font-size: 9.5px; letter-spacing: .14em; margin-top: 9px; }
+  .intro__save[hidden] { display: none; }
+
+  .foot .seed #saveMark { color: #ffb86b; }
   @media (max-width: 760px) {
     :root { --dash-h: clamp(140px, 26vh, 200px); }
     .status { display: none; }
@@ -816,7 +823,7 @@
 <div class="toast" id="toast"></div>
 
 <div class="hud foot">
-  <span class="seed">SEED <span id="seed">—</span> · сборка 13.12 22:49</span>
+  <span class="seed">SEED <span id="seed">—</span> · сборка 14.12 07:52<span id="saveMark"></span></span>
   <button id="cmdBtn" class="cmdbtn" title="Борт командира">▾</button>
   <button id="lookOpen">ВИД</button>
   <button id="mute">ЗВУК</button>
@@ -829,8 +836,12 @@
   <div class="intro__sub">недетерминированная история</div>
   <div class="intro__line">CMDR JAMESON · COBRA MK III · LAVE</div>
   <div class="loadbar"><i></i></div>
-  <div class="prompt">LOAD NEW COMMANDER (Y/N)?</div>
+  <div class="prompt" id="introPrompt">LOAD NEW COMMANDER (Y/N)?</div>
   <button id="start">Y · НАЧАТЬ</button>
+  <button id="resume" hidden>ПРОДОЛЖИТЬ</button>
+  <div class="intro__save" id="resumeInfo" hidden>—</div>
+  <button class="intro__look" id="startNew" hidden>начать сначала</button>
+  <button class="intro__look" id="jumpOpen">с любого места</button>
   <button class="intro__look" id="lookOpenIntro">настройки вида</button>
   <button class="intro__look" id="installBtn" hidden>установить приложение</button>
   <div class="intro__hint">Управления нет. Только камера: с борта, из кабины, с планеты, со станции — и режиссёр, который решает сам.</div>
@@ -3195,20 +3206,26 @@
    Наблюдатель не управляет кораблём: он только выбирает, откуда смотреть.
    Симуляция ведёт рейс сама — погрузка, старт, гиперпрыжок, пираты, бой,
    заход на планету, стыковка; редко — таргоны и Raxxla.
-   Единственный вход снаружи: tick(dt) и setCameraMode(mode). */
+   Вход снаружи: tick(dt) / simulate(dt) + scene(dt), setCameraMode(mode),
+   snapshot()/load() для командира. Шаг симуляции фиксирован (1/60):
+   события рейса не зависят от частоты кадров, а снимок хранит состояние rng. */
 (() => {
   'use strict';
 
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const SIM_STEP = 1 / 60;
 
   function mulberry32(a) {
-    return function () {
+    const f = function () {
       a |= 0; a = (a + 0x6D2B79F5) | 0;
       let t = Math.imul(a ^ (a >>> 15), 1 | a);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+    f.get = () => a >>> 0;
+    f.set = (v) => { a = v | 0; };
+    return f;
   }
   function hashStr(s) {
     let h = 2166136261;
@@ -3558,8 +3575,10 @@
       opts = opts || {};
       const seed = (opts.seed == null) ? (Math.floor(Math.random() * 1e9)) : (opts.seed >>> 0);
       const rng = mulberry32(seed);
-      /* отдельный поток для пыли: число кадров не должно менять события рейса */
+      /* Отдельные потоки для пыли и режиссёра: число кадров не должно
+         менять события рейса. */
       const drng = mulberry32((seed ^ 0x51ed270b) >>> 0);
+      const vrng = mulberry32((seed ^ 0x2545f491) >>> 0);
 
       function coriolisMesh() {
         const src = shipMesh('Coriolis');
@@ -3627,7 +3646,7 @@
         look: { planet: 'solid', ship: 'wire', fill: 1, edge: 1, dust: true, engine: false, shipColor: [0.70, 0.94, 1] },
         world: Object.assign({}, WORLD_DEFAULT, opts.world || {}),
         galaxy: 1, jumpsInGalaxy: 0, bannerSeq: 0, banner: null,
-        phase: 'dock', pt: 0, dur: 15,
+        phase: 'dock', pt: 0, dur: 15, dockSeq: 0,
         sys: null, from: 'Lave', dest: 'Diso',
         ship: {
           pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, pitch: 0, roll: 0,
@@ -4016,16 +4035,16 @@
            при обычном облёте. */
         let hermit = null;
         if (!isRax && S.world.on && S.world.stations && S.world.rocks &&
-            beltRocks.length && rng() < 0.10) {
-          const a = rng() * TAU, d = planetR * (2.1 + rng() * 0.8);
-          const pos = [planetPos[0] + Math.cos(a) * d, planetPos[1] + (rng() - 0.5) * planetR * 0.4,
+            beltRocks.length && r() < 0.10) {
+          const a = r() * TAU, d = planetR * (2.1 + r() * 0.8);
+          const pos = [planetPos[0] + Math.cos(a) * d, planetPos[1] + (r() - 0.5) * planetR * 0.4,
                        planetPos[2] + Math.sin(a) * d * 0.84];
           const n = unit(sub(planetPos, pos));
           let rv = unit(crs(n, UP));
           if (len(rv) < 0.1) rv = [1, 0, 0];
           hermit = {
             pos, n, r: rv, u: unit(crs(rv, n)),
-            scale: 26 + rng() * 16, rot: [rng() * TAU, rng() * TAU, rng() * TAU]
+            scale: 26 + r() * 16, rot: [r() * TAU, r() * TAU, r() * TAU]
           };
           staticBase.push({
             kind: 'hermit', mesh: MESH.asteroid, pos, rot: hermit.rot, scale: hermit.scale,
@@ -4033,11 +4052,11 @@
           });
         }
         let generation = null;
-        if (!isRax && S.world.on && S.world.worlds && rng() < 0.035) {
-          const a = rng() * TAU, d = 900 + rng() * 600;
-          const pos = [planetPos[0] + Math.cos(a) * d, planetPos[1] + 180 + rng() * 160,
+        if (!isRax && S.world.on && S.world.worlds && r() < 0.035) {
+          const a = r() * TAU, d = 900 + r() * 600;
+          const pos = [planetPos[0] + Math.cos(a) * d, planetPos[1] + 180 + r() * 160,
                        planetPos[2] + Math.sin(a) * d * 0.8];
-          generation = { pos, scale: 48 + rng() * 30, rot: [rng() * TAU, rng() * TAU, rng() * TAU] };
+          generation = { pos, scale: 48 + r() * 30, rot: [r() * TAU, r() * TAU, r() * TAU] };
           staticBase.push({
             kind: 'generation', mesh: MESH.generation, pos, rot: generation.rot,
             scale: generation.scale, faces: false, edges: true,
@@ -5164,6 +5183,7 @@
         }
         if (S.forceDest) { S.dest = S.forceDest; S.forceDest = null; }
         S.crateTimer = 0;
+        S.dockSeq = (S.dockSeq || 0) + 1;
         setPhase('dock', 15);
         scheduleRumors();
         const afterRank = rank();
@@ -5637,10 +5657,215 @@
         if (S.phase === 'witchspace' || S.phase === 'raxxla') return { ok: false, reason: 'rare', phase: S.phase };
         if (S.phase === 'jump') return { ok: true, phase: S.phase, jumps: S.jumps };
         let n = 0;
-        while (S.phase !== 'jump' && n++ < 12000) step(0.05);
+        while (S.phase !== 'jump' && n++ < 60000) step(SIM_STEP);
         S.events.length = 0;
         if (S.phase === 'jump') { sound('charge'); }
         return { ok: S.phase === 'jump', phase: S.phase, jumps: S.jumps };
+      }
+
+      /* ── командир: снимок на станции, как commander file ──
+         Сохраняем планету, трюм, средства, корабль и снаряжение.
+         Положение в полёте не сохраняется: рейс продолжается со стоянки. */
+      function snapshot() {
+        return {
+          seed: S.seed,
+          system: S.sys ? S.sys.name : '',
+          galaxy: S.galaxy,
+          chapter: S.chapter,
+          jumps: S.jumps,
+          jumpsInGalaxy: S.jumpsInGalaxy,
+          jumpsSinceRaxxla: S.jumpsSinceRaxxla,
+          raxxlaHints: S.raxxlaHints,
+          dest: S.dest,
+          jumpDistance: S.jumpDistance,
+          cash: S.ship.cash,
+          fuel: S.ship.fuel,
+          hull: S.ship.hull,
+          shieldF: S.ship.shieldF,
+          shieldA: S.ship.shieldA,
+          energy: S.ship.energy,
+          missiles: S.ship.missiles,
+          kills: S.ship.kills,
+          legal: S.ship.legal,
+          fist: S.fist,
+          cargo: S.ship.cargo ? JSON.parse(JSON.stringify(S.ship.cargo)) : null,
+          gear: Object.assign({}, S.gear),
+          ship: S.playerShip,
+          shipScale: S.shipScale,
+          shipValue: S.shipValue,
+          baseCargo: S.baseCargo,
+          cargoMax: S.cargoMax,
+          route: S.route.slice(),
+          visited: Object.assign({}, S.visited),
+          bestTrade: S.bestTrade,
+          bestTradeName: S.bestTradeName,
+          lastTradeChapter: S.lastTradeChapter,
+          seenRaxxla: !!S.seenRaxxla,
+          seenThargoid: !!S.seenThargoid,
+          seenGeneration: !!S.seenGeneration,
+          seenCougar: !!S.seenCougar,
+          seenHermit: !!S.seenHermit,
+          raxxlaGalaxy: S.raxxlaGalaxy,
+          rumor: S.rumor ? JSON.parse(JSON.stringify(S.rumor)) : null,
+          rng: { story: rng.get(), dust: drng.get(), camera: vrng.get() }
+        };
+      }
+
+      /* Вернуть командира на станцию: система, деньги, трюм, корабль,
+         снаряжение. Координаты и скорость не восстанавливаются —
+         корабль стоит у слота, начинается обычная погрузка. */
+      function load(c, opts) {
+        opts = opts || {};
+        c = c || {};
+        const RANDOM = !!opts.random;
+        const num = (v, d) => (Number.isFinite(+v) ? +v : d);
+        const g = clamp(Math.round(num(c.galaxy, 1)), 1, 8);
+        S.galaxy = g;
+        const name = (typeof c.system === 'string' && systemOf(c.system)) ? c.system : 'Lave';
+        const sys = buildSystem(name, 'normal');
+        setSystem(sys);
+
+        S.chapter = Math.max(0, Math.round(num(c.chapter, 0)));
+        S.jumps = Math.max(0, Math.round(num(c.jumps, 0)));
+        S.dockSeq = 0;
+        S.jumpsInGalaxy = Math.max(0, Math.round(num(c.jumpsInGalaxy, 0)));
+        S.jumpsSinceRaxxla = Math.max(0, Math.round(num(c.jumpsSinceRaxxla, 0)));
+        S.raxxlaHints = Math.max(0, Math.round(num(c.raxxlaHints, 0)));
+
+        const sh = S.ship;
+        const shipDef = RANDOM ? pick(rng, SHIP_CATALOG) : null;
+        const shipName = shipDef ? shipDef.name
+          : ((typeof c.ship === 'string' && c.ship) ? c.ship : 'Cobra Mk III');
+        sh.cash = RANDOM ? Math.round(40 + rng() * 960) : num(c.cash, 100);
+        sh.fuel = clamp(num(c.fuel, 7), 0, 7);
+        sh.hull = clamp(num(c.hull, 100), 0, 100);
+        sh.shieldF = clamp(num(c.shieldF, 100), 0, 100);
+        sh.shieldA = clamp(num(c.shieldA, 100), 0, 100);
+        sh.energy = clamp(num(c.energy, 100), 0, 100);
+        sh.missiles = Math.max(0, Math.round(num(c.missiles, 3)));
+        sh.kills = Math.max(0, Math.round(num(c.kills, 0)));
+        sh.cabin = 21;
+        sh.laserHeat = 0;
+        S.fist = Math.max(0, Math.round(num(c.fist, 0)));
+        updateLegal();
+
+        Object.assign(S.gear, c.gear || {});
+        S.playerShip = shipName;
+        S.playerMesh = shipMesh(S.playerShip) || MESH.cobra;
+        S.shipScale = shipDef ? shipDef.scale : num(c.shipScale, SHIP_SCALE);
+        S.shipValue = shipDef ? shipDef.price : num(c.shipValue, 900);
+        S.baseCargo = shipDef ? shipDef.cargo : num(c.baseCargo, 20);
+        S.cargoMax = shipDef ? shipDef.cargo : Math.max(0, Math.round(num(c.cargoMax,
+          S.baseCargo + (S.gear.cargoBay ? 15 : 0))));
+
+        let cg = null;
+        if (RANDOM) {
+          const item = pick(rng, MARKET_ITEMS.filter((it) => it.legal));
+          const tons = 1 + Math.floor(rng() * Math.max(1, S.cargoMax));
+          const mk = marketOf(name)[item.name];
+          const cost = mk ? mk.price : item.base;
+          cg = { name: item.name, tons, cost, at: name, mix: { [item.name]: { tons, cost } } };
+        } else if (c.cargo && typeof c.cargo.name === 'string' && Number.isFinite(+c.cargo.tons)) {
+          cg = Object.assign({}, c.cargo, { tons: Math.max(0, Math.round(+c.cargo.tons)) });
+        }
+        if (!cg) cg = { name: 'Food', tons: 12 };
+        if (!cg.mix) cg.mix = cargoMix(cg);
+        sh.cargo = cg;
+
+        S.bestTrade = num(c.bestTrade, 0);
+        S.bestTradeName = typeof c.bestTradeName === 'string' ? c.bestTradeName : '';
+        S.lastTradeChapter = num(c.lastTradeChapter, -99);
+        S.seenRaxxla = !!c.seenRaxxla;
+        S.seenThargoid = !!c.seenThargoid;
+        S.seenGeneration = !!c.seenGeneration;
+        S.seenCougar = !!c.seenCougar;
+        S.seenHermit = !!c.seenHermit;
+        S.raxxlaGalaxy = Math.round(num(c.raxxlaGalaxy, 0));
+        S.raxxlaDue = false;
+        S.nextJumpEvent = null;
+
+        let dest = (typeof c.dest === 'string' && c.dest !== name && systemOf(c.dest)) ? c.dest : null;
+        if (!dest) {
+          const pool = systemNames().filter((n) => n !== name && distanceLy(name, n) <= 7);
+          dest = pick(rng, pool.length ? pool : systemNames().filter((n) => n !== name));
+        }
+        S.dest = dest;
+        S.jumpDistance = num(c.jumpDistance, distanceLy(name, dest));
+        S.from = name;
+
+        const route = Array.isArray(c.route) ? c.route.filter((n) => typeof n === 'string') : [];
+        if (!route.length) route.push(name);
+        if (route[route.length - 1] !== name) route.push(name);
+        S.route = route;
+        S.visited = Object.assign({}, c.visited || {});
+        S.visited[g + ':' + name] = 1;
+
+        S.pirates = [];
+        S.thargoids = [];
+        S.thargons = [];
+        S.police = null;
+        S.traffic = [];
+        S.trafficSpawned = false;
+        S.trafficNear = false;
+        S.crates = [];
+        S.lasers = [];
+        S.sparks = [];
+        S.wake = [];
+        S.missiles = [];
+        S.loot = [];
+        S.ecm = null;
+        S.ecmCd = 0;
+        S.mineRock = null;
+        S.mine = null;
+        S.jettison = [];
+        S.launchRings = null;
+        S.chase = null;
+        S.chaseWarn = false;
+        S.escapeLine = false;
+        S.piratesPending = false;
+        S.combatOutcome = null;
+        S.crateTimer = 0;
+        S.mined = false;
+        S.scooped = false;
+        S.beltHits = 0;
+        S.lastBeltHit = -99;
+        S.witch = false;
+        S.starsOn = true;
+        S.background = [0.012, 0.016, 0.030];
+        S.flash = 0;
+        S.shake = 0;
+        S.cam = null;
+        S.camMode = 'auto';
+
+        const sl = stationOut(36);
+        sh.pos = sl.p.slice();
+        sh.vel = [0, 0, 0];
+        sh.yaw = Math.atan2(sl.n[0], sl.n[2]);
+        sh.pitch = Math.asin(clamp(-sl.n[1], -1, 1));
+        sh.roll = 0;
+
+        setPhase('dock', 15);
+        S.shot = { name: 'station', until: S.t + 8 };
+        S.rumor = c.rumor ? Object.assign({}, c.rumor) : null;
+        S.log = [];
+        say((opts.sandbox ? 'Новый командир. ' : 'Сохранённый командир. ') + name + '.', 'info');
+        say('Трюм ' + cg.tons + ' т, ' + Math.round(sh.cash) + ' CR. Курс на ' + S.dest + '.', 'info');
+        S.events.length = 0;
+        if (c.rng) {
+          if (c.rng.story != null) rng.set(c.rng.story);
+          if (c.rng.dust != null) drng.set(c.rng.dust);
+          if (c.rng.camera != null) vrng.set(c.rng.camera);
+        }
+        return true;
+      }
+
+      /* Случайный старт: станция в случайной галактике, случайный корабль,
+         трюм и деньги. Ничего не пишется — это песочница. */
+      function randomStart() {
+        const g = 1 + Math.floor(rng() * GALAXIES.length);
+        const names = GALAXIES[g - 1].map((s) => s.name);
+        const name = names[Math.floor(rng() * names.length)];
+        return load({ system: name, galaxy: g }, { sandbox: true, random: true });
       }
 
       /* ── сборка сцены ── */
@@ -6018,12 +6243,12 @@
         const opts = grave ? ['graveyard', 'wide', 'ship']
           : belt ? ['belt', 'wide', 'planet', 'ship']
           : (SHOTS[S.phase] || ['ship', 'wide']);
-        let name = pick(rng, opts);
+        let name = pick(vrng, opts);
         if (S.shot && name === S.shot.name && opts.length > 1) {
           const i = opts.indexOf(name);
           name = opts[(i + 1) % opts.length];
         }
-        S.shot = { name, until: S.t + 5.5 + rng() * 4.5 };
+        S.shot = { name, until: S.t + 5.5 + vrng() * 4.5 };
       }
 
       function updateCamera(dt) {
@@ -6250,6 +6475,11 @@
 
       return {
         tick,
+        simulate(dt) { step(clamp(dt, 0, 0.05)); },
+        scene(dt) { return buildScene(clamp(dt, 0, 0.05)); },
+        snapshot,
+        load,
+        randomStart,
         nextJump,
         setCameraMode,
         introCamera,
@@ -6302,7 +6532,7 @@
         getWorld() { return Object.assign({}, S.world); },
         debugState() {
           return {
-            phase: S.phase, chapter: S.chapter, galaxy: S.galaxy, jumps: S.jumps,
+            phase: S.phase, chapter: S.chapter, galaxy: S.galaxy, jumps: S.jumps, dockSeq: S.dockSeq,
             jumpsInGalaxy: S.jumpsInGalaxy, ship: S.playerShip, cash: Math.round(S.ship.cash),
             system: S.sys && S.sys.name, cargo: S.ship.cargo, traffic: S.traffic.length, hints: S.raxxlaHints,
             rumor: S.rumor ? S.rumor.i : 0, seenRaxxla: S.seenRaxxla,
@@ -6377,7 +6607,14 @@
         },
         get camMode() { return S.camMode; },
         get seed() { return S.seed; },
-        get phase() { return S.phase; }
+        get phase() { return S.phase; },
+        get chapter() { return S.chapter; },
+        get jumps() { return S.jumps; },
+        get dockSeq() { return S.dockSeq; },
+        get galaxy() { return S.galaxy; },
+        get system() { return S.sys ? S.sys.name : ''; },
+        get dest() { return S.dest; },
+        STEP: SIM_STEP
       };
     }
   };
@@ -6645,8 +6882,24 @@
   const parsed = parseInt(qs.get('seed'), 10);
   const seed = Number.isFinite(parsed) ? (parsed >>> 0) : (Math.floor(Math.random() * 1e9) >>> 0);
   $('seed').textContent = String(seed);
-  const story = EliteStory.create({ seed });
+  let story = EliteStory.create({ seed });
   window.__story = story; window.__engine = engine;
+
+  /* ── сохранение рейса ──
+     Один слот: самый далёкий рейс. Пишется только когда рейс начат
+     «с начала» и ушёл дальше сохранённого; старт с любого места
+     не пишет ничего. Положение в полёте не сохраняется. */
+  const SAVE_KEY = 'elite.save.v1';
+  function loadSave() {
+    try {
+      const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (!d || d.v !== 1) return null;
+      if (!Number.isFinite(d.seed) || typeof d.system !== 'string' || !d.system) return null;
+      if (!Number.isFinite(d.chapter) || d.chapter < 0) return null;
+      return d;
+    } catch (e) { return null; }
+  }
+  let SAVE = loadSave();
   const byId = (id) => document.getElementById(id);
 
   /* загрузочный экран: Сатурн из точек, как на кассете 1984-го */
@@ -7327,7 +7580,9 @@
   });
 
   let started = false;
+  let startMode = 'auto';
   let lastPhase = '', lastMusicPhase = '';
+  let lastDockSeq = -1;
   let lastBanner = 0;
   let bigTimer = 0;
   function bigTitle(t, s) {
@@ -7401,10 +7656,27 @@
     return 'rgb(' + c.slice(0, 3).map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(',') + ')';
   }
 
+  /* Фиксированный шаг симуляции: рейс не зависит от частоты кадров,
+     а пыль и режиссёр живут на отдельных rng. */
+  const STEP = (window.EliteStory && window.EliteStory.STEP) || 1 / 60;
+  let simAcc = 0;
+
   function frame(now) {
-    const dt = started ? Math.min(0.05, (now - last) / 1000) : 0;
+    const real = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
-    const sc = story.tick(dt);
+    if (started) {
+      simAcc = Math.min(simAcc + real, STEP * 8);
+      let n = 0;
+      while (simAcc >= STEP && n++ < 8) { story.simulate(STEP); simAcc -= STEP; }
+    } else {
+      simAcc = 0;
+    }
+    const dt = started ? real : 0;
+    const sc = story.scene(dt);
+    if (started && story.dockSeq !== lastDockSeq) {
+      lastDockSeq = story.dockSeq;
+      saveStation();
+    }
     if (started && sc.phase !== lastPhase) {
       lastPhase = sc.phase;
       if (sc.phase === 'raxxla') bigTitle('R A X X L A', 'легенда оказалась правдой');
@@ -7454,19 +7726,117 @@
     requestAnimationFrame(frame);
   }
 
-  function begin() {
-    if (started) return;
+  /* Стартовый экран: «продолжить» (если слот есть), «начать сначала»,
+     «с любого места». */
+  function syncIntroMenu() {
+    const has = !!SAVE;
+    byId('resume').hidden = !has;
+    byId('startNew').hidden = !has;
+    byId('start').hidden = has;
+    byId('resumeInfo').hidden = !has;
+    byId('introPrompt').textContent = has
+      ? 'SAVED COMMANDER FOUND (Y/N)?'
+      : 'LOAD NEW COMMANDER (Y/N)?';
+    if (has) {
+      const tons = SAVE.cargo && Number.isFinite(+SAVE.cargo.tons) ? Math.round(+SAVE.cargo.tons) : 0;
+      byId('resumeInfo').textContent = String(SAVE.system || '—').toUpperCase() +
+        ' · РЕЙС ' + ((Number(SAVE.chapter) || 0) + 1) +
+        ' · ' + tons + ' Т · ' + Math.round(Number(SAVE.cash) || 0) + ' CR';
+    }
+  }
+
+  /* Автосейв на стоянке: планета, трюм, средства, корабль, снаряжение.
+     Пишем только когда рейс «с начала» и ушёл дальше сохранённого. */
+  function saveStation() {
+    if (!started || startMode !== 'auto' || !story || story.phase !== 'dock') return;
+    if (story.jumps < 1) return;
+    if (SAVE && story.chapter <= SAVE.chapter) return;
+    const data = Object.assign({ v: 1, at: Date.now(), world: story.getWorld() }, story.snapshot());
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      SAVE = data;
+      toast('СОХРАНЕНО · ' + String(story.system).toUpperCase());
+    } catch (e) {}
+  }
+
+  function startFlight() {
     started = true;
+    simAcc = 0;
+    lastDockSeq = story.dockSeq;
     story.setIntro(false);
     try { EliteAudio.init(); EliteAudio.resume(); } catch (e) {}
     $('intro').classList.add('gone');
     openLook(false);
     document.body.classList.add('ready');
     syncCams();
+    byId('saveMark').textContent = startMode === 'sandbox' ? ' · БЕЗ СОХРАНЕНИЯ' : '';
+    if (startMode === 'sandbox') toast('СЛУЧАЙНОЕ МЕСТО · ' + String(story.system).toUpperCase());
   }
-  $('start').addEventListener('click', begin);
+
+  function begin(mode) {
+    if (started) return;
+    if (mode === 'continue' && SAVE) { startSaved(); return; }
+    startMode = 'auto';
+    startFlight();
+  }
+
+  function resetRun() {
+    lastPhase = 'dock';
+    lastMusicPhase = '';
+    lastBanner = -1;
+    staticsVersion = -1;
+    sysCardName = '';
+    simAcc = 0;
+    lastDockSeq = story.dockSeq;
+    engine.setStatics([]);
+  }
+
+  /* Продолжение: тот же командир на той же станции, как commander file. */
+  function startSaved() {
+    if (!SAVE || started) return;
+    startMode = 'auto';
+    if (SAVE.world) WORLD = Object.assign({}, WORLD_DEFAULT, SAVE.world);
+    story = EliteStory.create({ seed: SAVE.seed >>> 0, world: WORLD });
+    window.__story = story;
+    story.load(SAVE);
+    $('seed').textContent = String(story.seed);
+    applyLook(false);
+    applyWorld();
+    resetRun();
+    startFlight();
+  }
+
+  /* Случайное место: станция в случайной галактике, случайный корабль,
+     трюм и деньги. Без сохранения. */
+  function beginRandom() {
+    if (started) return;
+    startMode = 'sandbox';
+    const seed = (Math.floor(Math.random() * 1e9)) >>> 0;
+    story = EliteStory.create({ seed, world: WORLD });
+    window.__story = story;
+    story.randomStart();
+    $('seed').textContent = String(story.seed);
+    applyLook(false);
+    applyWorld();
+    resetRun();
+    startFlight();
+  }
+
+  $('start').addEventListener('click', () => begin('auto'));
+  $('startNew').addEventListener('click', () => begin('auto'));
+  $('resume').addEventListener('click', () => begin('continue'));
+  $('jumpOpen').addEventListener('click', beginRandom);
+
   window.addEventListener('keydown', (e) => {
-    if (!started) { if (e.key === 'Enter' || e.key === ' ') begin(); return; }
+    if (!started) {
+      const k = String(e.key || '').toLowerCase();
+      if (e.key === 'Enter' || e.key === ' ' || k === 'y') {
+        begin(SAVE ? 'continue' : 'auto');
+        return;
+      }
+      if (k === 'n') { begin('auto'); return; }
+      return;
+    }
     if (e.key === 'j' || e.key === 'J') { doNextJump(); return; }
     if (e.key === 'i' || e.key === 'I') {
       const card = byId('syscard');
@@ -7487,7 +7857,10 @@
     if (e.key === 'm' || e.key === 'M') $('mute').click();
   });
   window.addEventListener('resize', () => { engine.resize(); });
+  window.addEventListener('pagehide', () => saveStation());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveStation(); });
 
+  syncIntroMenu();
   updateHUD({ system: 'Lave', dest: 'Diso', info: {}, cash: 100, fuel: '7.0', rank: 'HARMLESS', legal: 'CLEAN', hull: 100, cargo: null, title: 'Погрузка', chapter: 0, log: [] });
   syncCams();
   requestAnimationFrame(frame);
