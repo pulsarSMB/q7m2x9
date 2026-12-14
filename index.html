@@ -178,6 +178,25 @@
     background: linear-gradient(to right, #dff6ff 0 36%, transparent 36% 64%, #dff6ff 64% 100%); }
   .cockpit .hint { display: none; }
 
+  /* вид из пирата: красноватая рамка, чужой прицел и метка */
+  .pyeye { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .15s; }
+  body.cam-pirate-eye .pyeye { opacity: 1; }
+  body.cam-pirate-eye .status { opacity: 0; }
+  .pyeye__vignette { position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(255,58,38,.13) 100%); }
+  .pyeye__frame { position: absolute; inset: 0; border: 1px solid rgba(255,96,74,.22);
+    box-shadow: inset 0 0 120px 30px rgba(20,0,0,.35); }
+  .pyeye__reticle { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px;
+    transform: translate(-50%,-50%); border: 1px solid rgba(255,100,78,.55); border-radius: 50%; }
+  .pyeye__reticle::before, .pyeye__reticle::after { content: ''; position: absolute; }
+  .pyeye__reticle::before { left: 50%; top: -9px; width: 1px; height: 76px; transform: translateX(-50%);
+    background: linear-gradient(to bottom, rgba(255,120,96,.75) 0 38%, transparent 38% 62%, rgba(255,120,96,.75) 62% 100%); }
+  .pyeye__reticle::after { top: 50%; left: -9px; height: 1px; width: 76px; transform: translateY(-50%);
+    background: linear-gradient(to right, rgba(255,120,96,.75) 0 38%, transparent 38% 62%, rgba(255,120,96,.75) 62% 100%); }
+  .pyeye__mark { position: absolute; left: 50%; top: 96px; transform: translateX(-50%);
+    color: #ff8d79; letter-spacing: .26em; font-size: 9.5px; opacity: .85;
+    text-shadow: 0 0 12px rgba(255,70,50,.4); }
+
   .dash { position: absolute; left: 0; right: 0; bottom: 0; height: clamp(118px, 23vh, 220px);
     display: grid; grid-template-columns: 25% 46% 29%;
     background: linear-gradient(180deg, rgba(2,10,7,.94), rgba(1,4,3,.99));
@@ -577,6 +596,12 @@
     </div>
   </div>
 </div>
+<div class="pyeye" id="pyeye" aria-hidden="true">
+  <div class="pyeye__vignette"></div>
+  <div class="pyeye__frame"></div>
+  <div class="pyeye__reticle"></div>
+  <div class="pyeye__mark">ПИРАТ · ВЗГЛЯД</div>
+</div>
 <div class="warnline" id="warnline">РАКЕТА · ECM</div>
 
 <div id="flash"></div>
@@ -746,7 +771,7 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 14:16</div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 14:27</div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -3752,6 +3777,7 @@
         mountCd: { front: 0, rear: 0, left: 0, right: 0 },
         mountShots: { front: 0, rear: 0, left: 0, right: 0 },
         laserSoundCd: 0, heatWarned: false,
+        povDone: false,
         dockDepth: 0, dockFade: 0, dockEntered: false,
         log: [], events: [], statics: [], staticsVersion: 0,
         camMode: 'auto', shot: null, cam: null, camKey: null, shotPhase: null, glide: null,
@@ -4479,7 +4505,7 @@
              кадр, пока корабль не пройдёт кольца. */
           forceShot('launch', 9);
         }
-        if (p === 'combat') forceShot('duel', 5);
+        if (p === 'combat') { S.povDone = false; forceShot('duel', 5); }
         if (p === 'chase') forceShot('ship', 8);
         if (p === 'raxxla') forceShot('raxxla', 9);
         if (p === 'transit') spawnTraffic();
@@ -5054,6 +5080,13 @@
           if (d < bd) { bd = d; best = p; }
         }
         return best;
+      }
+      /* Пират, за которым смотрит камера: выбранный на план, пока жив,
+         иначе ближайший. Нужен и камере, и сцене (свой корпус в POV-кадре
+         не рисуется). */
+      function shotPirate() {
+        const p = S.shot && S.shot.pir;
+        return (p && p.hp > 0) ? p : nearestPirate();
       }
       function destroyPirate(p) {
         if (!p || p.dead) return;
@@ -6253,6 +6286,7 @@
         S.mountShots = { front: 0, rear: 0, left: 0, right: 0 };
         S.laserSoundCd = 0;
         S.heatWarned = false;
+        S.povDone = false;
         S.sparks = [];
         S.wake = [];
         S.missiles = [];
@@ -6495,9 +6529,11 @@
             alpha: 0.05 * fillK, edgeAlpha: clamp(0.55 * edgeK, 0, 1)
           });
         }
-        /* пираты */
+        /* пираты. В кадре «из пирата» его собственный корпус не рисуем:
+           это вид из носа, иначе рёбра заняли бы весь экран. */
+        const povPir = view === 'pirate-eye' ? shotPirate() : null;
         for (const p of S.pirates) {
-          if (p.hp <= 0) continue;
+          if (p.hp <= 0 || p === povPir) continue;
           dyn.push({ mesh: p.mesh, pos: p.pos, rot: [p.pitch, p.yaw, p.roll], scale: 4.2, color: [1.0, 0.52, 0.32], alpha: 0.08 * fillK, edgeAlpha: clamp(0.86 * edgeK, 0, 1) });
         }
         /* таргоны */
@@ -6747,7 +6783,7 @@
         mining: ['mining', 'cockpit', 'ship', 'top'],
         scoop: ['scoop', 'ship', 'wide', 'sun'],
         pirates: ['pirate', 'duel', 'ahead', 'low', 'orbit', 'wide'],
-        combat: ['duel', 'cockpit', 'battle', 'orbit', 'wing', 'pirate', 'ahead', 'low', 'world'],
+        combat: ['duel', 'cockpit', 'pirate-eye', 'battle', 'orbit', 'wing', 'pirate', 'ahead', 'low', 'world'],
         quiet: ['planet', 'ship', 'wide', 'sun', 'world'],
         chase: ['ship', 'wide', 'cockpit', 'planet', 'ahead', 'low'],
         approach: ['planet', 'ship', 'station', 'low', 'ahead'],
@@ -6802,8 +6838,22 @@
         const fight = S.phase === 'combat' || S.phase === 'pirates';
         /* В самой драке кадры короче: за один бой успевает пройти
            несколько точек, а не один общий план. */
-        const span = S.phase === 'combat' ? 4 + vrng() * 2.5
+        let span = S.phase === 'combat' ? 4 + vrng() * 2.5
           : fight ? 5 + vrng() * 3.5 : 7 + vrng() * 5;
+        /* Взгляд пирата — короткая вставка не больше 10 % уже идущего
+           боя: если он начинается на E секундах, длиться он может не
+           дольше E/9, иначе к концу боя его доля перевалит за 10 %.
+           Вставляется один раз и не растягивает бой. */
+        if (name === 'pirate-eye') {
+          const budget = Math.min(1.4, (S.pt / 9) * 0.98);
+          if (S.povDone || budget < 0.35) {
+            const i = opts.indexOf(name);
+            name = opts[(i + 1) % opts.length];
+          } else {
+            span = budget;
+            S.povDone = true;
+          }
+        }
         S.shot = {
           name, since: S.t, until: S.t + span,
           drift: shotDrift(), pir: nearestPirate()
@@ -6827,14 +6877,15 @@
          облёты редкостей и Raxxla уже ведут себя сами, у станции на заходе
          важна ось слота, у старта — ось тоннеля. */
       const STILL_SHOT = { cockpit: 1, map: 1, raxxla: 1, graveyard: 1, hermit: 1,
-        generation: 1, belt: 1, cougar: 1, launch: 1, docking: 1, slot: 1, pirate: 1 };
+        generation: 1, belt: 1, cougar: 1, launch: 1, docking: 1, slot: 1, pirate: 1,
+        'pirate-eye': 1 };
 
       /* Планы, которые сняты «с рук» на корабле: их точка привязана к корпусу
          жёстко. Со сглаживанием 0.38 с камера отстаёт на скорость×0.38 — при
          полёте это десятки единиц, и передний план уезжает: корабль проходит
          мимо объектива, кадр пустеет. */
       const SNAP_SHOT = { ahead: 1, low: 1, top: 1, world: 1, sun: 1, scoop: 1,
-        orbit: 1, wing: 1, pirate: 1, duel: 1, docking: 1, slot: 1 };
+        orbit: 1, wing: 1, pirate: 1, duel: 1, 'pirate-eye': 1, docking: 1, slot: 1 };
 
       function driftShot(name, want) {
         const sh = S.shot;
@@ -6956,7 +7007,7 @@
         const p = sh.pos;
         /* Пират выбирается на весь план: иначе при смене ближайшего
            камера дёргалась бы посреди кадра. Умер — берём следующего. */
-        const pir = (S.shot && S.shot.pir && S.shot.pir.hp > 0) ? S.shot.pir : nearestPirate();
+        const pir = shotPirate();
         const thg = S.thargoids[0];
         switch (name) {
           case 'cockpit': {
@@ -7016,6 +7067,22 @@
               };
             }
             break;
+          /* Точка зрения пирата: камера сидит в носу его корпуса и смотрит
+             на нас. Свой (пиратский) корпус в сцене в этот миг не рисуется,
+             поэтому виден только наш корабль, лучи и красный прицел. */
+          case 'pirate-eye': {
+            if (pir) {
+              const pf = forward(pir);
+              const bob = Math.sin(S.t * 1.7 + pir.seed) * 0.03;
+              const eye = add(pir.pos, add(mul(pf, 2.1), [0, 0.34 + bob, 0]));
+              return {
+                eye,
+                target: add(p, mul(S.ship.vel, 0.04)),
+                fov: 72
+              };
+            }
+            break;
+          }
           case 'docking':
             return dockingFollowCamera();
           case 'slot':
@@ -8618,6 +8685,7 @@
     const fovK = aspect < 0.8 ? (aspect < 0.6 ? 1.26 : 1.14) : 1;
     engine.setCamera({ eye: camEye, target: camTarget, fov: Math.min(102, camFov * fovK) });
     document.body.classList.toggle('cam-cockpit', sc.view === 'cockpit');
+    document.body.classList.toggle('cam-pirate-eye', sc.view === 'pirate-eye');
     const isMap = sc.view === 'map';
     byId('galaxymap').classList.toggle('on', isMap);
     if (isMap) drawMap(sc.hud);
