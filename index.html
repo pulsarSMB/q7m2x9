@@ -10,9 +10,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <meta name="application-name" content="ELITE">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ELITE">
+<!-- Без apple-mobile-web-app-*: с `black-translucent` iOS 26/27 отдаёт
+     установленному PWA viewport на высоту статус-бара короче и рисует
+     scroll-edge blur поверх шапки. Режим и имя iOS берёт из манифеста. -->
 <title>ELITE · история</title>
 <meta name="description" content="Рейс по Старым Мирам Elite: торговля, пираты, таргоиды и Raxxla. Корабль летит сам — вы выбираете только камеру.">
 <meta property="og:site_name" content="ELITE">
@@ -853,8 +853,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 20:46</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v18</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 20:54</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v19</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
