@@ -7,7 +7,9 @@
 <meta name="theme-color" content="#04070b">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="./icon-64.png">
-<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<meta name="application-name" content="ELITE">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ELITE">
@@ -33,13 +35,21 @@
   :root {
     --accent: #5ee6ff; --dim: #6b7789; --dim2: #3f4a59;
     --good: #9dff9d; --warn: #ffb45e; --line: rgba(94,230,255,.16);
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { margin: 0; height: 100%; background: #070a10; overflow: hidden;
+    overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
     font: 11.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #8b95a7; }
-  #gl { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; height: 100dvh; }
+  /* Канвас занимает весь layout viewport. 100dvh в установленном iOS-PWA
+     (iOS 26.0) короче экрана на высоту статус-бара и оставляет полосу фона
+     снизу, поэтому фиксированный inset:0 надёжнее. */
+  #gl { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
   .dash canvas, .intro__saturn { position: static; }
   body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 6;
     background: repeating-linear-gradient(to bottom, rgba(255,255,255,.035) 0 1px, transparent 1px 3px);
@@ -49,7 +59,7 @@
   body:not(.ready) .jumpbtn { display: none; }
   .hud b { font-weight: 500; }
 
-  .top { top: 18px; left: 22px; right: 22px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 20px; }
+  .top { top: calc(18px + var(--safe-t)); left: calc(22px + var(--safe-l)); right: calc(22px + var(--safe-r)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 20px; }
   .brand { color: var(--accent); letter-spacing: .34em; font-size: 15px; text-shadow: 0 0 14px rgba(94,230,255,.5); justify-self: start; }
   .brand span { display: block; letter-spacing: .18em; font-size: 9px; color: var(--dim2); margin-top: 3px; text-shadow: none; }
   .route { min-width: 0; text-align: center; letter-spacing: .16em; color: #cfe9ff; font-size: 12px; padding-top: 3px; justify-self: center; }
@@ -57,7 +67,7 @@
   .route small { display: block; color: var(--dim2); letter-spacing: .1em; font-size: 9.5px; margin-top: 4px; }
   .chapter { color: var(--dim); letter-spacing: .14em; font-size: 10px; text-align: right; padding-top: 4px; justify-self: end; }
 
-  .status { top: 22px; right: 22px; width: 214px; padding: 12px 14px;
+  .status { top: calc(22px + var(--safe-t)); right: calc(22px + var(--safe-r)); width: 214px; padding: 12px 14px;
     background: linear-gradient(180deg, rgba(9,14,22,.82), rgba(9,14,22,.52));
     border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(5px);
     pointer-events: auto; }
@@ -88,8 +98,9 @@
   .manifest__empty { color: var(--dim2); font-size: 9.5px; }
 
   /* Борт командира: отдельно от настроек, раскрывается из статуса */
-  .cmdpanel { position: fixed; z-index: 9; top: 22px; right: 22px; width: 340px;
-    max-height: calc(100vh - 44px); overflow-y: auto; padding: 0 0 10px;
+  .cmdpanel { position: fixed; z-index: 9; top: calc(22px + var(--safe-t)); right: calc(22px + var(--safe-r)); width: 340px;
+    max-height: calc(100vh - 44px); max-height: calc(100dvh - 44px - var(--safe-t) - var(--safe-b));
+    overflow-y: auto; padding: 0 0 10px;
     background: linear-gradient(180deg, rgba(9,14,22,.96), rgba(9,14,22,.88));
     border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(9px);
     box-shadow: 0 20px 70px rgba(0,0,0,.55);
@@ -116,12 +127,12 @@
   .cmdbtn { display: none; width: 22px; height: 22px; padding: 0; border-radius: 50%;
     font-size: 11px; line-height: 1; }
 
-  .ptitle { top: 74px; left: 22px; letter-spacing: .26em; color: #cfe9ff; font-size: 12px;
+  .ptitle { top: calc(74px + var(--safe-t)); left: calc(22px + var(--safe-l)); letter-spacing: .26em; color: #cfe9ff; font-size: 12px;
     text-transform: uppercase; text-shadow: 0 0 18px rgba(94,230,255,.28); }
   .ptitle::before { content: ''; display: inline-block; width: 22px; height: 1px; background: var(--accent); vertical-align: middle; margin-right: 10px; opacity: .7; }
 
   /* карточка «Данные о системе» — как F7 в оригинале */
-  .syscard { top: 104px; left: 22px; width: 342px; padding: 11px 14px 12px;
+  .syscard { top: calc(104px + var(--safe-t)); left: calc(22px + var(--safe-l)); width: 342px; padding: 11px 14px 12px;
     background: linear-gradient(180deg, rgba(9,14,22,.88), rgba(9,14,22,.62));
     border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(6px);
     opacity: 0; transform: translateY(-6px); transition: opacity .35s ease, transform .35s ease; }
@@ -139,14 +150,14 @@
   .syscard__desc { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line);
     color: #a8b8c8; font-size: 9.5px; line-height: 1.5; letter-spacing: .02em; }
 
-  .log { left: 22px; bottom: 82px; width: min(52vw, 560px); display: flex; flex-direction: column; gap: 4px; }
+  .log { left: calc(22px + var(--safe-l)); bottom: calc(82px + var(--safe-b)); width: min(52vw, 560px); display: flex; flex-direction: column; gap: 4px; }
   .log div { color: #9fb0c2; font-size: 10.5px; letter-spacing: .04em; text-shadow: 0 1px 4px #000;
     transition: opacity .5s; }
   .log div::before { content: '> '; color: var(--dim2); }
   .log .good { color: var(--good); } .log .warn { color: var(--warn); }
   .log .info { color: #8fd8ea; } .log .hi { color: #eaf7ff; }
 
-  .cams { left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: auto;
+  .cams { left: 50%; bottom: calc(22px + var(--safe-b)); transform: translateX(-50%); display: flex; gap: 4px; pointer-events: auto;
     padding: 5px; background: rgba(9,14,22,.72); border: 1px solid var(--line); border-radius: 9px; backdrop-filter: blur(6px); }
   .cams button { font: inherit; font-size: 10px; letter-spacing: .06em; color: var(--dim); cursor: pointer;
     background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 5px 9px; white-space: nowrap; }
@@ -154,7 +165,7 @@
   .cams button.on { color: #06121a; background: var(--accent); border-color: var(--accent); font-weight: 600; }
   .cams em { color: inherit; opacity: .55; font-style: normal; margin-right: 4px; }
 
-  .foot { right: 22px; bottom: 26px; display: flex; align-items: center; gap: 12px; pointer-events: auto;
+  .foot { right: calc(22px + var(--safe-r)); bottom: calc(26px + var(--safe-b)); display: flex; align-items: center; gap: 12px; pointer-events: auto;
     color: var(--dim2); letter-spacing: .1em; font-size: 9.5px; }
   .foot button { font: inherit; font-size: 9.5px; letter-spacing: .1em; color: var(--dim); cursor: pointer;
     background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; }
@@ -167,9 +178,9 @@
   .cockpit { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .4s; }
   body.cam-cockpit .cockpit { opacity: 1; }
   body.cam-cockpit .status { opacity: 0; }
-  body.cam-cockpit .cams { bottom: calc(clamp(118px, 23vh, 220px) + 14px); }
-  body.cam-cockpit .log { bottom: calc(clamp(118px, 23vh, 220px) + 20px); }
-  body.cam-cockpit .foot { bottom: calc(clamp(118px, 23vh, 220px) + 16px); }
+  body.cam-cockpit .cams { bottom: calc(clamp(118px, 23vh, 220px) + 14px + var(--safe-b)); }
+  body.cam-cockpit .log { bottom: calc(clamp(118px, 23vh, 220px) + 20px + var(--safe-b)); }
+  body.cam-cockpit .foot { bottom: calc(clamp(118px, 23vh, 220px) + 16px + var(--safe-b)); }
   .cockpit .canopy { position: absolute; inset: 0; border: 1px solid rgba(220,240,255,.20);
     border-bottom: 0; box-shadow: inset 0 0 120px 30px rgba(0,0,0,.55); }
   .cockpit .canopy::before, .cockpit .canopy::after { content: ''; position: absolute; top: 0; width: 18vw; height: 1px; background: linear-gradient(90deg, rgba(220,240,255,.5), transparent); }
@@ -201,10 +212,11 @@
     color: #ff8d79; letter-spacing: .26em; font-size: 9.5px; opacity: .85;
     text-shadow: 0 0 12px rgba(255,70,50,.4); }
 
-  .dash { position: absolute; left: 0; right: 0; bottom: 0; height: clamp(118px, 23vh, 220px);
+  .dash { position: absolute; left: 0; right: 0; bottom: 0; height: calc(clamp(118px, 23vh, 220px) + var(--safe-b));
     display: grid; grid-template-columns: 25% 46% 29%;
     background: linear-gradient(180deg, rgba(2,10,7,.94), rgba(1,4,3,.99));
     border-top: 1px solid rgba(80,255,135,.38); box-shadow: 0 -14px 46px rgba(0,0,0,.8);
+    padding-bottom: var(--safe-b);
     font-size: 9px; letter-spacing: .12em; color: #47ff86; }
   .dash__l { padding: 1.3vh 1.1vw .8vh; display: flex; flex-direction: column; gap: .5vh; border-right: 1px solid rgba(80,255,135,.18); }
   .gauge { display: flex; align-items: center; gap: 7px; }
@@ -288,7 +300,7 @@
   @keyframes load { to { width: 100%; } }
   .intro .prompt { color: var(--dim); letter-spacing: .26em; font-size: 10px; margin-top: 14px; opacity: 0; animation: fadein .7s ease 1.85s forwards; }
   @keyframes fadein { to { opacity: 1; } }
-  .intro.title { background: linear-gradient(90deg, rgba(4,7,11,.99) 0%, rgba(4,7,11,.88) 34%, rgba(4,7,11,.30) 100%); place-content: center start; padding-left: 7vw; text-align: left; }
+  .intro.title { background: linear-gradient(90deg, rgba(4,7,11,.99) 0%, rgba(4,7,11,.88) 34%, rgba(4,7,11,.30) 100%); place-content: center start; padding-left: calc(7vw + var(--safe-l)); text-align: left; }
   .intro.title .intro__saturn, .intro.title .intro__boot, .intro.title .loadbar { display: none; }
   .intro.title .intro__logo { font-size: clamp(38px, 7vw, 84px); }
   .intro.title .intro__hint, .intro.title .disc { max-width: 390px; text-align: left; }
@@ -311,15 +323,16 @@
   .name-measure { position: absolute; visibility: hidden; pointer-events: none; white-space: pre;
     font: inherit; letter-spacing: inherit; }
   /* кнопка следующего прыжка */
-  .jumpbtn { position: fixed; right: 22px; bottom: 64px; z-index: 5; pointer-events: auto;
+  .jumpbtn { position: fixed; right: calc(22px + var(--safe-r)); bottom: calc(64px + var(--safe-b)); z-index: 5; pointer-events: auto;
     font: inherit; font-size: 10px; letter-spacing: .12em; color: #06121a; background: var(--accent);
     border: 0; border-radius: 7px; padding: 8px 14px; cursor: pointer; box-shadow: 0 0 24px rgba(94,230,255,.3); }
   .jumpbtn em { font-style: normal; opacity: .55; margin-left: 8px; }
   .jumpbtn:disabled { opacity: .3; cursor: default; }
-  body.cam-cockpit .jumpbtn { bottom: calc(clamp(118px, 23vh, 220px) + 58px); }
+  body.cam-cockpit .jumpbtn { bottom: calc(clamp(118px, 23vh, 220px) + 58px + var(--safe-b)); }
 
   /* карта галактики */
-  .galaxymap { position: fixed; inset: 0; z-index: 7; display: none; padding: 2.4vh 2.4vw;
+  .galaxymap { position: fixed; inset: 0; z-index: 7; display: none;
+    padding: calc(2.4vh + var(--safe-t)) calc(2.4vw + var(--safe-r)) calc(2.4vh + var(--safe-b)) calc(2.4vw + var(--safe-l));
     background: rgba(3,6,10,.94); }
   .galaxymap.on { display: block; }
   .galaxymap__box { width: 100%; height: 100%; display: flex; flex-direction: column;
@@ -348,8 +361,8 @@
   .lookpanel { position: fixed; inset: 0; z-index: 25; display: none; align-items: stretch; justify-content: flex-end;
     background: transparent; pointer-events: none; }
   .lookpanel.on { display: flex; }
-  .lookpanel__box { width: min(360px, 92vw); height: calc(100% - 28px); max-height: none; overflow: hidden;
-    margin: 14px 14px 14px 0; box-sizing: border-box;
+  .lookpanel__box { width: min(360px, 92vw); height: calc(100% - 28px - var(--safe-t) - var(--safe-b)); max-height: none; overflow: hidden;
+    margin: calc(14px + var(--safe-t)) calc(14px + var(--safe-r)) calc(14px + var(--safe-b)) 0; box-sizing: border-box;
     display: flex; flex-direction: column;
     background: linear-gradient(180deg, rgba(9,14,22,.80), rgba(9,14,22,.56));
     -webkit-backdrop-filter: blur(20px) saturate(.85);
@@ -445,20 +458,20 @@
 
   .foot .seed #saveMark { color: #ffb86b; }
   @media (max-width: 760px) {
-    :root { --dash-h: clamp(140px, 26vh, 200px); }
+    :root { --dash-h: calc(clamp(140px, 26vh, 200px) + var(--safe-b)); }
     .status { display: none; }
     .cmdbtn { display: inline-block; }
-    .cmdpanel { top: auto; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom));
-      width: auto; max-height: 62vh; border-radius: 12px; }
-    .top { top: 10px; left: 10px; right: 10px; gap: 6px; }
+    .cmdpanel { top: auto; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r));
+      bottom: calc(8px + var(--safe-b)); width: auto; max-height: 62vh; border-radius: 12px; }
+    .top { top: calc(10px + var(--safe-t)); left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); gap: 6px; }
     .brand { font-size: 12px; letter-spacing: .24em; }
     .brand span { display: none; }
     .route { font-size: 10px; letter-spacing: .1em; padding-top: 2px; max-width: 56vw; }
     .route small { display: none; }
     .chapter { display: none; }
-    .ptitle { top: 44px; left: 10px; font-size: 10px; }
+    .ptitle { top: calc(44px + var(--safe-t)); left: calc(10px + var(--safe-l)); font-size: 10px; }
     .ptitle::before { width: 14px; margin-right: 7px; }
-    .syscard { top: 52px; left: 10px; right: 10px; width: auto; padding: 8px 11px 9px; }
+    .syscard { top: calc(66px + var(--safe-t)); left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); width: auto; padding: 8px 11px 9px; }
     .syscard__body { grid-template-columns: 68px 1fr; gap: 7px; }
     #sysplanet { width: 68px; height: 68px; }
     .syscard__head { margin-bottom: 5px; }
@@ -466,19 +479,19 @@
     .syscard__rows .row { font-size: 8px; }
     .syscard__rows .row b { font-size: 8px; }
     .syscard__desc { font-size: 8.5px; max-height: 58px; overflow: hidden; }
-    .log { left: 10px; right: 10px; width: auto; bottom: calc(150px + env(safe-area-inset-bottom)); max-height: 30vh; overflow: hidden; }
+    .log { left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); width: auto; bottom: calc(150px + var(--safe-b)); max-height: 30vh; overflow: hidden; }
     .log div { font-size: 10px; }
-    .cams { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); transform: none;
-      justify-content: center; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap;
+    .cams { left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); bottom: calc(8px + var(--safe-b)); transform: none;
+      justify-content: center; justify-content: safe center; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap;
       padding: 3px; gap: 1px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .cams::-webkit-scrollbar { display: none; }
     .cams::-webkit-scrollbar { display: none; }
     .cams button { flex: 0 0 auto; padding: 5px 5px; font-size: 0; }
     .cams button::before { content: attr(data-short); font-size: 8.5px; letter-spacing: 0; }
     .cams em { display: none; }
-    .jumpbtn { right: 8px; bottom: calc(58px + env(safe-area-inset-bottom)); font-size: 8.5px; padding: 6px 8px; letter-spacing: .06em; }
+    .jumpbtn { right: calc(8px + var(--safe-r)); bottom: calc(58px + var(--safe-b)); font-size: 8.5px; padding: 6px 8px; letter-spacing: .06em; }
     .jumpbtn em { display: none; }
-    .foot { top: 10px; right: 10px; bottom: auto; gap: 6px; font-size: 8px; }
+    .foot { top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r)); bottom: auto; gap: 6px; font-size: 8px; }
     .foot .seed { display: none; }
     .foot button { padding: 3px 6px; font-size: 8px; }
     .intro__logo { font-size: clamp(38px, 12vw, 68px); }
@@ -490,7 +503,7 @@
     .intro.title .intro__logo { font-size: clamp(30px, 9vw, 58px); }
     .intro.title .intro__hint, .intro.title .disc { max-width: 88vw; }
     .cockpit .canopy::before, .cockpit .canopy::after { width: 28vw; }
-    .dash { height: var(--dash-h); grid-template-columns: 26% 48% 26%; padding-bottom: env(safe-area-inset-bottom); }
+    .dash { height: var(--dash-h); grid-template-columns: 26% 48% 26%; padding-bottom: var(--safe-b); }
     .dash__l { padding: .8vh 2vw .4vh; gap: .3vh; }
     .gauge { gap: 4px; }
     .gauge > span { width: 13px; font-size: 8px; }
@@ -505,11 +518,11 @@
     .banks i { height: 3px; }
     #compass { width: 42px; height: 42px; right: 1vw; top: .6vh; }
     .ecm { font-size: 7px; }
-    body.cam-cockpit .cams { bottom: calc(var(--dash-h) + 8px + env(safe-area-inset-bottom)); }
-    body.cam-cockpit .log { bottom: calc(var(--dash-h) + 96px + env(safe-area-inset-bottom)); }
-    body.cam-cockpit .jumpbtn { bottom: calc(var(--dash-h) + 46px + env(safe-area-inset-bottom)); }
-    body.cam-cockpit .foot { top: 8px; bottom: auto; }
-    .galaxymap { padding: 6px; }
+    body.cam-cockpit .cams { bottom: calc(var(--dash-h) + 8px); }
+    body.cam-cockpit .log { bottom: calc(var(--dash-h) + 96px); }
+    body.cam-cockpit .jumpbtn { bottom: calc(var(--dash-h) + 46px); }
+    body.cam-cockpit .foot { top: calc(8px + var(--safe-t)); bottom: auto; }
+    .galaxymap { padding: calc(6px + var(--safe-t)) calc(6px + var(--safe-r)) calc(6px + var(--safe-b)) calc(6px + var(--safe-l)); }
     .galaxymap__box { border-radius: 8px; }
     .galaxymap__head { padding: 8px 10px; gap: 6px; flex-wrap: wrap; font-size: 8px; }
     .galaxymap__head b { padding-left: 8px; }
@@ -524,38 +537,38 @@
     .lookpanel__body { padding: 2px 14px 8px; }
     .lookrow { margin: 10px 0; }
     .seg button { font-size: 8.5px; padding: 7px 2px; }
-    .lookpanel__foot { padding: 10px 14px; gap: 5px; }
+    .lookpanel__foot { padding: 10px 14px calc(10px + var(--safe-b)); gap: 5px; }
     .lookpanel__foot button { flex: 1 1 40%; }
   }
 
   @media (orientation: landscape) and (max-height: 520px) {
-    :root { --dash-h: clamp(112px, 32vh, 150px); }
+    :root { --dash-h: calc(clamp(112px, 32vh, 150px) + var(--safe-b)); }
     .status, .chapter { display: none; }
     .cmdbtn { display: inline-block; }
-    .cmdpanel { top: auto; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom));
-      width: auto; max-height: 62vh; border-radius: 12px; }
-    .top { top: 8px; left: 10px; right: 10px; gap: 6px; }
+    .cmdpanel { top: auto; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r));
+      bottom: calc(8px + var(--safe-b)); width: auto; max-height: 62vh; border-radius: 12px; }
+    .top { top: calc(8px + var(--safe-t)); left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); gap: 6px; }
     .brand { font-size: 11px; letter-spacing: .22em; }
     .brand span { display: none; }
     .route { font-size: 10px; letter-spacing: .1em; max-width: 62vw; }
     .route small { display: none; }
-    .ptitle { top: 38px; left: 10px; font-size: 9.5px; }
-    .foot { top: 8px; right: 8px; bottom: auto; gap: 5px; }
+    .ptitle { top: calc(38px + var(--safe-t)); left: calc(10px + var(--safe-l)); font-size: 9.5px; }
+    .foot { top: calc(8px + var(--safe-t)); right: calc(8px + var(--safe-r)); bottom: auto; gap: 5px; }
     .foot .seed { display: none; }
     .foot button { padding: 3px 6px; font-size: 8px; }
-    .cams { left: 50%; right: auto; width: max-content; max-width: calc(100vw - 16px);
-      bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-      justify-content: center; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    .cams { left: 50%; right: auto; width: max-content; max-width: calc(100vw - 16px - var(--safe-l) - var(--safe-r));
+      bottom: calc(6px + var(--safe-b)); transform: translateX(-50%);
+      justify-content: center; justify-content: safe center; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
       padding: 3px; gap: 1px; scrollbar-width: none; }
     .cams::-webkit-scrollbar { display: none; }
     .cams button { flex: 0 0 auto; padding: 5px 6px; font-size: 0; }
     .cams button::before { content: attr(data-short); font-size: 8.5px; letter-spacing: 0; }
     .cams em { display: none; }
-    .jumpbtn { right: 8px; bottom: calc(44px + env(safe-area-inset-bottom)); font-size: 8.5px; padding: 5px 8px; letter-spacing: .05em; }
+    .jumpbtn { right: calc(8px + var(--safe-r)); bottom: calc(44px + var(--safe-b)); font-size: 8.5px; padding: 5px 8px; letter-spacing: .05em; }
     .jumpbtn em { display: none; }
-    .log { left: 8px; right: 132px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); max-height: 40px; overflow: hidden; }
+    .log { left: calc(8px + var(--safe-l)); right: calc(132px + var(--safe-r)); width: auto; bottom: calc(84px + var(--safe-b)); max-height: 40px; overflow: hidden; }
     .log div { font-size: 9.5px; }
-    .dash { height: var(--dash-h); grid-template-columns: 25% 50% 25%; padding-bottom: env(safe-area-inset-bottom); }
+    .dash { height: var(--dash-h); grid-template-columns: 25% 50% 25%; padding-bottom: var(--safe-b); }
     .dash__l { padding: .5vh 1.2vw; gap: .2vh; }
     .gauge { gap: 4px; }
     .gauge > span { width: 13px; font-size: 7.5px; }
@@ -571,10 +584,10 @@
     .missiles i { width: 9px; height: 13px; }
     .ecm { font-size: 7px; }
     .cockpit .reticle { top: 28%; }
-    body.cam-cockpit .cams { bottom: calc(var(--dash-h) + 4px + env(safe-area-inset-bottom)); }
-    body.cam-cockpit .jumpbtn { bottom: calc(var(--dash-h) + 40px + env(safe-area-inset-bottom)); }
-    body.cam-cockpit .log { left: 8px; right: 8px; bottom: calc(var(--dash-h) + 80px + env(safe-area-inset-bottom)); max-height: 40px; }
-    body.cam-cockpit .foot { top: 8px; bottom: auto; }
+    body.cam-cockpit .cams { bottom: calc(var(--dash-h) + 4px); }
+    body.cam-cockpit .jumpbtn { bottom: calc(var(--dash-h) + 40px); }
+    body.cam-cockpit .log { left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); bottom: calc(var(--dash-h) + 80px); max-height: 40px; }
+    body.cam-cockpit .foot { top: calc(8px + var(--safe-t)); bottom: auto; }
     .intro__saturn { display: none; }
     .intro__boot { margin-bottom: 2px; }
     .intro__logo { font-size: clamp(28px, 5vw, 46px); }
@@ -585,17 +598,30 @@
     .intro button { margin-top: 10px; padding: 8px 24px; }
     .intro__look { margin-top: 8px; padding: 4px 10px; }
     .intro__hint, .intro .disc { display: none; }
-    .intro.title { padding-left: 6vw; padding-right: 6vw; }
+    .intro.title { padding-left: calc(6vw + var(--safe-l)); padding-right: calc(6vw + var(--safe-r)); }
     .intro.title .intro__logo { font-size: clamp(26px, 4.5vw, 40px); }
-    .galaxymap { padding: 4px; }
+    .galaxymap { padding: calc(4px + var(--safe-t)) calc(4px + var(--safe-r)) calc(4px + var(--safe-b)) calc(4px + var(--safe-l)); }
     .galaxymap__head { padding: 6px 10px; font-size: 8px; gap: 6px; }
     .galaxymap__head b { padding-left: 8px; }
     .galaxymap__head button { padding: 4px 7px; font-size: 8px; }
     .galaxymap__foot { padding: 6px 10px; font-size: 8px; gap: 8px; }
     .lookpanel { align-items: stretch; }
-    .lookpanel__box { width: min(420px, 60vw); height: calc(100% - 20px); max-height: none;
-      margin: 10px 10px 10px 0; border: 1px solid var(--line); border-radius: 8px; }
+    .lookpanel__box { width: min(420px, 60vw); height: calc(100% - 20px - var(--safe-t) - var(--safe-b)); max-height: none;
+      margin: calc(10px + var(--safe-t)) calc(10px + var(--safe-r)) calc(10px + var(--safe-b)) 0;
+      border: 1px solid var(--line); border-radius: 8px; }
     .lookpanel__body { max-height: none; overflow-y: auto; }
+  }
+
+  /* Портрет: полоса камер — часть нижней кромки. Фон уходит под home indicator,
+     кнопки остаются над ним; сцена видна до самого края. */
+  @media (max-width: 760px) and (orientation: portrait) {
+    body:not(.cam-cockpit) .cams { left: 0; right: 0; bottom: 0; border-radius: 0;
+      border-left: 0; border-right: 0; border-bottom: 0;
+      padding: 3px calc(8px + var(--safe-r)) calc(3px + var(--safe-b)) calc(8px + var(--safe-l));
+      background: rgba(5,10,16,.92);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    body:not(.cam-cockpit) .jumpbtn { bottom: calc(43px + var(--safe-b)); }
+    body:not(.cam-cockpit) .log { bottom: calc(135px + var(--safe-b)); }
   }
 
   @media (max-width: 390px) {
@@ -827,8 +853,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 20:20</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v17</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 14.12 20:46</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v18</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -1487,9 +1513,13 @@
     }
 
     function resize() {
+      /* Размер буфера — по фактической коробке канваса: в установленном
+         iOS-PWA window.innerHeight/100dvh могут быть короче экрана. */
+      const cw = canvas.clientWidth || window.innerWidth;
+      const ch = canvas.clientHeight || window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = Math.round(window.innerWidth * dpr);
-      H = Math.round(window.innerHeight * dpr);
+      W = Math.round(cw * dpr);
+      H = Math.round(ch * dpr);
       canvas.width = W; canvas.height = H;
       buildTargets();
     }
@@ -10282,6 +10312,7 @@
     if (e.key === 'm' || e.key === 'M') $('mute').click();
   });
   window.addEventListener('resize', () => { engine.resize(); });
+  if (window.ResizeObserver) new ResizeObserver(() => engine.resize()).observe(canvas);
   window.addEventListener('pagehide', () => saveStation());
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveStation(); });
 
