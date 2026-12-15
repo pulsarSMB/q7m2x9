@@ -120,12 +120,7 @@
     border-radius: 50%; cursor: pointer; }
   .cmdpanel__head button:hover, .status__toggle:hover { color: var(--accent); border-color: rgba(94,230,255,.45); }
   .cmdpanel__body { padding: 0 14px; }
-  .callsign-input { width: 100%; font: inherit; font-size: 10px; letter-spacing: .12em; color: #dff6ff;
-    background: rgba(4,8,13,.65); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; outline: none; }
-  .callsign-input:focus { border-color: rgba(94,230,255,.55); color: var(--accent); box-shadow: 0 0 0 2px rgba(94,230,255,.08); }
-  .callsign-input::selection { background: rgba(94,230,255,.28); }
-  .cmdbtn { display: none; width: 22px; height: 22px; padding: 0; border-radius: 50%;
-    font-size: 11px; line-height: 1; }
+  .cmdbtn { display: none; }
 
   .ptitle { top: calc(74px + var(--safe-t)); left: calc(22px + var(--safe-l)); letter-spacing: .26em; color: #cfe9ff; font-size: 12px;
     text-transform: uppercase; text-shadow: 0 0 18px rgba(94,230,255,.28); }
@@ -141,12 +136,6 @@
   .syscard__head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
   .syscard__head span { color: var(--accent); letter-spacing: .2em; font-size: 12px; }
   .syscard__head small { color: var(--dim2); letter-spacing: .12em; font-size: 8px; }
-  .syscard__close { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; padding: 0;
-    display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 16px;
-    line-height: 1; color: var(--dim); background: rgba(94,230,255,.04); border: 1px solid var(--line);
-    border-radius: 50%; cursor: pointer; pointer-events: none; }
-  .syscard.on .syscard__close { pointer-events: auto; }
-  .syscard__close:hover { color: var(--accent); border-color: rgba(94,230,255,.45); }
   .syscard__body { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }
   #sysplanet { width: 92px; height: 92px; display: block; animation: sysspin 26s linear infinite; }
   @keyframes sysspin { to { transform: rotate(360deg); } }
@@ -315,17 +304,17 @@
   .intro.title .intro__saturn, .intro.title .intro__boot, .intro.title .loadbar { opacity: 0; transition: opacity .8s ease; }
   .intro.title .intro__logo { font-size: clamp(40px, 9vw, 96px); }
   .intro button { opacity: 0; animation: fadein .6s ease 2.1s forwards; }
-  /* позывной на титуле: имя — подсвеченная строка, правка — рядом с ней */
-  .intro__line .name-edit { color: #cfe9ff; border-bottom: 1px dotted rgba(94,230,255,.45); cursor: text; }
-  .intro__line .name-edit:hover, .intro__line .name-edit:focus-visible {
+  /* позывной: имя — подсвеченная строка и на титуле, и в шапке борта */
+  .name-edit { color: #cfe9ff; border-bottom: 1px dotted rgba(94,230,255,.45); cursor: text; }
+  .name-edit:hover, .name-edit:focus-visible {
     color: var(--accent); border-bottom-color: var(--accent); outline: none; }
-  .intro__line .name-input { -webkit-appearance: none; appearance: none; font: inherit; letter-spacing: inherit;
+  .name-input { -webkit-appearance: none; appearance: none; font: inherit; letter-spacing: inherit;
     color: var(--accent); background: transparent; border: 0; border-bottom: 1px dotted rgba(94,230,255,.55);
     border-radius: 0; padding: 0; margin: 0; width: 1px; outline: none; vertical-align: baseline;
     caret-color: var(--accent); }
-  .intro__line .name-input:focus { border-bottom-style: solid; border-bottom-color: var(--accent); }
-  .intro__line .name-input::placeholder { color: #cfe9ff; opacity: .78; }
-  .intro__line .name-input::selection { background: rgba(94,230,255,.22); color: #eaf7ff; }
+  .name-input:focus { border-bottom-style: solid; border-bottom-color: var(--accent); }
+  .name-input::placeholder { color: #cfe9ff; opacity: .78; }
+  .name-input::selection { background: rgba(94,230,255,.22); color: #eaf7ff; }
   .name-measure { position: absolute; visibility: hidden; pointer-events: none; white-space: pre;
     font: inherit; letter-spacing: inherit; }
   /* кнопка следующего прыжка */
@@ -467,8 +456,9 @@
     :root { --dash-h: calc(clamp(140px, 26vh, 200px) + var(--safe-b)); }
     .status { display: none; }
     .cmdbtn { display: inline-block; }
-    .cmdpanel { top: auto; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r));
-      bottom: calc(8px + var(--safe-b)); width: auto; max-height: 62vh; border-radius: 12px; }
+    .cmdpanel { top: calc(8px + var(--safe-t)); left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r));
+      bottom: 0; width: auto; max-height: none; border-radius: 12px;
+      padding-bottom: calc(10px + var(--safe-b)); }
     .top { top: calc(10px + var(--safe-t)); left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); gap: 6px; }
     .brand { font-size: 12px; letter-spacing: .24em; }
     .brand span { display: none; }
@@ -537,7 +527,7 @@
     .maplegend { display: none; }
     .galaxymap__foot button { margin-left: 0; width: 100%; }
     .lookpanel { align-items: flex-end; }
-    .lookpanel__box { width: 100%; height: 74%; max-height: none; margin: 0;
+    .lookpanel__box { width: 100%; height: calc(100% - var(--safe-t) - 8px); max-height: none; margin: 0;
       border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0;
       box-shadow: 0 -30px 80px rgba(0,0,0,.55); }
     .lookpanel__body { padding: 2px 14px 8px; }
@@ -551,8 +541,9 @@
     :root { --dash-h: calc(clamp(112px, 32vh, 150px) + var(--safe-b)); }
     .status, .chapter { display: none; }
     .cmdbtn { display: inline-block; }
-    .cmdpanel { top: auto; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r));
-      bottom: calc(8px + var(--safe-b)); width: auto; max-height: 62vh; border-radius: 12px; }
+    .cmdpanel { top: calc(10px + var(--safe-t)); left: auto;
+      right: calc(10px + var(--safe-r)); bottom: calc(10px + var(--safe-b));
+      width: min(420px, 60vw); max-height: none; border-radius: 8px; }
     .top { top: calc(8px + var(--safe-t)); left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); gap: 6px; }
     .brand { font-size: 11px; letter-spacing: .22em; }
     .brand span { display: none; }
@@ -621,22 +612,17 @@
   /* Портрет: полоса камер — часть нижней кромки. Фон уходит под home indicator,
      кнопки остаются над ним; сцена видна до самого края. */
   @media (max-width: 760px) and (orientation: portrait) {
-    .foot { gap: 6px; }
-    .foot button { height: 28px; padding: 0 7px; font-size: 8px; display: inline-flex;
-      align-items: center; justify-content: center; }
-    .foot .cmdbtn { width: auto; height: 28px; padding: 0 8px; border-radius: 6px;
-      display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
-    .foot .cmdbtn::before { content: 'БОРТ'; font-size: 8px; letter-spacing: .05em; }
-    .cams button { min-width: 40px; min-height: 40px; padding: 5px 5px;
+    .cams { padding-top: 4px; padding-bottom: 4px; }
+    .cams button { position: relative; min-width: 40px; height: 32px; min-height: 0; padding: 5px 5px;
       display: flex; align-items: center; justify-content: center; }
+    .cams button::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
     body:not(.cam-cockpit) .cams { left: 0; right: 0; bottom: 0; border-radius: 0;
       border-left: 0; border-right: 0; border-bottom: 0;
-      padding: 3px calc(8px + var(--safe-r)) calc(3px + var(--safe-b)) calc(8px + var(--safe-l));
+      padding: 4px calc(8px + var(--safe-r)) calc(4px + var(--safe-b)) calc(8px + var(--safe-l));
       background: rgba(5,10,16,.92);
       -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-    body:not(.cam-cockpit) .jumpbtn { bottom: calc(56px + var(--safe-b)); padding: 8px 12px; font-size: 9px; }
-    body:not(.cam-cockpit) .log { bottom: calc(100px + var(--safe-b)); }
-    .syscard__close { width: 28px; height: 28px; font-size: 17px; }
+    body:not(.cam-cockpit) .jumpbtn { bottom: calc(50px + var(--safe-b)); padding: 8px 12px; font-size: 9px; }
+    body:not(.cam-cockpit) .log { bottom: calc(94px + var(--safe-b)); }
     .cmdpanel__head button { width: 30px; height: 30px; flex: 0 0 30px; font-size: 14px; }
     .lookpanel__head > #lookClose { width: 32px; height: 32px; padding: 0;
       display: inline-flex; align-items: center; justify-content: center; }
@@ -656,9 +642,7 @@
   }
 
   @media (max-width: 360px) and (orientation: portrait) {
-    .foot button { padding: 0 6px; }
-    .foot .cmdbtn { width: 22px; padding: 0; border-radius: 50%; font-size: 11px; }
-    .foot .cmdbtn::before { content: none; }
+    .foot button { padding-left: 4px; padding-right: 4px; }
   }
 </style>
 </head>
@@ -725,7 +709,6 @@
   <div class="syscard__head">
     <span id="scName">LAVE</span>
     <small>ДАННЫЕ О СИСТЕМЕ</small>
-    <button class="syscard__close" id="sysClose" title="Скрыть" aria-label="Скрыть данные о системе">×</button>
   </div>
   <div class="syscard__body">
     <canvas id="sysplanet" width="180" height="180"></canvas>
@@ -764,17 +747,13 @@
 <aside class="cmdpanel" id="cmdpanel">
   <div class="cmdpanel__head" id="cmdHead">
     <div>
-      <span>CMDR <b data-cmdr>JAMESON</b></span>
+      <span>CMDR <span class="name-edit" id="boardCommander" role="button" tabindex="0"
+        title="Изменить позывной" aria-label="Изменить позывной" data-cmdr>JAMESON</span><span class="name-measure" id="boardCommanderMeasure" aria-hidden="true"></span></span>
       <small>БОРТ · СНАРЯЖЕНИЕ И ЖУРНАЛ</small>
     </div>
     <button id="cmdClose" title="Скрыть подробности" aria-label="Скрыть подробности">▴</button>
   </div>
   <div class="cmdpanel__body">
-    <div class="lookrow callsign-row" id="callsignRow">
-      <label for="callsignInput">ПОЗЫВНОЙ</label>
-      <input class="callsign-input" id="callsignInput" type="text" maxlength="12" autocomplete="off"
-             autocapitalize="off" spellcheck="false" value="JAMESON" aria-label="Позывной командира">
-    </div>
     <div class="lookrow">
       <label>КОМАНДИР</label>
       <div id="statusGrid"></div>
@@ -883,8 +862,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 15.12 08:15</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v20</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 15.12 08:47</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v21</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -1025,7 +1004,7 @@
 <div class="hud foot">
   <span class="fps" id="fps" hidden>— FPS</span>
   <span class="seed"><span id="saveMark"></span></span>
-  <button id="cmdBtn" class="cmdbtn" title="Борт командира" aria-label="Борт командира">▾</button>
+  <button id="cmdBtn" class="cmdbtn" title="Борт командира" aria-label="Борт командира">БОРТ</button>
   <button id="lookOpen">ВИД</button>
   <button id="mute">ЗВУК</button>
 </div>
@@ -9108,8 +9087,6 @@
   let COMMANDER = loadCommander();
   function syncCommanderUI() {
     for (const el of document.querySelectorAll('[data-cmdr]')) el.textContent = COMMANDER;
-    const board = byId('callsignInput');
-    if (board && document.activeElement !== board) board.value = COMMANDER;
   }
   function applyCommander(raw) {
     COMMANDER = normCommander(raw) || CMDR_DEFAULT;
@@ -9119,17 +9096,22 @@
     syncCommanderUI();
     return COMMANDER;
   }
-  function measureCommander(v) {
-    const m = byId('commanderMeasure');
+  const CMDR_EDIT = {
+    title: { span: 'titleCommander', input: 'titleCommanderInput', measure: 'commanderMeasure' },
+    board: { span: 'boardCommander', input: 'boardCommanderInput', measure: 'boardCommanderMeasure' }
+  };
+  function measureCommander(v, which) {
+    const m = byId(CMDR_EDIT[which].measure);
     if (!m) return '8ch';
     m.textContent = v || ' ';
     const w = m.getBoundingClientRect().width;
     return Math.max(18, Math.ceil(w) + 2) + 'px';
   }
-  function titleCommanderSpan() {
+  function commanderSpan(which) {
+    const cfg = CMDR_EDIT[which];
     const s = document.createElement('span');
     s.className = 'name-edit';
-    s.id = 'titleCommander';
+    s.id = cfg.span;
     s.setAttribute('role', 'button');
     s.setAttribute('tabindex', '0');
     s.title = 'Изменить позывной';
@@ -9138,34 +9120,37 @@
     s.textContent = COMMANDER;
     return s;
   }
-  let titleCommanderBusy = false;
-  function closeTitleCommander() {
-    const input = byId('titleCommanderInput');
+  let commanderBusy = false;
+  function closeCommander(which) {
+    const cfg = CMDR_EDIT[which];
+    const input = byId(cfg.input);
     if (!input) return;
-    titleCommanderBusy = true;
-    input.replaceWith(titleCommanderSpan());
-    titleCommanderBusy = false;
+    commanderBusy = true;
+    input.replaceWith(commanderSpan(which));
+    commanderBusy = false;
     syncCommanderUI();
   }
-  function commitTitleCommander() {
-    if (titleCommanderBusy) return;
-    const input = byId('titleCommanderInput');
+  function commitCommander(which) {
+    if (commanderBusy) return;
+    const cfg = CMDR_EDIT[which];
+    const input = byId(cfg.input);
     if (!input) return;
     const v = normCommander(input.value);
     if (v) applyCommander(v);
-    closeTitleCommander();
+    closeCommander(which);
   }
-  function cancelTitleCommander() {
-    if (titleCommanderBusy) return;
-    closeTitleCommander();
+  function cancelCommander(which) {
+    if (commanderBusy) return;
+    closeCommander(which);
   }
-  function openTitleCommander() {
-    const span = byId('titleCommander');
+  function openCommander(which) {
+    const cfg = CMDR_EDIT[which];
+    const span = byId(cfg.span);
     if (!span) return;
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'name-input';
-    input.id = 'titleCommanderInput';
+    input.id = cfg.input;
     input.maxLength = 12;
     input.autocomplete = 'off';
     input.autocapitalize = 'off';
@@ -9173,16 +9158,16 @@
     input.setAttribute('aria-label', 'Позывной командира');
     input.value = '';
     input.placeholder = COMMANDER;
-    input.style.width = measureCommander(COMMANDER);
+    input.style.width = measureCommander(COMMANDER, which);
     input.addEventListener('input', () => {
-      input.style.width = measureCommander(input.value || input.placeholder);
+      input.style.width = measureCommander(input.value || input.placeholder, which);
     });
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); commitTitleCommander(); }
-      else if (e.key === 'Escape') { e.preventDefault(); cancelTitleCommander(); }
+      if (e.key === 'Enter') { e.preventDefault(); commitCommander(which); }
+      else if (e.key === 'Escape') { e.preventDefault(); cancelCommander(which); }
       e.stopPropagation();
     });
-    input.addEventListener('blur', commitTitleCommander);
+    input.addEventListener('blur', () => commitCommander(which));
     span.replaceWith(input);
     input.focus();
   }
@@ -9190,36 +9175,27 @@
     const line = byId('introLine');
     if (line) {
       line.addEventListener('click', (e) => {
-        if (e.target && e.target.closest && e.target.closest('#titleCommander')) openTitleCommander();
+        if (e.target && e.target.closest && e.target.closest('#titleCommander')) openCommander('title');
       });
       line.addEventListener('keydown', (e) => {
         if (!e.target || e.target.id !== 'titleCommander') return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault(); e.stopPropagation();
-          openTitleCommander();
+          openCommander('title');
         }
       });
     }
-    const board = byId('callsignInput');
-    if (board) {
-      let before = COMMANDER;
-      board.addEventListener('focus', () => { before = COMMANDER; });
-      board.addEventListener('input', () => {
-        applyCommander(normCommander(board.value) || CMDR_DEFAULT);
+    const head = byId('cmdHead');
+    if (head) {
+      head.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('#boardCommander')) openCommander('board');
       });
-      board.addEventListener('blur', () => {
-        applyCommander(normCommander(board.value) || CMDR_DEFAULT);
-        board.value = COMMANDER;
-      });
-      board.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); board.blur(); }
-        else if (e.key === 'Escape') {
-          e.preventDefault();
-          applyCommander(before);
-          board.value = COMMANDER;
-          board.blur();
+      head.addEventListener('keydown', (e) => {
+        if (!e.target || e.target.id !== 'boardCommander') return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault(); e.stopPropagation();
+          openCommander('board');
         }
-        e.stopPropagation();
       });
     }
   }
@@ -9409,12 +9385,11 @@
     if (b) switchLookTab(b.dataset.tab);
   });
   byId('statusToggle').addEventListener('click', () => openCmd(!byId('cmdpanel').classList.contains('on')));
-  byId('cmdHead').addEventListener('click', () => openCmd(false));
-  byId('cmdBtn').addEventListener('click', () => openCmd(!byId('cmdpanel').classList.contains('on')));
-  byId('sysClose').addEventListener('click', () => {
-    byId('syscard').classList.remove('on');
-    clearTimeout(sysCardTimer);
+  byId('cmdHead').addEventListener('click', (e) => {
+    if (e.target && e.target.closest && (e.target.closest('#boardCommander') || e.target.closest('.name-input'))) return;
+    openCmd(false);
   });
+  byId('cmdBtn').addEventListener('click', () => openCmd(!byId('cmdpanel').classList.contains('on')));
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
     document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   }
@@ -9644,14 +9619,18 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const pad = 54;
-    const X = (p) => pad + p.x * (W - pad * 2);
-    const Y = (p) => pad + p.y * (H - pad * 2);
+    /* Карта — квадрат по центру: одна шкала по обеим осям, клетки квадратные,
+       в портрете и ландшафте вид не растягивается. */
+    const span = Math.max(80, Math.min(W, H) - pad * 2);
+    const ox = (W - span) / 2, oy = (H - span) / 2;
+    const X = (p) => ox + p.x * span;
+    const Y = (p) => oy + p.y * span;
     g.strokeStyle = 'rgba(94,230,255,.055)';
     g.lineWidth = 1;
     for (let i = 0; i <= 10; i++) {
-      const x = pad + (i / 10) * (W - pad * 2), y = pad + (i / 10) * (H - pad * 2);
-      g.beginPath(); g.moveTo(x, pad); g.lineTo(x, H - pad); g.stroke();
-      g.beginPath(); g.moveTo(pad, y); g.lineTo(W - pad, y); g.stroke();
+      const x = ox + (i / 10) * span, y = oy + (i / 10) * span;
+      g.beginPath(); g.moveTo(x, oy); g.lineTo(x, oy + span); g.stroke();
+      g.beginPath(); g.moveTo(ox, y); g.lineTo(ox + span, y); g.stroke();
     }
     const route = map.route || [];
     if (route.length > 1) {
@@ -9667,11 +9646,10 @@
     const dst = map.systems.find((s) => s.dest);
     /* круг дальности: 1 клетка карты = 0.4 св. года */
     if (cur && map.reach > 0) {
-      const rx = (map.reach / 0.4) / 255 * (W - pad * 2);
-      const ry = (map.reach / 0.4) / 127 * (H - pad * 2);
+      const rr = (map.reach / 0.4) / 255 * span;
       g.strokeStyle = 'rgba(94,230,255,.32)';
       g.setLineDash([4, 6]);
-      g.beginPath(); g.ellipse(X(cur), Y(cur), rx, ry, 0, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(X(cur), Y(cur), rr, 0, Math.PI * 2); g.stroke();
       g.setLineDash([]);
     }
     if (cur && dst) {
@@ -9712,7 +9690,7 @@
         g.font = key ? (compact ? '9px ui-monospace, SFMono-Regular, Menlo, monospace' : '10px ui-monospace, SFMono-Regular, Menlo, monospace') : '8px ui-monospace, SFMono-Regular, Menlo, monospace';
         const tw = g.measureText(label).width;
         let lx = x + (key ? 8 : 5);
-        if (lx + tw > W - 8) lx = x - 8 - tw;
+        if (lx + tw > ox + span - 8) lx = x - 8 - tw;
         g.fillStyle = s.current ? '#eaf7ff' : s.plan ? '#ffd23f' : s.dest ? '#ffd23f' : key ? 'rgba(150,200,220,.8)' : 'rgba(90,110,135,.35)';
         g.fillText(label, lx, y - (key ? 8 : 6));
       }
@@ -9726,8 +9704,8 @@
       const tw = g.measureText(txt).width;
       const bw = tw + 12, bh = 18;
       let bx = X(dst) + 10, by = Y(dst) + 20;
-      if (bx + bw > W - 8) bx = X(dst) - 10 - bw;
-      if (by + bh > H - pad + 8) by = Y(dst) - 14 - bh;
+      if (bx + bw > ox + span - 8) bx = X(dst) - 10 - bw;
+      if (by + bh > oy + span - 8) by = Y(dst) - 14 - bh;
       g.strokeStyle = 'rgba(255,210,63,.32)';
       g.lineWidth = 1;
       g.beginPath(); g.moveTo(X(dst), Y(dst) + 4); g.lineTo(bx + 6, by); g.stroke();
