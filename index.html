@@ -862,8 +862,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 15.12 13:34</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v22</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 15.12 14:21</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v23</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -3870,19 +3870,26 @@
 
   /* Корабли на рынке: командир меняет их сам, по деньгам. Сдаёт старый
      с потерей, берёт следующий. Наблюдатель только видит новый корпус. */
-  /* speed/turn — flight characteristics из Elite-A (new_details):
-     максимальная скорость и максимальный roll/pitch rate. Transporter в
-     Elite-A не продавался: скорость — из оригинального блупринта
-     (10 при 28 у Cobra Mk III) в шкале Elite-A, манёвренность — как у
-     тяжёлых корпусов. */
+  /* speed/turn и guns/missilesMax — характеристики корпуса из Elite-A
+     (new_details). Transporter в Elite-A не продавался: скорость — из
+     оригинального блупринта (10 при 28 у Cobra Mk III) в шкале Elite-A,
+     манёвр — как у тяжёлых, оружие — как у Кобры, чтобы корпус оставался
+     играбельным. */
   const SHIP_CATALOG = [
-    { name: 'Cobra Mk III', price: 900,  cargo: 20, scale: 4.8, range: 7.0,  speed: 42, turn: 239 },
-    { name: 'Boa',          price: 1500, cargo: 30, scale: 5.4, range: 9.0,  speed: 36, turn: 191 },
-    { name: 'Asp Mk II',    price: 1800, cargo: 16, scale: 4.2, range: 12.5, speed: 60, turn: 223 },
-    { name: 'Moray',        price: 2600, cargo: 24, scale: 4.6, range: 8.0,  speed: 38, turn: 239 },
-    { name: 'Python',       price: 15000, cargo: 40, scale: 5.2, range: 8.0, speed: 30, turn: 175 },
-    { name: 'Anaconda',     price: 22000, cargo: 70, scale: 8.4, range: 10.0, speed: 21, turn: 175 },
-    { name: 'Transporter',  price: 80000, cargo: 60, scale: 7.2, range: 7.0,  speed: 15, turn: 175 }
+    { name: 'Cobra Mk III', price: 900,  cargo: 20, scale: 4.8, range: 7.0,  speed: 42, turn: 239,
+      guns: { pulse: 18, beam: 143, military: 152, mining: 50 }, missilesMax: 4 },
+    { name: 'Boa',          price: 1500, cargo: 30, scale: 5.4, range: 9.0,  speed: 36, turn: 191,
+      guns: { pulse: 20, beam: 142, military: 152, mining: 50 }, missilesMax: 6 },
+    { name: 'Asp Mk II',    price: 1800, cargo: 16, scale: 4.2, range: 12.5, speed: 60, turn: 223,
+      guns: { pulse: 16, beam: 145, military: 159, mining: 12 }, missilesMax: 1 },
+    { name: 'Moray',        price: 2600, cargo: 24, scale: 4.6, range: 8.0,  speed: 38, turn: 239,
+      guns: { pulse: 16, beam: 143, military: 150, mining: 25 }, missilesMax: 2 },
+    { name: 'Python',       price: 15000, cargo: 40, scale: 5.2, range: 8.0, speed: 30, turn: 175,
+      guns: { pulse: 24, beam: 146, military: 155, mining: 50 }, missilesMax: 4 },
+    { name: 'Anaconda',     price: 22000, cargo: 70, scale: 8.4, range: 10.0, speed: 21, turn: 175,
+      guns: { pulse: 28, beam: 144, military: 127, mining: 50 }, missilesMax: 16 },
+    { name: 'Transporter',  price: 80000, cargo: 60, scale: 7.2, range: 7.0,  speed: 15, turn: 175,
+      guns: { pulse: 18, beam: 143, military: 152, mining: 50 }, missilesMax: 4 }
   ];
   const SHIP_SPEED_REF = 42;  /* Cobra Mk III */
   const SHIP_TURN_REF = 239;
@@ -3904,6 +3911,31 @@
     'Thargoid': { speed: 59, turn: 191 },
     'Thargon': { speed: 45, turn: 239 },
     'Cougar': { speed: 60, turn: 223 }
+  };
+  /* Оружие NPC — из оригинальных блупринтов (Laser power / Missiles),
+     а не из new_details: у игрока свои характеристики корпуса. */
+  const NPC_ARM = {
+    'Adder': { laser: 2, missiles: 0 },
+    'Anaconda': { laser: 7, missiles: 7 },
+    'Asp Mk II': { laser: 5, missiles: 1 },
+    'Boa': { laser: 3, missiles: 4 },
+    'Cobra Mk I': { laser: 2, missiles: 2 },
+    'Cobra Mk III': { laser: 2, missiles: 3 },
+    'Constrictor': { laser: 6, missiles: 4 },
+    'Fer-de-Lance': { laser: 2, missiles: 2 },
+    'Gecko': { laser: 2, missiles: 0 },
+    'Krait': { laser: 2, missiles: 0 },
+    'Mamba': { laser: 2, missiles: 2 },
+    'Moray': { laser: 2, missiles: 0 },
+    'Python': { laser: 3, missiles: 3 },
+    'Shuttle': { laser: 0, missiles: 0 },
+    'Sidewinder': { laser: 2, missiles: 0 },
+    'Thargoid': { laser: 2, missiles: 6 },
+    'Thargon': { laser: 2, missiles: 0 },
+    'Transporter': { laser: 0, missiles: 0 },
+    'Viper': { laser: 2, missiles: 1 },
+    'Worm': { laser: 1, missiles: 0 },
+    'Cougar': { laser: 6, missiles: 4 }
   };
   const TRADE_IN = 0.65;
   const GEAR_CATALOG = [
@@ -4032,6 +4064,33 @@
       turn: (s && s.turn ? s.turn : SHIP_TURN_REF) / SHIP_TURN_REF
     };
   }
+  /* Сила лазера корпуса из new_details: младшие 7 бит — power, доля к
+     Кобре; выброс источника (Анаконда: military=127) ограничен 1.5,
+     чтобы не ломать бой. */
+  function shipGunPower(name, type) {
+    const s = SHIP_CATALOG.find((x) => x.name === name);
+    const g = s && s.guns ? s.guns[type] : 0;
+    return g ? (g & 127) : 0;
+  }
+  function shipLaserK(name, type) {
+    const ref = shipGunPower('Cobra Mk III', type);
+    const cur = shipGunPower(name, type);
+    if (!(ref > 0) || !(cur > 0)) return 1;
+    return clamp(cur / ref, 0.75, 1.5);
+  }
+  function shipMissileMax(name) {
+    const s = SHIP_CATALOG.find((x) => x.name === name);
+    return s && s.missilesMax != null ? Math.max(0, s.missilesMax) : 4;
+  }
+  function npcArm(name) {
+    const a = NPC_ARM[name];
+    return { laser: a ? a.laser : 0, missiles: a ? a.missiles : 0 };
+  }
+  /* Урон NPC: power 2 — нынешняя база пиратов; +25% за единицу power. */
+  function npcLaserK(power) {
+    if (!(power > 0)) return 0;
+    return clamp(1 + (power - 2) * 0.25, 0.75, 2.25);
+  }
 
   window.EliteStory = {
     WORLD_DEFAULT: Object.assign({}, WORLD_DEFAULT),
@@ -4122,6 +4181,7 @@
           missiles: 3, fuel: 7.0, cash: 100.0, kills: 0, cargo: null, legal: 'CLEAN'
         },
         playerShip: 'Cobra Mk III', playerMesh: null, shipValue: 900, shipScale: SHIP_SCALE,
+        missilesMax: 4,
         cargoMax: 20, baseCargo: 20, fuelMax: 7.0,
         gear: {
           cargoBay: false, ecm: false, laser: 'pulse', scoop: false, escape: false,
@@ -5554,8 +5614,9 @@
            по камню. Без него командир пилит породу обычным лазером с носа,
            и это заметно дольше. */
         const mineType = S.gear.mining ? 'mining' : (S.gear.mounts.front || 'pulse');
-        const breakAt = mineType === 'mining' ? 5.5
+        const baseAt = mineType === 'mining' ? 5.5
           : mineType === 'military' ? 7.5 : mineType === 'beam' ? 8.5 : 10;
+        const breakAt = baseAt / shipLaserK(S.playerShip, mineType);
         S.mine = { t: 0, hit: 0, broken: false, chunks: [], type: mineType, breakAt };
         sound('mining');
       }
@@ -5711,7 +5772,7 @@
         const cash = S.ship.cash;
         const saving = savingForDrive();
         /* ракеты — расходник, их берут на любой станции */
-        if (!saving && S.ship.missiles < 4 && cash > 80 && rng() < 0.35) {
+        if (!saving && S.ship.missiles < (S.missilesMax || 4) && cash > 80 && rng() < 0.35) {
           S.ship.missiles++;
           S.ship.cash -= 30;
           say('Куплена ракета: 30 CR. В подвеске ' + S.ship.missiles + '.', 'info');
@@ -5812,6 +5873,13 @@
         S.cargoMax = next.cargo + (S.gear.cargoBay ? 15 : 0);
         S.fuelMax = shipRange(next.name);
         S.ship.fuel = S.fuelMax;
+        S.missilesMax = next.missilesMax;
+        let soldMissiles = 0;
+        if (S.ship.missiles > S.missilesMax) {
+          soldMissiles = (S.ship.missiles - S.missilesMax) * 15;
+          S.ship.missiles = S.missilesMax;
+          S.ship.cash += soldMissiles;
+        }
         S.lastTradeChapter = S.chapter;
         S.shipPlan = null;
         /* На новом корпусе креплений может быть меньше. Снятые лазеры
@@ -5830,6 +5898,7 @@
         showBanner(next.name.toUpperCase(), 'новый корабль');
         say('Стапель ' + S.sys.name + ': ' + prev + ' сдана за ' + tradeIn + ' CR, куплен ' + next.name + ' за ' + next.price + ' CR.', 'good');
         say('Трюм ' + next.cargo + ' т. Баланс ' + Math.round(S.ship.cash) + ' CR.', 'info');
+        if (soldMissiles) say('Лишние ракеты сданы: +' + soldMissiles + ' CR.', 'info');
         if (sold) say('Лазеры с лишних креплений сданы: +' + sold + ' CR.', 'info');
         sound('load');
       }
@@ -5934,10 +6003,11 @@
         if (p.hp <= 0) destroyPirate(p);
       }
 
-      function fireLaser(from, to, color, dmg, target, owner, life, kind) {
+      function fireLaser(from, to, color, dmg, target, owner, life, kind, weight) {
         S.lasers.push({
           a: from.slice(), b: to.slice(), t: 0, life: life || 0.14, color,
-          owner: owner || 'enemy', kind: kind || 'pulse'
+          owner: owner || 'enemy', kind: kind || 'pulse',
+          weight: weight == null ? 1 : weight
         });
         if (target && rng() < 0.72) {
           if (target === S.ship) {
@@ -5965,11 +6035,13 @@
         for (let i = 0; i < n; i++) {
           const m = pick(rng, MESH.pirate);
           const f = shipFlight(m.name);
+          const arm = npcArm(m.name);
           const base = add(S.ship.pos, [rnd(rng,-90,90), rnd(rng,-40,40), rnd(rng,-160,-90)]);
           S.pirates.push({
             name: m.name, mesh: m.mesh, pos: base, vel: [0,0,0], yaw: 0, pitch: 0, roll: 0,
             hp: 105, maxHp: 105, fire: 0.6 + rng(), seed: rng() * TAU, missileCd: 3 + rng() * 5,
             breakT: 0, breakDir: [0,0,1], speed: 52 * f.speed,
+            missiles: arm.missiles, laser: arm.laser, laserK: npcLaserK(arm.laser),
             agility: (1.55 + rng() * 0.1) * f.turn
           });
         }
@@ -5982,6 +6054,7 @@
         S.ship.missileCd = 7;
         const base = add(S.ship.pos, [rnd(mrng, -70, 70), rnd(mrng, -25, 25), rnd(mrng, -150, -100)]);
         const f = shipFlight('Constrictor');
+        const arm = npcArm('Constrictor');
         S.pirates.push({
           name: 'Constrictor', mesh: shipMesh('Constrictor'), pos: base, vel: [0, 0, 0],
           yaw: 0, pitch: 0, roll: 0,
@@ -5989,6 +6062,7 @@
           ecm: true, ecmCd: 3.5, fire: 0.7 + mrng(), seed: mrng() * TAU,
           missileCd: 4 + mrng() * 4, breakT: 0, breakDir: [0, 0, 1],
           speed: 52 * f.speed, agility: (1.25 + mrng() * 0.1) * f.turn,
+          missiles: arm.missiles, laser: arm.laser, laserK: npcLaserK(arm.laser),
           mission: 'constrictor',
           color: [0.82, 0.95, 1], scale: 4.8, shieldFlash: 0
         });
@@ -6049,8 +6123,9 @@
         }
         const L = m.L;
         const from = mountPosition(mount, b);
-        const dmg = L.dmg[0] + rng() * (L.dmg[1] - L.dmg[0]);
-        fireLaser(from, target.pos, L.color, dmg, target, 'ship', L.life, m.type);
+        const lk = shipLaserK(S.playerShip, m.type);
+        const dmg = (L.dmg[0] + rng() * (L.dmg[1] - L.dmg[0])) * lk;
+        fireLaser(from, target.pos, L.color, dmg, target, 'ship', L.life, m.type, lk);
         S.mountCd[mount] = L.cd[0] + (L.cd[1] > L.cd[0] ? rng() * (L.cd[1] - L.cd[0]) : 0);
         S.ship.laserHeat = Math.min(255, S.ship.laserHeat + L.heat);
         S.mountShots[mount] = (S.mountShots[mount] || 0) + 1;
@@ -6094,11 +6169,15 @@
           const safe = S.sys && S.sys.station && len(sub(p.pos, S.sys.station.pos)) < 420;
           if (!safe && p.fire <= 0 && S.phase === 'combat' && align > 0.85 && dist < 300) {
             p.fire = 0.7 + rng() * 1.2;
-            fireLaser(add(p.pos, mul(forward(p), 2.4)), S.ship.pos, [1, 0.32, 0.22], 3 + rng() * 4.5, S.ship, 'enemy');
+            const k = p.laserK == null ? 1 : p.laserK;
+            fireLaser(add(p.pos, mul(forward(p), 2.4)), S.ship.pos, [1, 0.32, 0.22],
+              (3 + rng() * 4.5) * k, S.ship, 'enemy', undefined, undefined, k);
           }
           p.missileCd -= dt;
-          if (!safe && p.missileCd <= 0 && S.phase === 'combat' && p.hp < p.maxHp * 0.65 && dist > 35 && dist < 320) {
+          if (!safe && p.missileCd <= 0 && (p.missiles || 0) > 0 &&
+              S.phase === 'combat' && p.hp < p.maxHp * 0.65 && dist > 35 && dist < 320) {
             p.missileCd = 14 + rng() * 6;
+            p.missiles--;
             launchMissile(p);
           }
         }
@@ -7200,13 +7279,14 @@
         const shipName = shipDef ? shipDef.name
           : ((typeof c.ship === 'string' && c.ship) ? c.ship : 'Cobra Mk III');
         S.fuelMax = shipRange(shipName);
+        S.missilesMax = shipMissileMax(shipName);
         sh.cash = RANDOM ? Math.round(40 + rng() * 960) : num(c.cash, 100);
         sh.fuel = clamp(num(c.fuel, S.fuelMax), 0, S.fuelMax);
         sh.hull = clamp(num(c.hull, 100), 0, 100);
         sh.shieldF = clamp(num(c.shieldF, 100), 0, 100);
         sh.shieldA = clamp(num(c.shieldA, 100), 0, 100);
         sh.energy = clamp(num(c.energy, 100), 0, 100);
-        sh.missiles = Math.max(0, Math.round(num(c.missiles, 3)));
+        sh.missiles = clamp(Math.round(num(c.missiles, 3)), 0, S.missilesMax);
         sh.kills = Math.max(0, Math.round(num(c.kills, 0)));
         S.lastRank = rank();
         sh.cabin = 21;
@@ -7604,18 +7684,19 @@
            «молния», которую легко принять за чужой источник света. */
         for (const l of S.lasers) {
           const k = l.t / l.life;
+          const w = l.weight == null ? 1 : l.weight;
           if (view === 'cockpit' && l.owner !== 'ship') {
             const headK = Math.min(0.65, k * 3.6);
             const backK = Math.max(0, headK - 0.07);
             const hp = lerp3(l.a, l.b, headK);
             const tp = lerp3(l.a, l.b, backK);
-            dyn.push({ line: [tp, hp], color: l.color, alpha: 0.9 * (1 - k) + 0.15 });
-            sprites.push({ pos: hp, size: 0.9, color: l.color, alpha: 0.7 * (1 - k), core: 0.75 });
+            dyn.push({ line: [tp, hp], color: l.color, alpha: (0.9 * (1 - k) + 0.15) * (0.85 + 0.15 * w) });
+            sprites.push({ pos: hp, size: 0.9 * (0.85 + 0.15 * w), color: l.color, alpha: 0.7 * (1 - k), core: 0.75 });
             continue;
           }
           const beam = l.kind === 'beam' || l.kind === 'military';
           const b = lerp3(l.a, l.b, beam ? 1 : Math.min(1, k * 3));
-          const alpha = beam ? 0.62 + 0.28 * (1 - k) : 0.9 * (1 - k) + 0.15;
+          const alpha = (beam ? 0.62 + 0.28 * (1 - k) : 0.9 * (1 - k) + 0.15) * (0.85 + 0.15 * w);
           dyn.push({ line: [l.a, b], color: l.color, alpha });
           /* Сплошной луч толще импульса: два подкраевых луча вокруг оси.
              Ширина — мировые единицы, поэтому на дистанции боя читается
@@ -7625,12 +7706,12 @@
             let sv = crs(dir, UP);
             if (len(sv) < 0.01) sv = crs(dir, [1, 0, 0]);
             sv = unit(sv);
-            const off = l.kind === 'military' ? 0.16 : 0.11;
+            const off = (l.kind === 'military' ? 0.16 : 0.11) * (0.8 + 0.2 * w);
             dyn.push({ line: [add(l.a, mul(sv, off)), add(b, mul(sv, off))], color: l.color, alpha: alpha * 0.34 });
             dyn.push({ line: [add(l.a, mul(sv, -off)), add(b, mul(sv, -off))], color: l.color, alpha: alpha * 0.34 });
-            sprites.push({ pos: b, size: 0.95, color: l.color, alpha: 0.72 * (1 - k), core: 0.8 });
+            sprites.push({ pos: b, size: 0.95 * (0.85 + 0.15 * w), color: l.color, alpha: 0.72 * (1 - k), core: 0.8 });
           } else {
-            sprites.push({ pos: b, size: 0.7, color: l.color, alpha: 0.55 * (1 - k), core: 0.6 });
+            sprites.push({ pos: b, size: 0.7 * (0.85 + 0.15 * w), color: l.color, alpha: 0.55 * (1 - k), core: 0.6 });
           }
         }
         /* ракеты: короткий дымный след и яркая точка */
@@ -7874,7 +7955,7 @@
           roll: sh.roll, pitch: sh.pitch,
           shieldF: Math.round(sh.shieldF), shieldA: Math.round(sh.shieldA),
           energy: Math.round(sh.energy), laserHeat: Math.round(sh.laserHeat),
-          cabin: Math.round(sh.cabin), missiles: sh.missiles,
+          cabin: Math.round(sh.cabin), missiles: sh.missiles, missilesMax: S.missilesMax || 4,
           ecmReady: S.gear.ecm && S.ecmCd <= 0, ecmActive: !!S.ecm, ecmOwned: S.gear.ecm, ecmCd: Math.round(S.ecmCd),
           ecmPulse: S.ecm ? Math.max(0, 1 - S.ecm.t / S.ecm.life) : 0,
           warning: S.missiles.length ? 'РАКЕТА · ECM'
@@ -8523,6 +8604,8 @@
         S.cargoMax = def.cargo + (S.gear.cargoBay ? 15 : 0);
         S.fuelMax = shipRange(def.name);
         S.ship.fuel = S.fuelMax;
+        S.missilesMax = shipMissileMax(def.name);
+        if (S.ship.missiles > S.missilesMax) S.ship.missiles = S.missilesMax;
         S.shipPlan = null;
         fixMounts();
         forceShot('ship', 6);
@@ -8677,6 +8760,12 @@
         getWorld() { return Object.assign({}, S.world); },
         debugState() {
           const fl = shipFlight(S.playerShip);
+          const gs = {
+            pulse: +shipLaserK(S.playerShip, 'pulse').toFixed(3),
+            beam: +shipLaserK(S.playerShip, 'beam').toFixed(3),
+            military: +shipLaserK(S.playerShip, 'military').toFixed(3),
+            mining: +shipLaserK(S.playerShip, 'mining').toFixed(3)
+          };
           return {
             phase: S.phase, chapter: S.chapter, galaxy: S.galaxy, jumps: S.jumps, dockSeq: S.dockSeq,
             debugTouched: !!S.debugTouched,
@@ -8684,7 +8773,8 @@
             mountShots: Object.assign({}, S.mountShots),
             dockDepth: +(S.dockDepth || 0).toFixed(1), dockFade: +(S.dockFade || 0).toFixed(2),
             jumpsInGalaxy: S.jumpsInGalaxy, ship: S.playerShip, cash: Math.round(S.ship.cash),
-            flight: { speed: +fl.speed.toFixed(3), turn: +fl.turn.toFixed(3) },
+            flight: { speed: +fl.speed.toFixed(3), turn: +fl.turn.toFixed(3), guns: gs },
+            missiles: S.ship.missiles, missilesMax: S.missilesMax || 4,
             shipVel: +len(S.ship.vel).toFixed(1),
             system: S.sys && S.sys.name, cargo: S.ship.cargo, traffic: S.traffic.length, hints: S.raxxlaHints,
             rumor: S.rumor ? S.rumor.i : 0, seenRaxxla: S.seenRaxxla,
@@ -8777,7 +8867,9 @@
             episode: S.episode ? S.episode.kind : null,
             pirates: S.pirates.map((p) => ({
               pos: p.pos, hp: p.hp, name: p.name, shield: p.shield || 0,
-              speed: +(p.speed || 0).toFixed(1), agility: +(p.agility || 0).toFixed(2)
+              speed: +(p.speed || 0).toFixed(1), agility: +(p.agility || 0).toFixed(2),
+              laser: p.laser || 0, laserK: +((p.laserK == null ? 1 : p.laserK)).toFixed(2),
+              missiles: p.missiles || 0
             }))
           };
         },
@@ -9999,7 +10091,8 @@
       ['ТРЮМ', h.cargo ? (h.cargo.tons + '/' + h.cargoMax + ' Т') : ('0/' + h.cargoMax + ' Т')],
       ['ЗАПИСЬ', (h.legal || 'CLEAN') + ' (' + (h.fist || 0) + ')'],
       ...slots.map((m) => [mountLabel[m] || ('ПУШКА · ' + String(m).toUpperCase()), laserName(mounts[m])]),
-      ['РАКЕТЫ', String(h.missiles == null ? 0 : h.missiles) + '/4']
+      ['РАКЕТЫ', String(h.missiles == null ? 0 : h.missiles) + '/' +
+        String(h.missilesMax == null ? 4 : h.missilesMax)]
     ];
     byId('statusGrid').innerHTML = rows.map(([k, v]) =>
       '<div class="row small"><span>' + k + '</span><b>' + escapeHtml(v) + '</b></div>').join('');
