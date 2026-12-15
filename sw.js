@@ -1,6 +1,6 @@
 /* ELITE · история одного рейса — офлайн-оболочка.
    Меняй CACHE при выкладке новой версии. */
-const CACHE = 'elite-q7m2x9-v25';
+const CACHE = 'elite-q7m2x9-v26';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',

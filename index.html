@@ -1021,8 +1021,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 15.12 20:27</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v25</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 15.12 20:51</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v26</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -4603,9 +4603,44 @@
         const i = SHIP_CATALOG.findIndex((s) => s.name === S.playerShip);
         return i >= 0 && i + 1 < SHIP_CATALOG.length ? SHIP_CATALOG[i + 1] : null;
       }
-      /* Куда лететь за следующим корпусом: ближайший достижимый мир,
-         чей стапель тянет этот корпус. Для слуха деньги не важны; для
-         плана — капитан должен быть близок к сумме. */
+      /* Ближайший по прыжкам мир, чей стапель тянет нужный корпус.
+         Карта прыжков — по тому же запасу хода, что у routeHop; возвращаем
+         цель, первый прыжок и число прыжков. */
+      function yardRoute(minTier) {
+        const here = S.sys ? S.sys.name : null;
+        if (!here) return null;
+        const names = systemNames();
+        const range = routeRange();
+        const prev = new Map([[here, null]]);
+        let frontier = [here];
+        let hops = 0;
+        while (frontier.length) {
+          hops++;
+          const next = [];
+          for (const cur of frontier) {
+            for (const n of names) {
+              if (prev.has(n)) continue;
+              if (distanceLy(cur, n) > range + 0.01) continue;
+              prev.set(n, cur);
+              next.push(n);
+            }
+          }
+          const yards = next.filter((n) => stapelTier(n) >= minTier);
+          if (yards.length) {
+            yards.sort((a, b) => distanceLy(here, a) - distanceLy(here, b));
+            const target = yards[0];
+            let hop = target;
+            while (prev.get(hop) && prev.get(hop) !== here) hop = prev.get(hop);
+            return { target, hop, hops };
+          }
+          frontier = next;
+        }
+        return null;
+      }
+      /* Куда лететь за следующим корпусом: ближайший стапель, до которого
+         можно добраться цепочкой прыжков. Для слуха деньги не важны; для
+         плана — капитан должен быть близок к сумме. Первый прыжок ведёт
+         к цели, сама цель может быть в нескольких прыжках. */
       function stapelPlan(forRumor) {
         const W = S.world;
         if (!W.on || !W.ships || S.chapter < 2) return null;
@@ -4619,15 +4654,12 @@
         if (!forRumor && S.ship.cash < cost * 0.55) return null;
         const here = S.sys ? S.sys.name : null;
         if (!here) return null;
-        let best = null;
-        for (const n of systemNames()) {
-          if (n === here) continue;
-          const d = distanceLy(here, n);
-          if (d > S.ship.fuel + 0.01) continue;
-          if (stapelTier(n) < idx) continue;
-          if (!best || d < best.dist) best = { system: n, hull: next, cost, dist: d };
-        }
-        return best;
+        const route = yardRoute(idx);
+        if (!route) return null;
+        return {
+          system: route.target, hop: route.hop, hops: route.hops,
+          hull: next, cost, dist: distanceLy(here, route.target)
+        };
       }
       function galaxyEveryN() {
         return clamp(S.world.galaxyEvery == null ? 8 : S.world.galaxyEvery, 4, 20);
@@ -4709,9 +4741,10 @@
         const mTarget = missionTarget();
         const mHop = mTarget ? routeHop(mTarget) : null;
         S.missionHop = mHop;
+        const shipHop = S.shipPlan ? (S.shipPlan.hop || S.shipPlan.system) : null;
         const plan = mHop ? { system: mHop, forced: true, kind: 'mission' }
           : (S.galaxyPlan ? { system: S.galaxyPlan.system, forced: true, kind: 'galaxy' }
-            : (S.shipPlan ? { system: S.shipPlan.system, forced: false, kind: 'ship' } : null));
+            : (S.shipPlan ? { system: shipHop, forced: true, kind: 'ship' } : null));
         const planDest = plan ? plan.system : null;
         const cands = [];
         for (const c of MARKET_ITEMS) {
@@ -4726,8 +4759,8 @@
             if (sale > cost) cands.push({ name: c.name, dest: n, cost, sale, dist: d });
           }
         }
-        /* Капитан, который собрался за корпусом, выбирает груз до мира
-           со стапелем, а не самую выгодную маржу: иначе план остаётся
+        /* Капитан, который собрался за корпусом, выбирает груз до первого
+           прыжка к стапелю, а не самую выгодную маржу: иначе план остаётся
            слухом. */
         const tonsFor = (c) => Math.max(1, Math.min(S.cargoMax, here[c.name].qty, 5 + Math.floor(rng() * 13)));
         if (planDest) {
@@ -7177,8 +7210,13 @@
           }
           say('Погрузка: ' + tons + ' т ' + load.name.toLowerCase() + ' по ' + price.toFixed(1) + ' CR.', 'info');
           if (load.dest !== S.from) say('Курс на ' + load.dest + ': там ' + load.sale.toFixed(1) + ' CR/т.', 'info');
-          if (S.shipPlan && load.dest === S.shipPlan.system) {
-            say('Курс на ' + load.dest + ': там на стапеле ' + S.shipPlan.hull.name + '.', 'info');
+          if (S.shipPlan && load.dest === (S.shipPlan.hop || S.shipPlan.system)) {
+            if ((S.shipPlan.hop || S.shipPlan.system) === S.shipPlan.system) {
+              say('Курс на ' + load.dest + ': там на стапеле ' + S.shipPlan.hull.name + '.', 'info');
+            } else {
+              say('Курс на ' + load.dest + ': первый прыжок к стапелю ' +
+                S.shipPlan.system + ' за ' + S.shipPlan.hull.name + '.', 'info');
+            }
           }
         } else {
           const others = systemNames().filter((n) => n !== S.sys.name && distanceLy(S.sys.name, n) <= 7);
@@ -9426,6 +9464,8 @@
             stapelTier: S.sys && S.sys.info ? S.sys.info.stapelTier : -1,
             shipIdx: SHIP_CATALOG.findIndex((x) => x.name === S.playerShip),
             shipPlan: S.shipPlan ? S.shipPlan.system : null,
+            shipHop: S.shipPlan ? (S.shipPlan.hop || S.shipPlan.system) : null,
+            shipPlanHops: S.shipPlan ? (S.shipPlan.hops || 1) : 0,
             cougar: !!S.cougar
           };
         },
@@ -10470,7 +10510,7 @@
       } else {
         g.beginPath(); g.arc(x, y, s.current ? 4 : 2.4, 0, Math.PI * 2); g.fill();
       }
-      if (s.yard) {
+      if (s.yard || s.plan) {
         g.strokeStyle = s.plan ? '#ffd23f' : 'rgba(120,220,255,.55)';
         g.lineWidth = 1;
         g.strokeRect(x - 3.4, y - 3.4, 6.8, 6.8);
