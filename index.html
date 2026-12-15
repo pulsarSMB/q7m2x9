@@ -259,20 +259,152 @@
   .incoming__line { font-size: clamp(11px, 1.35vw, 13.5px); line-height: 1.75; letter-spacing: .06em;
     white-space: pre-wrap; margin: 5px 0; }
   .incoming__hint { color: var(--dim2); font-size: 9px; letter-spacing: .14em; margin-top: 26px; }
-  .trumbles { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
-  .trumble { position: absolute; width: 18px; height: 14px; border-radius: 50% 50% 45% 45%;
-    background: radial-gradient(circle at 35% 30%, #fff6d8, #ffd37a 45%, #b5772b 100%);
-    box-shadow: 0 0 10px rgba(255,210,120,.35), inset -2px -2px 3px rgba(80,40,0,.35);
-    opacity: .85; animation: trumble-crawl 7s ease-in-out infinite alternate; }
-  .trumble::before, .trumble::after { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%;
-    background: #2a1d10; top: 5px; }
-  .trumble::before { left: 4px; }
-  .trumble::after { right: 4px; }
-  @keyframes trumble-crawl {
-    0% { transform: translate(0, 0) rotate(-8deg); }
-    50% { transform: translate(14px, -9px) rotate(10deg); }
-    100% { transform: translate(-10px, 6px) rotate(-4deg); }
+  /* 1984-страница станции: книга поверх сцены. Время показа ведёт story;
+     внутренняя анимация — только показ, ввода и управления собой нет. */
+  .page { position: fixed; inset: 0; z-index: 27; display: none; pointer-events: none; overflow: hidden;
+    padding: calc(3.2vh + var(--safe-t)) calc(3.2vw + var(--safe-r)) calc(3.2vh + var(--safe-b)) calc(3.2vw + var(--safe-l));
+    color: #dff6ff; letter-spacing: .035em; }
+  .page.on { display: flex; align-items: center; justify-content: center; }
+  .page__book { width: 100%; height: 100%; max-width: 1480px; max-height: 880px; min-height: 0; display: flex;
+    background: linear-gradient(180deg, rgba(7,12,20,.89), rgba(7,12,20,.72));
+    border: 1px solid rgba(94,230,255,.28); border-radius: 8px;
+    box-shadow: 0 3vh 7vh rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.04);
+    animation: pagein .35s ease both; }
+  @keyframes pagein {
+    from { opacity: 0; transform: translateY(6px) scale(.995); }
+    to { opacity: 1; transform: none; }
   }
+  .page__left, .page__right { min-width: 0; min-height: 0; display: flex; flex-direction: column;
+    padding: clamp(9px, 1.5vh, 18px) clamp(10px, 1.7vw, 28px); }
+  .page__left { flex: 0 0 38%; }
+  .page__right { flex: 1 1 auto; }
+  .page__spine { position: relative; flex: 0 0 1px; background: rgba(94,230,255,.16); }
+  .page__spine::after { content: ''; position: absolute; inset: 0 -8px; pointer-events: none;
+    background: linear-gradient(90deg, rgba(0,0,0,.22), transparent 45%, rgba(0,0,0,.22)); }
+  .page__head, .page__right-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+    gap: .4em 1em; padding-bottom: clamp(5px, .9vh, 10px); margin-bottom: clamp(5px, .9vh, 10px);
+    border-bottom: 1px solid var(--line); }
+  .page__title { color: #eaf7ff; font-size: clamp(14px, 1.55vw, 23px); font-weight: 500; line-height: 1.15;
+    letter-spacing: .18em; text-transform: uppercase; text-shadow: 0 0 26px rgba(94,230,255,.18); }
+  .page__accent { color: var(--accent); text-shadow: 0 0 1.2em rgba(94,230,255,.3); }
+  .page__tag { color: var(--dim); font-size: clamp(8px, .78vw, 11px); letter-spacing: .14em; white-space: nowrap; }
+  .page__statlines { display: flex; flex-direction: column; gap: 1px; margin-bottom: clamp(5px, .9vh, 10px);
+    font-size: clamp(8px, .78vw, 11px); }
+  .page__statline { display: flex; justify-content: space-between; gap: 1em; padding: 3px 0;
+    border-bottom: 1px solid rgba(94,230,255,.10); }
+  .page__statline em { color: var(--dim2); font-style: normal; letter-spacing: .14em; }
+  .page__statline b { color: #eaf7ff; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .page__menu { display: flex; flex-direction: column; min-height: 0; }
+  .page__item { position: relative; display: grid; grid-template-columns: 1fr; gap: .15em;
+    padding: clamp(4px, .9vh, 10px) .2em; border-bottom: 1px solid var(--line); }
+  .page__label { color: #cfe9ff; font-size: clamp(8.5px, .8vw, 11px); letter-spacing: .12em; white-space: nowrap; }
+  .page__detail { color: var(--dim); font-size: clamp(8px, .72vw, 10px); line-height: 1.4;
+    text-align: left; overflow-wrap: anywhere; }
+  .page__detail:empty { display: none; }
+  .page__item.is-focus { background: linear-gradient(90deg, rgba(94,230,255,.15), rgba(94,230,255,.02) 75%, transparent); }
+  .page__item.is-focus::before { content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 2px;
+    background: var(--accent); box-shadow: 0 0 12px rgba(94,230,255,.5); }
+  .page__item.is-focus .page__label { color: var(--accent); }
+  .page__purchases { display: flex; flex-direction: column; margin-top: clamp(4px, .8vh, 9px);
+    padding-top: clamp(4px, .8vh, 9px); border-top: 1px solid var(--line); }
+  .page__purchases:empty { display: none; }
+  .page__buy-head { margin-bottom: 2px; color: var(--dim2); font-size: clamp(7px, .62vw, 9px);
+    letter-spacing: .16em; }
+  .page__buy-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: .15em .8em; align-items: baseline; padding: clamp(2px, .45vh, 5px) .2em;
+    border-bottom: 1px solid rgba(94,230,255,.10); }
+  .page__buy-main { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15em .7em; }
+  .page__buy-kind { color: var(--dim2); font-size: clamp(7px, .62vw, 9px); letter-spacing: .1em; }
+  .page__buy-name { color: #dff6ff; font-size: clamp(8px, .74vw, 10.5px); font-weight: 500; letter-spacing: .04em; }
+  .page__buy-detail { grid-column: 1; color: var(--dim); font-size: clamp(7.5px, .68vw, 9.5px); }
+  .page__buy-detail:empty { display: none; }
+  .page__buy-price { color: #cfe9ff; text-align: right; font-size: clamp(8px, .74vw, 10.5px);
+    font-variant-numeric: tabular-nums; }
+  .page__buy-row.is-cursor { background: linear-gradient(90deg, rgba(94,230,255,.16), rgba(94,230,255,.02) 75%, transparent); }
+  .page__buy-row.is-cursor::before { content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: 2px;
+    background: var(--accent); box-shadow: 0 0 10px rgba(94,230,255,.45); }
+  .page__buy-row.is-cursor .page__buy-name { color: var(--accent); }
+  .page__buy-row.is-bought .page__buy-price { color: var(--good); }
+  .page__notices { display: flex; flex-direction: column; gap: .3em; margin-top: auto;
+    padding-top: clamp(4px, .8vh, 9px); border-top: 1px solid var(--line);
+    font-size: clamp(8px, .72vw, 10px); }
+  .page__notices:empty { display: none; }
+  .page__notice { display: grid; grid-template-columns: minmax(5.2em, max-content) minmax(0, 1fr);
+    gap: 1em; align-items: baseline; }
+  .page__notice > span { color: var(--warn); letter-spacing: .16em; }
+  .page__notice > b { color: #cfe9ff; font-weight: 400; letter-spacing: .03em; overflow-wrap: anywhere; }
+  .page__mhead, .page__mrow { display: grid;
+    grid-template-columns: 1.1em minmax(0, 1.5fr) 2.8em minmax(5.2em, .82fr) minmax(7.4em, 1fr);
+    gap: .5em; align-items: center; }
+  .page__mhead { padding: 0 .3em clamp(4px, .7vh, 8px); border-bottom: 1px solid var(--line);
+    color: var(--dim2); font-size: clamp(7.5px, .7vw, 10px); letter-spacing: .1em; line-height: 1.25; }
+  .page__mhead .page__num, .page__mrow .page__num { text-align: right; }
+  .page__rows { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .page__mrow { position: relative; flex: 1 1 0; min-height: 0; padding: 0 .3em;
+    border-bottom: 1px solid rgba(94,230,255,.10); font-size: clamp(8px, .76vw, 11px);
+    letter-spacing: .01em; overflow: hidden; }
+  .page__mrow:last-child { border-bottom: 0; }
+  .page__mark { color: transparent; }
+  .page__name { color: #dff6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page__unit { color: var(--dim); }
+  .page__price, .page__qty { color: #cfe9ff; font-variant-numeric: tabular-nums; text-align: right; }
+  .page__qty { color: #eaf7ff; }
+  .page__mrow.is-cursor { background: linear-gradient(90deg, rgba(94,230,255,.16), rgba(94,230,255,.035) 68%, transparent);
+    transition: background .15s ease; }
+  .page__mrow.is-cursor .page__mark { color: var(--accent); }
+  .page__mrow.is-cursor .page__name { color: var(--accent); }
+  .page__mrow.is-cursor::before { content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: 2px;
+    background: var(--accent); box-shadow: 0 0 10px rgba(94,230,255,.45); }
+  .page__mrow.is-bought .page__qty { color: var(--good); }
+  .page__foot { display: flex; align-items: center; justify-content: space-between; gap: 1em; min-height: 1.7em;
+    margin-top: clamp(4px, .8vh, 9px); padding-top: clamp(4px, .8vh, 9px); border-top: 1px solid var(--line);
+    font-size: clamp(8px, .72vw, 10px); }
+  .page__receipt { color: var(--dim); letter-spacing: .02em; overflow-wrap: anywhere; }
+  .page__receipt b { color: #eaf7ff; font-weight: 500; }
+  .page__receipt .good { color: var(--good); }
+  .page__keys { color: var(--dim2); letter-spacing: .13em; white-space: nowrap; }
+  @media (max-width: 760px) {
+    .page { padding: calc(2.2vh + var(--safe-t)) calc(2.5vw + var(--safe-r)) calc(2.2vh + var(--safe-b)) calc(2.5vw + var(--safe-l)); }
+    .page__book { flex-direction: column; }
+    .page__left { flex: 0 0 auto; padding-bottom: 4px; }
+    .page__right { flex: 1 1 auto; min-height: 0; padding-top: 4px; }
+    .page__spine { flex: 0 0 1px; width: 100%; height: 1px; }
+    .page__spine::after { display: none; }
+    .page__title { font-size: clamp(13px, 3.8vw, 18px); letter-spacing: .12em; }
+    .page__item { padding: 4px .15em; }
+    .page__statline { padding: 1px 0; }
+    .page__mhead, .page__mrow { grid-template-columns: 1em minmax(0, 1.35fr) 2.5em minmax(4.5em, .8fr) minmax(6.2em, 1fr); gap: .35em; }
+    .page__mhead { letter-spacing: .04em; }
+    .page__mrow { letter-spacing: 0; }
+    .page__keys { display: none; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .page { padding: calc(1.6vh + var(--safe-t)) calc(2.4vw + var(--safe-r)) calc(1.6vh + var(--safe-b)) calc(2.4vw + var(--safe-l)); }
+    .page__left, .page__right { padding: 5px 12px; }
+    .page__title { font-size: clamp(11px, 2vw, 15px); letter-spacing: .12em; }
+    .page__tag { font-size: 8px; }
+    .page__statlines { font-size: 8px; margin-bottom: 3px; }
+    .page__item { padding: 2px .1em; }
+    .page__label { font-size: 8px; }
+    .page__detail { font-size: 7.5px; line-height: 1.3; }
+    .page__notices { font-size: 7.5px; }
+    .page__mhead { font-size: 7px; padding-bottom: 3px; }
+    .page__mrow { font-size: 7.5px; }
+    .page__foot { font-size: 7.5px; }
+  }
+  /* Пока 1984-страница открыта, служебный HUD, тосты и прочие русские
+     подписи убираются; после закрытия страницы возвращаются как были. */
+  body.page-open .hud,
+  body.page-open .toast,
+  body.page-open .incoming,
+  body.page-open .warnline,
+  body.page-open .bigtitle,
+  body.page-open .jumpbtn,
+  body.page-open .cockpit,
+  body.page-open .pyeye,
+  body.page-open .cmdpanel,
+  body.page-open .galaxymap,
+  body.page-open .lookpanel { display: none !important; }
   .intro { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; text-align: center;
     background: #04070b; transition: opacity 1s ease, visibility 1s; }
   .intro.gone { opacity: 0; visibility: hidden; }
@@ -695,7 +827,34 @@
     <div class="incoming__hint">закроется само через несколько секунд</div>
   </div>
 </div>
-<div class="trumbles" id="trumbles" aria-hidden="true"></div>
+<div class="page" id="page">
+  <div class="page__book">
+    <section class="page__left">
+      <header class="page__head">
+        <div class="page__title" id="pageTitle"></div>
+      </header>
+      <div class="page__statlines" id="pageStatus"></div>
+      <div class="page__menu" id="pageMenu"></div>
+      <div class="page__purchases" id="pagePurchases"></div>
+      <div class="page__notices" id="pageNotices"></div>
+    </section>
+    <div class="page__spine" aria-hidden="true"></div>
+    <section class="page__right">
+      <header class="page__right-head">
+        <div class="page__title" id="pageMarketTitle"></div>
+        <span class="page__tag" id="pageMarketAction"></span>
+      </header>
+      <div class="page__mhead" aria-hidden="true">
+        <span></span><span>PRODUCT</span><span>UNIT</span><span class="page__num">UNIT PRICE</span><span class="page__num">QUANTITY FOR SALE</span>
+      </div>
+      <div class="page__rows" id="pageRows"></div>
+      <footer class="page__foot">
+        <div class="page__receipt" id="pageReceipt"></div>
+        <div class="page__keys">↑↓ · ENTER</div>
+      </footer>
+    </section>
+  </div>
+</div>
 
 <div class="hud top">
   <div class="brand">ELITE<span>история одного рейса</span></div>
@@ -862,8 +1021,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 15.12 14:21</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v23</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 15.12 16:47</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v24</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -3982,6 +4141,14 @@
   };
   const MOUNT_NAMES = ['front', 'rear', 'left', 'right'];
   const MOUNT_LABEL = { front: 'НОС', rear: 'КОРМА', left: 'ЛЕВ', right: 'ПРАВ' };
+  /* Английские подписи для 1984-страницы станции; лог и HUD — русские. */
+  const GEAR_EN = {
+    cargoBay: 'CARGO BAY', ecm: 'ECM SYSTEM', beam: 'BEAM LASER', scoop: 'FUEL SCOOP',
+    escape: 'ESCAPE CAPSULE', bomb: 'ENERGY BOMB', energy: 'EXTRA ENERGY UNIT',
+    docking: 'DOCKING COMPUTER', galDrive: 'GALACTIC HYPERDRIVE',
+    military: 'MILITARY LASER', mining: 'MINING LASER'
+  };
+  const MOUNT_EN = { front: 'FRONT', rear: 'REAR', left: 'LEFT', right: 'RIGHT' };
   /* Крепления по корпусам — из Elite-A (new_mounts): 1 — только нос,
      2 — нос и корма, 4 — все четыре. Constrictor и Transporter в Elite-A
      не продаются, для них оставлены четыре и два. */
@@ -4210,6 +4377,7 @@
         seenThargoid: false, seenRaxxla: false, seenGeneration: false, seenCougar: false, seenHermit: false,
         cougar: null, raxxlaGalaxy: 0, raxxlaDue: false, jumpsSinceRaxxla: 0,
         missions: missionDefaults(), message: null, msgSeq: 0, msgQueue: [],
+        page: null, pageTimer: 0, pageSeq: 0, dockNotes: null, skipPages: false,
         ecmSurges: [], episode: null, galaxyPlan: null, missionHop: null,
         jumps: 0, jumpDistance: 0, fist: 0, nextJumpEvent: null, visited: { '1:Lave': 1 }, route: ['Lave'],
         piratesPending: false, combatOutcome: null,
@@ -5021,10 +5189,46 @@
       }
       function sound(name) { S.events.push(name); }
 
+      /* ── 1984-страницы: ставит и снимает только story ── */
+      function clearPage() {
+        S.page = null;
+        S.pageTimer = 0;
+      }
+      function setPage(page, dur) {
+        if (!page || S.skipPages) return null;
+        page.id = ++S.pageSeq;
+        S.page = page;
+        S.pageTimer = dur || 3.4;
+        return page;
+      }
+      function dockEquipNote(text) {
+        if (S.dockNotes) S.dockNotes.equip.push(text);
+      }
+      function dockPurchase(kind, name, detail, price, cashBefore, cashAfter) {
+        if (!S.dockNotes) return;
+        S.dockNotes.purchases.push({
+          kind,
+          label: kind === 'ship' ? 'SHIPYARD' : 'EQUIP SHIP',
+          name,
+          detail: detail || '',
+          price,
+          cashBefore,
+          cashAfter
+        });
+      }
+      function dockEquipPurchase(name, price, detail) {
+        if (!S.dockNotes) return;
+        const after = S.ship.cash;
+        dockPurchase('equip', name, detail, price, after + price, after);
+      }
+
       function setPhase(p, dur) {
         S.phase = p; S.pt = 0; S.dur = dur || 0;
         S.title = TITLES[p] || p;
         S.ship.rollLock = (p === 'approach' || p === 'docking');
+        if (p === 'pirates' || p === 'combat' || p === 'chase' || p === 'witchspace' || p === 'raxxla') {
+          clearPage();
+        }
         if (p === 'dock') { S.fadeIn = 1; }
         if (p === 'jump') forceShot('ship', 6);
         if (p === 'witchspace') forceShot('thargoid', 8);
@@ -5218,6 +5422,7 @@
         ], 10);
         say('ВМС: заказ принят. След ведёт в ' + clue + '.', 'warn');
         sound('alert');
+        if (S.dockNotes) S.dockNotes.mission = 'Constrictor';
         return true;
       }
       function startThargoidMission() {
@@ -5236,6 +5441,7 @@
         ], 10);
         say('ВМС: курьерский заказ. Сначала ' + pickup + ', затем ' + deliver + '.', 'warn');
         sound('alert');
+        if (S.dockNotes) S.dockNotes.mission = 'Thargoid Plans';
         return true;
       }
       function startTrumblesMission() {
@@ -5250,7 +5456,133 @@
         ], 10);
         say('Принц Труна: «Редчайшее существо в обитаемой вселенной».', 'info');
         sound('load');
+        if (S.dockNotes) S.dockNotes.mission = 'Trumbles';
         return true;
+      }
+
+      /* ── 1984-страница станции: «книга» ──
+         Слева действия капитана и статус, справа рынок. Содержимое
+         собирается из настоящих действий; строки английские, HUD и лог
+         остаются русскими. */
+      function stationPage(notes) {
+        const sh = S.ship;
+        const n = notes || {};
+        const UNIT_EN = { 'т': 't', 'кг': 'kg', 'г': 'g' };
+        let sellText = '';
+        if (n.sale && n.sale.tons > 0) {
+          const rows = (n.sale.rows || []).slice(0, 3).map((x) =>
+            x.name + ' ' + x.tons + ' t @ ' + x.sale.toFixed(1) + ' CR');
+          sellText = rows.join(', ') + ' · ' + (n.sale.profit >= 0 ? '+' : '') + n.sale.profit + ' CR';
+        }
+        let buyText = '';
+        if (n.buy && n.buy.tons > 0) {
+          buyText = n.buy.name + ' ' + n.buy.tons + ' t';
+          if (n.buy.price != null) buyText += ' @ ' + n.buy.price.toFixed(1) + ' CR';
+          buyText += ' → ' + n.buy.dest;
+          if (n.buy.sale != null && n.buy.price != null) {
+            const margin = n.buy.sale - n.buy.price;
+            buyText += ' ' + (margin >= 0 ? '+' : '') + margin.toFixed(1) + ' CR/t';
+          }
+        }
+        const equipText = (n.equip || []).join(' · ');
+        const launchText = S.dest
+          ? S.from.toUpperCase() + ' → ' + S.dest.toUpperCase() + ' · ' +
+            (S.jumpDistance || distanceLy(S.from, S.dest)).toFixed(1) + ' LY'
+          : '';
+        const notices = [];
+        if (n.fuel) {
+          notices.push({
+            label: 'FUEL',
+            detail: '+' + n.fuel.ly.toFixed(1) + ' LY' + (n.fuel.cost > 0 ? ' · −' + n.fuel.cost + ' CR' : '')
+          });
+        }
+        if (n.mission) notices.push({ label: 'MISSION', detail: n.mission });
+        const sysName = S.sys && S.sys.name;
+        const system = sysName ? sysName.toUpperCase() : '';
+        const cargoTons = sh.cargo && Number.isFinite(+sh.cargo.tons) ? Math.round(+sh.cargo.tons) : 0;
+        const status = [
+          { label: 'CASH', value: sh.cash.toFixed(1) + ' CR' },
+          { label: 'CARGO', value: cargoTons + '/' + S.cargoMax + ' t' },
+          { label: 'FUEL', value: sh.fuel.toFixed(1) + ' LY' }
+        ];
+        /* Покупка показывается как повтор: деньги и запас меняются от
+           состояния до сделки к настоящему. Проданное и купленное
+           снаряжение уже учтено в стоимости. */
+        const buy = n.buy && n.buy.tons > 0 && n.buy.price != null ? n.buy : null;
+        const buyTons = buy ? Math.max(1, Math.round(+buy.tons || 0)) : 0;
+        const buyPrice = buy ? Math.max(0, +buy.price || 0) : 0;
+        const buyCost = buy ? buyTons * buyPrice : 0;
+        const market = marketOf(sysName);
+        const buyIndex = buy ? MARKET_ITEMS.findIndex((it) => it.name === buy.name) : -1;
+        let buyInfo = null;
+        const cargoAfter = sh.cargo && Number.isFinite(+sh.cargo.tons) ? +sh.cargo.tons : 0;
+        if (buy && buyIndex >= 0) {
+          const qtyAfter = market[buy.name] ? market[buy.name].qty : 0;
+          buyInfo = {
+            index: buyIndex,
+            name: buy.name,
+            tons: buyTons,
+            price: buyPrice,
+            cost: buyCost,
+            cashBefore: sh.cash + buyCost,
+            cashAfter: sh.cash,
+            cargoBefore: Math.max(0, cargoAfter - buyTons),
+            cargoAfter,
+            qtyBefore: qtyAfter + buyTons,
+            qtyAfter,
+            dest: buy.dest || '',
+            sale: buy.sale == null ? null : buy.sale
+          };
+        }
+        const statusBefore = buyInfo ? [
+          { label: 'CASH', value: buyInfo.cashBefore.toFixed(1) + ' CR' },
+          { label: 'CARGO', value: buyInfo.cargoBefore + '/' + S.cargoMax + ' t' },
+          { label: 'FUEL', value: sh.fuel.toFixed(1) + ' LY' }
+        ] : status;
+        const purchases = Array.isArray(n.purchases) ? n.purchases.slice() : [];
+        const startCash = purchases.length ? purchases[0].cashBefore : (buyInfo ? buyInfo.cashBefore : sh.cash);
+        const cargoBefore = buyInfo ? buyInfo.cargoBefore : cargoTons;
+        const statusStart = [
+          { label: 'CASH', value: startCash.toFixed(1) + ' CR' },
+          { label: 'CARGO', value: cargoBefore + '/' + S.cargoMax + ' t' },
+          { label: 'FUEL', value: sh.fuel.toFixed(1) + ' LY' }
+        ];
+        const rows = MARKET_ITEMS.map((it) => {
+          const m = market[it.name] || {};
+          const qty = Number.isFinite(+m.qty) ? +m.qty : 0;
+          const qtyBefore = buyInfo && buyInfo.name === it.name ? qty + buyInfo.tons : qty;
+          const price = Number.isFinite(+m.price) ? +m.price : it.base * 0.4;
+          return {
+            name: it.name,
+            unit: UNIT_EN[it.unit] || it.unit || 't',
+            price,
+            qty,
+            qtyBefore
+          };
+        });
+        return {
+          kind: 'station',
+          system,
+          title: (system ? system + ' ' : '') + 'STATION',
+          menu: [
+            { label: 'BUY CARGO', detail: buyText, on: !!buyText },
+            { label: 'SELL CARGO', detail: sellText, on: !!sellText },
+            { label: 'EQUIP SHIP', detail: equipText, on: !!equipText },
+            { label: 'GALAXY CHART', detail: launchText, on: !!launchText },
+            { label: 'LAUNCH', detail: '', on: false }
+          ],
+          status,
+          statusBefore,
+          statusStart,
+          purchases,
+          notices,
+          market: {
+            title: (system ? system + ' ' : '') + 'MARKET PRICES',
+            action: 'BUY CARGO',
+            rows,
+            buy: buyInfo
+          }
+        };
       }
       /* Заказы предлагаются только на стоянке и по одному за раз.
          Constrictor — раньше остальных; после него в третьей галактике
@@ -5776,6 +6108,8 @@
           S.ship.missiles++;
           S.ship.cash -= 30;
           say('Куплена ракета: 30 CR. В подвеске ' + S.ship.missiles + '.', 'info');
+          dockEquipNote('MISSILE — 30 CR');
+          dockEquipPurchase('MISSILE', 30, '');
         }
         if (S.world.galaxies && !S.gear.galDrive) {
           const every = galaxyEveryN();
@@ -5785,6 +6119,8 @@
             S.galaxyWaitLogged = false;
             say('Снаряжение: GALACTIC HYPERDRIVE — 5000 CR.', 'good');
             sound('load');
+            dockEquipNote('GALACTIC HYPERDRIVE — 5000 CR');
+            dockEquipPurchase('GALACTIC HYPERDRIVE', 5000, '');
             return;
           }
         }
@@ -5806,6 +6142,8 @@
         if (g.id === 'galDrive') S.galaxyWaitLogged = false;
         say('Снаряжение: куплено ' + g.name + ' — ' + g.price + ' CR.', 'good');
         sound('load');
+        dockEquipNote((GEAR_EN[g.id] || g.name) + ' — ' + g.price + ' CR');
+        dockEquipPurchase(GEAR_EN[g.id] || g.name, g.price, '');
       }
 
       /* Лазеры на крепления. Сначала командир заполняет пустые места
@@ -5841,6 +6179,8 @@
         say('Снаряжение: ' + LASER_TYPES[o.type].name + ' LASER · ' + MOUNT_LABEL[o.m] +
             ' — ' + o.price + ' CR.', 'good');
         sound('load');
+        dockEquipNote(LASER_TYPES[o.type].name + ' LASER · ' + (MOUNT_EN[o.m] || o.m) + ' — ' + o.price + ' CR');
+        dockEquipPurchase(LASER_TYPES[o.type].name + ' LASER', o.price, MOUNT_EN[o.m] || o.m);
       }
       /* Сделка с кораблём: командир копит, сдаёт старый корпус и берёт
          следующий. Не чаще раза в три рейса; стапель станции должен
@@ -5864,6 +6204,7 @@
           return;
         }
         const prev = S.playerShip;
+        const cashBeforeShip = S.ship.cash;
         S.ship.cash -= cost;
         S.playerShip = next.name;
         S.playerMesh = shipMesh(next.name) || S.playerMesh;
@@ -5901,6 +6242,10 @@
         if (soldMissiles) say('Лишние ракеты сданы: +' + soldMissiles + ' CR.', 'info');
         if (sold) say('Лазеры с лишних креплений сданы: +' + sold + ' CR.', 'info');
         sound('load');
+        if (S.dockNotes) {
+          dockPurchase('ship', next.name, prev + ' → ' + next.name,
+            cashBeforeShip - S.ship.cash, cashBeforeShip, S.ship.cash);
+        }
       }
 
       /* ── частицы ── */
@@ -6497,6 +6842,9 @@
       /* ── глава ── */
       function nextChapter() {
         S.chapter++;
+        /* Временная копилка действий стоянки для английской 1984-страницы.
+           В сейв не попадает; после сборки страницы очищается. */
+        S.dockNotes = { sale: null, buy: null, equip: [], purchases: [], fuel: null, mission: null };
         /* Письмо, которое капитан получил в полёте, ждёт стоянки. */
         let dockMsg = false;
         if (S.msgQueue.length) {
@@ -6534,13 +6882,27 @@
             S.bestTradeName = keys.length ? keys.join(' + ') : '—';
           }
           rows.sort((a, b) => b.tons - a.tons);
+          S.dockNotes.sale = {
+            rows: rows.slice(0, 3).map((x) => ({ name: x.name, tons: x.tons, sale: x.sale })),
+            profit, tons: tonsTotal
+          };
           const detail = rows.slice(0, 3).map((x) => x.name + ' ' + x.tons + '×' + x.sale.toFixed(1)).join(', ');
           say('Продано в ' + S.sys.name + ': ' + tonsTotal + ' т. ' + detail + (rows.length > 3 ? '…' : '') +
               '. Маржа ' + (margin >= 0 ? '+' : '') + margin.toFixed(1) + ' CR/т.', 'good');
           say('Баланс ' + Math.round(sh.cash) + ' CR.', 'info');
         } else {
           const revenue = Math.round(cargo.tons * (12 + rng() * 22));
+          const mix0 = cargoMix(cargo);
+          let cost0 = 0;
+          for (const k0 of Object.keys(mix0)) cost0 += (mix0[k0].cost || 0) * mix0[k0].tons;
           sh.cash += revenue;
+          S.dockNotes.sale = {
+            rows: [{
+              name: cargo.name, tons: cargo.tons,
+              sale: cargo.tons > 0 ? revenue / cargo.tons : 0
+            }],
+            profit: Math.round(revenue - cost0), tons: cargo.tons
+          };
           say('Груз продан: +' + revenue + ' CR. Баланс ' + Math.round(sh.cash) + ' CR.', 'good');
         }
         if (S.fist > 0) {
@@ -6549,6 +6911,8 @@
         sh.hull = Math.min(100, sh.hull + 28);
         /* Топливо: 2 Cr за световой год. Командир заправляется, если
            есть деньги, но иногда бережёт кредиты и идёт к солнцу. */
+        const fuelBefore = sh.fuel;
+        const cashBeforeFuel = sh.cash;
         if (S.world.on && S.world.scoop) {
           const need = Math.max(0, S.fuelMax - sh.fuel);
           const buy = (sh.cash > 40 && rng() < 0.55) ? need : Math.min(need, 0.5);
@@ -6562,6 +6926,12 @@
           }
         } else {
           sh.fuel = S.fuelMax;
+        }
+        if (sh.fuel > fuelBefore + 0.001) {
+          S.dockNotes.fuel = {
+            ly: sh.fuel - fuelBefore,
+            cost: Math.max(0, Math.round(cashBeforeFuel - sh.cash))
+          };
         }
         const ns = stationOut(36);
         sh.pos = ns.p;
@@ -6595,6 +6965,11 @@
           sh.cash -= tons * price;
           if (here[load.name]) here[load.name].qty = Math.max(0, here[load.name].qty - tons);
           setCargo(load.name, tons, price, S.sys.name);
+          if (tons > 0) {
+            S.dockNotes.buy = {
+              name: load.name, tons, price, dest: load.dest, sale: load.sale
+            };
+          }
           say('Погрузка: ' + tons + ' т ' + load.name.toLowerCase() + ' по ' + price.toFixed(1) + ' CR.', 'info');
           if (load.dest !== S.from) say('Курс на ' + load.dest + ': там ' + load.sale.toFixed(1) + ' CR/т.', 'info');
           if (S.shipPlan && load.dest === S.shipPlan.system) {
@@ -6607,6 +6982,7 @@
           const c = pick(rng, MARKET_ITEMS);
           const tons = Math.max(1, Math.min(S.cargoMax, 5 + Math.floor(rng() * 16)));
           sh.cargo = { name: c.name, tons };
+          S.dockNotes.buy = { name: c.name, tons, price: null, dest: S.dest, sale: null };
           say('Станция «' + S.sys.name + '»: ' + tons + ' т ' + c.name.toLowerCase() + '. Погрузка.', 'info');
         }
         if (S.forceDest) { S.dest = S.forceDest; S.forceDest = null; }
@@ -6615,6 +6991,8 @@
         setPhase('dock', 15);
         scheduleRumors();
         sound('load');
+        setPage(stationPage(S.dockNotes), 4.6);
+        S.dockNotes = null;
       }
 
       /* ── тик ── */
@@ -6622,7 +7000,12 @@
         dt = clamp(dt, 0, 0.05);
         S.prevShipPos = S.ship.pos.slice();
         S.t += dt; S.pt += dt;
-        if (S.message) { S.message.t -= dt; if (S.message.t <= 0) S.message = null; }
+        /* Пока открыта 1984-страница, письмо под ней не сгорает. */
+        if (S.page) {
+          S.pageTimer -= dt;
+          if (S.pageTimer <= 0) clearPage();
+        }
+        if (S.message && !S.page) { S.message.t -= dt; if (S.message.t <= 0) S.message = null; }
         stepEpisode(dt);
         /* Станция почти замирает на заходе: слот должен ждать корабль,
            а не уезжать от него по кругу. */
@@ -7176,10 +7559,14 @@
       /* Промотать рейс до начала следующего прыжка. Событие прыжка
          выбирается обычно, поэтому кнопка честно приближает встречу. */
       function nextJump() {
+        clearPage();
         if (S.phase === 'witchspace' || S.phase === 'raxxla') return { ok: false, reason: 'rare', phase: S.phase };
         if (S.phase === 'jump') return { ok: true, phase: S.phase, jumps: S.jumps };
         let n = 0;
+        S.skipPages = true;
         while (S.phase !== 'jump' && n++ < 60000) step(SIM_STEP);
+        S.skipPages = false;
+        clearPage();
         S.events.length = 0;
         if (S.phase === 'jump') { sound('charge'); }
         return { ok: S.phase === 'jump', phase: S.phase, jumps: S.jumps };
@@ -7267,6 +7654,9 @@
         }
         S.missions = md;
         S.missions.trumbles.count = Math.max(0, Math.round(num(S.missions.trumbles.count, 0)));
+        clearPage();
+        S.dockNotes = null;
+        S.skipPages = false;
         S.message = null;
         S.msgQueue = [];
         S.ecmSurges = [];
@@ -7951,6 +8341,7 @@
           flash: S.flash,
           chapter: S.chapter, galaxy: S.galaxy, map: mapData(), jumps: S.jumps,
           banner: S.banner,
+          page: S.page,
           speed: Math.round(clamp(len(sh.vel) * 0.28, 0, 40)),
           roll: sh.roll, pitch: sh.pitch,
           shieldF: Math.round(sh.shieldF), shieldA: Math.round(sh.shieldA),
@@ -8572,6 +8963,8 @@
       }
       function debugTeleport(name) {
         S.debugTouched = true;
+        clearPage();
+        S.dockNotes = null;
         if (!name || !systemOf(name)) return { ok: false, why: 'нет системы ' + name };
         debugCleanTransients();
         S.dest = name;
@@ -8615,6 +9008,8 @@
       }
       function debugScenario(kind) {
         S.debugTouched = true;
+        clearPage();
+        S.dockNotes = null;
         switch (kind) {
           case 'constrictor':
           case 'constrictor-boss': {
@@ -8805,6 +9200,7 @@
             mission: activeMissionName(),
             missions: JSON.parse(JSON.stringify(S.missions)),
             message: S.message ? { id: S.message.id, title: S.message.title, lines: S.message.lines.slice() } : null,
+            page: S.page ? JSON.parse(JSON.stringify(S.page)) : null,
             episode: S.episode ? S.episode.kind : null,
             seenGeneration: !!S.seenGeneration, seenHermit: !!S.seenHermit,
             galaxyPlan: S.galaxyPlan ? S.galaxyPlan.system : null,
@@ -10140,6 +10536,8 @@
   let lastDockSeq = -1;
   let lastBanner = 0;
   let lastMessageId = 0;
+  let lastPageId = null;
+  let pageAnim = null;
   let bigTimer = 0;
   function bigTitle(t, s) {
     $('bigt').textContent = t;
@@ -10166,28 +10564,232 @@
     const el = byId('incoming');
     if (el) el.classList.remove('on');
   }
+  /* 1984-страница: «книга» из h.page. Строки ставятся через textContent;
+     внутренняя анимация покупки — только показ, время показа ведёт story. */
+  const pageText = (v) => (v == null ? '' : String(v));
+  function pageNode(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  const pagePrice = (v) => (Number.isFinite(+v) ? (+v).toFixed(1) : '-');
+  const pageQty = (q, unit) => {
+    const n = Math.round(+q || 0);
+    return n > 0 ? n + pageText(unit) : '-';
+  };
+  const pageCr = (v) => pagePrice(v) + ' CR';
+  function pageTitleNode(el, title, system) {
+    if (!el) return;
+    el.textContent = '';
+    const full = pageText(title);
+    const prefix = pageText(system).toUpperCase();
+    if (prefix && full.slice(0, prefix.length).toUpperCase() === prefix) {
+      el.appendChild(pageNode('span', 'page__accent', full.slice(0, prefix.length)));
+      const rest = full.slice(prefix.length);
+      if (rest) el.appendChild(pageNode('span', '', rest));
+    } else {
+      el.textContent = full;
+    }
+  }
+  function renderPageStatus(page) {
+    const el = byId('pageStatus');
+    if (!el) return [];
+    el.textContent = '';
+    const before = (page.statusStart && page.statusStart.length)
+      ? page.statusStart : ((page.statusBefore && page.statusBefore.length) ? page.statusBefore : (page.status || []));
+    const after = page.status || [];
+    const refs = [];
+    before.forEach((st, i) => {
+      const row = pageNode('div', 'page__statline');
+      row.appendChild(pageNode('em', '', pageText(st && st.label)));
+      const b = pageNode('b', '', pageText(st && st.value));
+      row.appendChild(b);
+      el.appendChild(row);
+      refs.push({
+        label: pageText(st && st.label), el: b,
+        before: pageText(st && st.value), after: pageText((after[i] || st || {}).value)
+      });
+    });
+    return refs;
+  }
+  function renderPageMenu(page) {
+    const menu = byId('pageMenu');
+    if (!menu) return;
+    menu.textContent = '';
+    (page.menu || []).forEach((it, i) => {
+      const row = pageNode('div', 'page__item' + (i === 0 ? ' is-focus' : ''));
+      row.appendChild(pageNode('span', 'page__label', pageText(it && it.label)));
+      row.appendChild(pageNode('span', 'page__detail', pageText(it && it.detail)));
+      menu.appendChild(row);
+    });
+  }
+  function renderPageNotices(page) {
+    const notices = byId('pageNotices');
+    if (!notices) return;
+    notices.textContent = '';
+    for (const nt of (page.notices || [])) {
+      const row = pageNode('div', 'page__notice');
+      row.appendChild(pageNode('span', '', pageText(nt && nt.label)));
+      row.appendChild(pageNode('b', '', pageText(nt && nt.detail)));
+      notices.appendChild(row);
+    }
+  }
+  function renderPagePurchases(page) {
+    const el = byId('pagePurchases');
+    if (!el) return [];
+    el.textContent = '';
+    const purchases = page.purchases || [];
+    if (!purchases.length) return [];
+    el.appendChild(pageNode('div', 'page__buy-head', 'PURCHASES'));
+    const records = [];
+    purchases.forEach((p) => {
+      const row = pageNode('div', 'page__buy-row');
+      const main = pageNode('div', 'page__buy-main');
+      main.appendChild(pageNode('span', 'page__buy-kind', pageText(p && (p.label || 'EQUIP SHIP'))));
+      main.appendChild(pageNode('span', 'page__buy-name', pageText(p && p.name)));
+      row.appendChild(main);
+      const cost = Math.round(+((p && p.price) || 0));
+      const price = cost > 0 ? '−' + cost + ' CR' : (cost < 0 ? '+' + (-cost) + ' CR' : '0 CR');
+      row.appendChild(pageNode('b', 'page__buy-price', price));
+      if (p && p.detail) row.appendChild(pageNode('span', 'page__buy-detail', pageText(p.detail)));
+      el.appendChild(row);
+      records.push({ el: row });
+    });
+    return records;
+  }
+  function renderPageMarket(page) {
+    const market = page.market || {};
+    pageTitleNode(byId('pageMarketTitle'), market.title || '', page.system);
+    const action = byId('pageMarketAction');
+    if (action) action.textContent = pageText(market.action || 'BUY CARGO');
+    const el = byId('pageRows');
+    if (!el) return [];
+    el.textContent = '';
+    const records = [];
+    (market.rows || []).forEach((r) => {
+      const row = pageNode('div', 'page__mrow');
+      row.dataset.name = pageText(r && r.name);
+      row.appendChild(pageNode('span', 'page__mark', '▸'));
+      row.appendChild(pageNode('span', 'page__name', pageText(r && r.name)));
+      row.appendChild(pageNode('span', 'page__unit', pageText(r && r.unit)));
+      row.appendChild(pageNode('span', 'page__price page__num', pagePrice(r && r.price)));
+      const qty = r && (r.qtyBefore != null ? r.qtyBefore : r.qty);
+      const qtyEl = pageNode('span', 'page__qty page__num', pageQty(qty, r && r.unit));
+      row.appendChild(qtyEl);
+      el.appendChild(row);
+      records.push({
+        el: row,
+        qtyEl,
+        name: pageText(r && r.name),
+        unit: pageText(r && r.unit),
+        price: r && r.price,
+        qty: r && r.qty,
+        qtyBefore: qty
+      });
+    });
+    return records;
+  }
+  function pageReceiptCursor(a, idx) {
+    if (!a.receiptEl) return;
+    const r = a.rows[idx];
+    if (!r) { a.receiptEl.textContent = ''; return; }
+    const buy = a.buy;
+    if (buy && idx === buy.index) {
+      a.receiptEl.textContent = r.name.toUpperCase() + ' · ' + pagePrice(r.price) + ' CR/' + r.unit +
+        ' · QTY ' + buy.tons + ' t · TOTAL ' + pageCr(buy.cost);
+    } else {
+      a.receiptEl.textContent = 'CURSOR ▸ ' + r.name + ' · ' + pagePrice(r.price) + ' CR/' + r.unit;
+    }
+  }
+  const PAGE_HW_START = 0.2;
+  const PAGE_HW_STEP = 0.38;
+  const PAGE_CARGO_START = 0.28;
+  const PAGE_CARGO_BUY_DELAY = 1.58;
+  const PAGE_SCAN_STEP = 0.095;
+  function applyPageAnim(a, t) {
+    if (!a) return;
+    if (a.hwN) {
+      const done = Math.max(0, Math.min(a.hwN, Math.floor((t - PAGE_HW_START) / PAGE_HW_STEP)));
+      const cursor = (t >= PAGE_HW_START && done < a.hwN) ? done : -1;
+      if (done !== a.hwDone || cursor !== a.hwCursor) {
+        a.hwDone = done;
+        a.hwCursor = cursor;
+        a.buyRows.forEach((r, i) => {
+          r.el.classList.toggle('is-cursor', i === cursor);
+          r.el.classList.toggle('is-bought', i < done);
+        });
+        if (a.cashRef) {
+          a.cashRef.el.textContent = done > 0
+            ? pageCr(a.purchases[done - 1].cashAfter) : a.cashRef.before;
+        }
+      }
+      if (!a.buy && t >= a.hwEnd && !a.hwFinal) {
+        a.hwFinal = true;
+        a.statusRefs.forEach((s) => { s.el.textContent = s.after; });
+      }
+    }
+    const buy = a.buy;
+    if (!buy) return;
+    if (t < a.scanStart) return;
+    const idx = Math.max(0, Math.min(buy.index, Math.floor((t - a.scanStart) / PAGE_SCAN_STEP)));
+    if (idx !== a.cursor) {
+      a.cursor = idx;
+      a.rows.forEach((r, i) => r.el.classList.toggle('is-cursor', i === idx));
+      pageReceiptCursor(a, idx);
+    }
+    if (t >= a.buyAt && !a.bought) {
+      a.bought = true;
+      a.statusRefs.forEach((s) => { s.el.textContent = s.after; });
+      a.rows.forEach((r) => { r.qtyEl.textContent = pageQty(r.qty, r.unit); });
+      const boughtRow = a.rows[buy.index];
+      if (boughtRow) boughtRow.el.classList.add('is-bought');
+      a.receiptEl.textContent = 'BOUGHT ' + buy.tons + ' t ' + buy.name.toUpperCase() +
+        ' · CASH ' + pageCr(buy.cashBefore) + ' → ' + pageCr(buy.cashAfter) +
+        ' · STOCK ' + buy.qtyBefore + ' → ' + buy.qtyAfter;
+    }
+  }
+  function tickPageAnim(now) {
+    if (!pageAnim || pageAnim.bought) return;
+    applyPageAnim(pageAnim, (now - pageAnim.start) / 1000);
+  }
+  function renderPage(page) {
+    const el = byId('page');
+    if (!el || !page) return;
+    pageAnim = null;
+    pageTitleNode(byId('pageTitle'), page.title, page.system);
+    const statusRefs = renderPageStatus(page);
+    renderPageMenu(page);
+    const buyRows = renderPagePurchases(page);
+    renderPageNotices(page);
+    const rows = renderPageMarket(page);
+    const market = page.market || {};
+    const buy = market.buy || null;
+    const purchases = page.purchases || [];
+    const receiptEl = byId('pageReceipt');
+    if (rows.length) rows[0].el.classList.add('is-cursor');
+    if (buy || purchases.length) {
+      const hwEnd = purchases.length ? PAGE_HW_START + purchases.length * PAGE_HW_STEP : 0;
+      const scanStart = buy ? Math.max(PAGE_CARGO_START, hwEnd + 0.1) : Infinity;
+      pageAnim = {
+        id: page.id, start: performance.now(), buy, rows, statusRefs, receiptEl,
+        purchases, buyRows, hwN: purchases.length, hwEnd, scanStart,
+        buyAt: buy ? scanStart + PAGE_CARGO_BUY_DELAY : Infinity,
+        hwDone: 0, hwCursor: -1, hwFinal: false,
+        bought: false, cursor: rows.length ? 0 : -1,
+        cashRef: statusRefs.find((s) => s.label === 'CASH') || null
+      };
+      if (rows.length) pageReceiptCursor(pageAnim, 0);
+    } else if (receiptEl) {
+      receiptEl.textContent = rows.length
+        ? 'CURSOR ▸ ' + rows[0].name + ' · ' + pagePrice(rows[0].price) + ' CR/' + rows[0].unit
+        : '';
+    }
+  }
   let staticsVersion = -1;
   let last = performance.now();
   let lastHud = 0;
 
-  let trumbleLast = -1;
-  function syncTrumbles(n) {
-    n = Math.max(0, Math.min(6, n | 0));
-    if (n === trumbleLast) return;
-    trumbleLast = n;
-    const box = byId('trumbles');
-    if (!box) return;
-    box.innerHTML = '';
-    for (let i = 0; i < n; i++) {
-      const d = document.createElement('div');
-      d.className = 'trumble';
-      d.style.left = (6 + (i * 19 + 9) % 60) + 'vw';
-      d.style.top = (15 + (i * 29 + 7) % 55) + 'vh';
-      d.style.animationDuration = (5.5 + (i % 4) * 1.3) + 's';
-      d.style.animationDelay = (-i * 1.1) + 's';
-      box.appendChild(d);
-    }
-  }
   function updateHUD(h) {
     $('sys').textContent = String(h.from || h.system).toUpperCase();
     $('dest').textContent = String(h.dest).toUpperCase();
@@ -10223,7 +10825,6 @@
       if (list.length > 4) mh += '<div class="manifest__empty">ещё ' + (list.length - 4) + '</div>';
       manifest.innerHTML = mh;
     }
-    syncTrumbles(h.trumbles || 0);
     updateDash(h);
     $('ptitle').textContent = String(h.title || '').toUpperCase();
 
@@ -10237,6 +10838,29 @@
     }
     $('log').innerHTML = html;
     lastHudObj = h;
+    /* Появление и смена 1984-страницы. Время показа ведёт story; до старта не показываем. */
+    const pg = started && h.page ? h.page : null;
+    const pageId = pg ? pg.id : null;
+    if (pageId !== lastPageId) {
+      lastPageId = pageId;
+      const pageEl = byId('page');
+      if (pageEl) {
+        if (pg) {
+          renderPage(pg);
+          pageEl.classList.add('on');
+          document.body.classList.add('page-open');
+          /* Тост, успевший появиться до страницы (например, автосейв), гасим,
+             чтобы он не всплыл из-под неё. */
+          const toastEl = byId('toast');
+          if (toastEl) toastEl.classList.remove('on');
+          clearTimeout(toastTimer);
+        } else {
+          pageEl.classList.remove('on');
+          document.body.classList.remove('page-open');
+          pageAnim = null;
+        }
+      }
+    }
     if (byId('cmdpanel').classList.contains('on')) renderStatusPanel(h);
     if (DEBUG && byId('tabDebug') && !byId('tabDebug').hidden) refreshDebugInfo();
     if (started && h.info && h.system && h.system !== sysCardName) {
@@ -10334,6 +10958,7 @@
     engine.render();
     for (const ev of sc.events) EliteAudio.event(ev);
     if (now - lastHud > 100) { updateHUD(sc.hud); lastHud = now; }
+    tickPageAnim(now);
     tickFps(now);
     requestAnimationFrame(frame);
   }
@@ -10368,7 +10993,10 @@
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
       SAVE = data;
-      toast('СОХРАНЕНО · ' + String(story.system).toUpperCase());
+      const pageEl = byId('page');
+      if (!pageEl || !pageEl.classList.contains('on')) {
+        toast('СОХРАНЕНО · ' + String(story.system).toUpperCase());
+      }
     } catch (e) {}
   }
 
