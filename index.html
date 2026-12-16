@@ -1021,8 +1021,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 15.12 20:51</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v26</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 16.12 22:06</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v27</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -4501,7 +4501,7 @@
         page: null, pageTimer: 0, pageSeq: 0, dockNotes: null, skipPages: false,
         ecmSurges: [], episode: null, galaxyPlan: null, missionHop: null,
         jumps: 0, jumpDistance: 0, fist: 0, nextJumpEvent: null, visited: { '1:Lave': 1 }, route: ['Lave'],
-        piratesPending: false, combatOutcome: null,
+        piratesPending: false, pirateWaves: 0, combatOutcome: null,
         title: 'Погрузка', start: true, intro: true
       };
       S.playerMesh = MESH.cobra;
@@ -5401,26 +5401,38 @@
           if (sp > 20) S.ship.vel = mul(unit(S.ship.vel), 20);
         }
         if (p === 'approach') {
-          let st = stationPose();
           /* После боя или добычи корабль может оказаться внутри слота;
              ставим его на ось снаружи, иначе заход начинается изнутри. */
-          const depth = dot(sub(S.ship.pos, st.pos), st.n);
-          if (depth < 140 || depth > 520) {
+          let frame = stationOut(0);
+          let depth = dot(sub(S.ship.pos, frame.p), frame.n);
+          if (depth < 160 || depth > 520) {
             const hold = stationOut(280);
             S.ship.pos = hold.p.slice();
             S.ship.vel = [0, 0, 0];
             S.prevShipPos = S.ship.pos.slice();
-            st = stationPose();
+            frame = stationOut(0);
+            depth = dot(sub(S.ship.pos, frame.p), frame.n);
           }
-          S.approachFrom = Math.max(160, dot(sub(S.ship.pos, st.pos), st.n));
-          /* заход не строго по оси: командир выравнивается уже у самого
-             канала, как при ручной посадке. Смещение гаснет к воротам. */
+          S.approachFrom = depth;
           S.dockComputer = !!S.gear.docking;
           S.dockSide = rng() < 0.5 ? -1 : 1;
           S.dockScrape = rng() < (S.dockComputer ? 0.01 : 0.07);
           S.scraped = false;
-          S.approachSide = S.dockSide * (20 + rng() * 34) * (S.dockComputer ? 0.6 : 0.85);
-          S.approachUp = (rng() - 0.5) * 14;
+          /* Эти два броска остаются в том же порядке: на них завязаны
+             последующие сюжетные события. Сам заход теперь идёт не по
+             случайному боковому прицелу, а по гладкой линии от того
+             места, где корабль действительно оказался. */
+          rng(); rng();
+          const off = sub(S.ship.pos, frame.p);
+          S.approachSide = dot(off, frame.r);
+          S.approachUp = dot(off, frame.u);
+          /* Заход — один короткий план: погоня за точкой, которая в
+             начале стоит на корабле, давала развороты на 150°. Здесь же
+             простая гладкая кривая от старта к воротам; её скорость
+             подобрана под расстояние, поэтому длинный хвост захода
+             пропадает. */
+          S.dur = clamp(len(sub(S.ship.pos, stationOut(80).p)) / 46, 4.2, 8);
+          forceShot('station', S.dur);
         }
         if (p === 'launch') {
           /* Таможня оригинала: BAD = (рабы + наркотики) * 2 + оружие;
@@ -6578,6 +6590,32 @@
         }
       }
 
+      /* Встреча зависит от статуса: чистый командир чаще проходит вовсе
+         без пиратов, преступник притягивает охотников. Это множитель к
+         системной угрозе (дальности), а не отдельный бросок. */
+      function pirateChance(base) {
+        const k = S.ship.legal === 'FUGITIVE' ? 1
+          : S.ship.legal === 'OFFENDER' ? 0.7 : 0.42;
+        return clamp(base * k, 0, 1);
+      }
+      /* Второй раз это уже не система, а охота: у беглеца шанс выше. */
+      function pirateSecondWaveChance() {
+        return S.ship.legal === 'FUGITIVE' ? 0.45
+          : S.ship.legal === 'OFFENDER' ? 0.25 : 0.12;
+      }
+      /* Размер одной волны — 1–3, без перекоса «почти всегда двойка».
+         В дальнем заходе тройка вероятнее. */
+      function pirateWaveSize() {
+        const far = S.sys && S.sys.approach && S.sys.approach.dist > 3600;
+        return 1 + (rng() < 0.5 ? 1 : 0) + (far && rng() < 0.4 ? 1 : 0);
+      }
+      function spawnPirateWave() {
+        const n = pirateWaveSize();
+        spawnPirates(n);
+        S.pirateWaves = (S.pirateWaves || 0) + 1;
+        return n;
+      }
+
       /* Прототип ВМС не обычный пират: у него щит, ECM и запас прочности.
          Встречается один раз, в финале заказа. */
       function spawnConstrictor() {
@@ -6759,6 +6797,66 @@
           }
         }
         S.pirates = S.pirates.filter((p) => p.hp > 0 || p.pos);
+      }
+
+      /* Пираты, пережившие таймер боя: фаза уже сменилась, поэтому они
+         уходят отдельным детерминированным ходом — без стрельбы, без rng
+         и без влияния на рассказ. Пропадают только далеко или через 16 с. */
+      function updateEscapees(dt) {
+        if (!S.pirates.some((p) => p.escape)) return;
+        for (const p of S.pirates) {
+          if (!p.escape) continue;
+          p.escapeT = (p.escapeT || 0) + dt;
+          const away = unit(sub(p.pos, S.ship.pos));
+          const side = unit(crs(away, UP));
+          const aim = add(p.pos, add(mul(away, 220), mul(side, 40)));
+          flyBody(p, aim, (p.speed || 52) * 1.6, dt, p.agility || 1.6, 1.15);
+        }
+        S.pirates = S.pirates.filter((p) => !p.escape ||
+          (p.escapeT < 16 && len(sub(p.pos, S.ship.pos)) <= 420));
+      }
+
+      /* Детерминированный минимум дистанции в пиратском бою: между
+         сферами корпусов оставляем 2.5 длины наибольшего из них (нос —
+         корма в нормализованном меше). Это заметно больше прежних
+         десяти единиц, которые Кобра занимала почти целиком. Пират
+         отодвигается по линии «наш — пират», без rng и без смены
+         курсов; таргоидов не трогаем — у них свой бой. */
+      const PIRATE_CLEAR_HULLS = 2.5;
+      const HULL_LENGTHS = new WeakMap();
+      function hullLength(mesh) {
+        if (!mesh || !mesh.v || !mesh.v.length) return 0;
+        if (HULL_LENGTHS.has(mesh)) return HULL_LENGTHS.get(mesh);
+        let cx = 0, cy = 0, cz = 0;
+        for (const q of mesh.v) { cx += q[0]; cy += q[1]; cz += q[2]; }
+        cx /= mesh.v.length; cy /= mesh.v.length; cz /= mesh.v.length;
+        let rad = 0, lo = Infinity, hi = -Infinity;
+        for (const q of mesh.v) {
+          rad = Math.max(rad, Math.hypot(q[0] - cx, q[1] - cy, q[2] - cz));
+          lo = Math.min(lo, q[2]); hi = Math.max(hi, q[2]);
+        }
+        const n = rad > 1e-6 ? (hi - lo) / rad : 0;
+        HULL_LENGTHS.set(mesh, n);
+        return n;
+      }
+      function minPirateDistance(p) {
+        const ks = S.shipScale || SHIP_SCALE;
+        const kp = p.scale || 4.2;
+        const hull = Math.max(hullLength(S.playerMesh || MESH.cobra) * ks,
+          hullLength(p.mesh) * kp);
+        return ks + kp + PIRATE_CLEAR_HULLS * hull;
+      }
+      function keepPirateDistance() {
+        if (S.phase !== 'pirates' && S.phase !== 'combat') return;
+        for (const p of S.pirates) {
+          if (p.hp <= 0 || p.escape) continue;
+          const d = sub(p.pos, S.ship.pos);
+          const dist = len(d);
+          const minDist = minPirateDistance(p);
+          if (dist >= minDist) continue;
+          const dir = dist > 1e-4 ? mul(d, 1 / dist) : [0, 0, 1];
+          p.pos = add(S.ship.pos, mul(dir, minDist));
+        }
       }
 
       function updateCombat(dt) {
@@ -6979,6 +7077,7 @@
            фаза 'jump' видела S.jumped = true и уходила в прибытие без
            смены системы. Ошибка жила с самого начала. */
         S.jumped = false;
+        S.pirateWaves = 0;
         S.from = S.sys.name;
         S.flash = 1;
         if (S.world.on && S.world.scoop) {
@@ -7074,7 +7173,7 @@
           say('Cougar. Один раз за рейс — и уже ушёл.', 'good');
           sound('alert');
         }
-        S.piratesPending = rng() < sys.approach.threat;
+        S.piratesPending = rng() < pirateChance(sys.approach.threat);
       }
 
       /* ── глава ── */
@@ -7405,7 +7504,7 @@
               setPhase('arrival', sys.approach.dur);
               say('Вырвались. Прибытие: ' + destName + '.', 'good');
               S.seenThargoid = true;
-              S.piratesPending = rng() < sys.approach.threat * 0.7;
+              S.piratesPending = rng() < pirateChance(sys.approach.threat) * 0.7;
             }
             break;
           }
@@ -7446,6 +7545,7 @@
               } else if (mc.state === 'target' && cn === mc.target) {
                 mc.state = 'fight';
                 spawnConstrictor();
+                S.pirateWaves = 2; /* босс не прерывается второй волной */
                 setPhase('pirates', 9);
                 say('Constrictor! Прототип ВМС. Щит и ECM.', 'warn');
                 showBanner('CONSTRICTOR', 'прототип ВМС · щит и ECM');
@@ -7482,9 +7582,9 @@
                 setPhase('mining', 20);
                 say('Пояс густой. Командир выбирает камень побольше.', 'info');
               } else if (S.piratesPending || S.forcePirates) {
+                S.piratesPending = false;
                 S.forcePirates = false;
-                const far = app && app.dist > 3600;
-                spawnPirates(1 + (rng() < 0.72 ? 1 : 0) + (far && rng() < 0.45 ? 1 : 0));
+                spawnPirateWave();
                 setPhase('pirates', 10);
                 say('Пираты! ' + S.pirates.map((p) => p.name).join(', ') + '.', 'warn');
                 sound('alert');
@@ -7554,11 +7654,31 @@
           }
           case 'combat': {
             updateCombat(dt);
-            const bossAlive = S.pirates.some((p) => p.mission === 'constrictor' && p.hp > 0);
-            if (S.pirates.length === 0 || (S.pt > S.dur && !bossAlive)) {
+            const live = S.pirates.filter((p) => p.hp > 0);
+            const bossAlive = live.some((p) => p.mission === 'constrictor');
+            if (live.length === 0) {
               S.pirates = [];
-              setPhase('approach', 16);
-              say('Заход на планету ' + S.sys.name + '.', 'info');
+              S.police = null;
+              setPhase('quiet', 5);
+              say('Курс на станцию ' + S.sys.name + '.', 'info');
+            } else if (S.pt > S.dur && !bossAlive) {
+              /* Таймер снова переводит фазу в тот же тик, что и раньше
+                 (чтобы не сдвигать rng), но живые пираты не обнуляются:
+                 они остаются в кадре и уходят из боя в `approach`.
+                 Если заход переносит корабль к станции, переносим и их
+                 на ту же величину — иначе они остались бы за кадром. */
+              const from = S.ship.pos.slice();
+              for (const p of live) {
+                p.escape = true;
+                p.escapeT = 0;
+                p.escapeFrom = sub(p.pos, from);
+              }
+              S.pirates = live;
+              S.pirateWaves = 2; /* после бегства вторую волну не зовём */
+              S.police = null;
+              setPhase('quiet', 5);
+              for (const p of live) p.pos = add(S.ship.pos, p.escapeFrom);
+              say('Пираты уходят. Курс на станцию ' + S.sys.name + '.', 'info');
             }
             break;
           }
@@ -7587,8 +7707,15 @@
             }
             if (S.pt > S.dur) {
               S.chaseWarn = false;
-              setPhase('approach', 16);
-              say('Заход на планету ' + S.sys.name + '.', 'info');
+              if ((S.pirateWaves || 0) === 1 && rng() < pirateSecondWaveChance()) {
+                spawnPirateWave();
+                setPhase('pirates', 10);
+                say('Пираты! ' + S.pirates.map((p) => p.name).join(', ') + '.', 'warn');
+                sound('alert');
+              } else {
+                setPhase('approach', 16);
+                say('Заход на планету ' + S.sys.name + '.', 'info');
+              }
             }
             break;
           }
@@ -7599,22 +7726,24 @@
           case 'approach': {
             const k = clamp(S.pt / S.dur, 0, 1);
             const from = S.approachFrom || 400;
-            const sl = stationOut(from + (80 - from) * k);
-            /* боковое смещение гаснет к воротам: сначала заход с курса,
-               потом выравнивание по каналу. Скорость тоже падает —
-               командир не влетает в слот на полном ходу. */
-            const pull = (1 - k) * (1 - k);
+            /* Плавный разгон и торможение: smoothstep и по глубине, и по
+               боковому смещению. Это не steer-погоня за быстро уезжающей
+               точкой (она и вызывала «кульбиты»): позиция задаётся
+               непосредственно, а нос догоняет ворота экспонентой. */
+            const e = k * k * (3 - 2 * k);
+            const sl = stationOut(from + (80 - from) * e);
+            const pull = (1 - e) * (1 - e);
             const target = add(sl.p, add(
               mul(sl.r, (S.approachSide || 0) * pull),
               mul(sl.u, (S.approachUp || 0) * pull)
             ));
-            steer(dt, target, 62 - 46 * k, 1.1, true);
+            S.ship.pos = target;
+            if (dt > 1e-5) S.ship.vel = mul(sub(target, S.prevShipPos || target), 1 / dt);
+            else S.ship.vel = [0, 0, 0];
+            S.ship.thrust = clamp(len(S.ship.vel) / 120, 0, 1);
+            turnTo(S.ship, unit(sub(stationOut(0).p, S.ship.pos)), dt, 2.4, 2.5);
             alignRoll(S.ship, sl.u, dt * 0.8);
-            /* Не ждём конца таймера, если уже стоим у ворот: иначе корабль
-               успевает проскочить слот и начинает разворачиваться внутри. */
-            const mouth = stationOut(0);
-            const depth = dot(sub(S.ship.pos, mouth.p), mouth.n);
-            if ((S.pt > 3 && depth <= 130) || S.pt > S.dur) {
+            if (S.pt >= S.dur) {
               setPhase('docking', 10);
               say('Стыковка. Добро пожаловать.', 'info');
               sound('dock');
@@ -7790,6 +7919,8 @@
           sound('undock');
           setPhase('dock', 15);
         }
+        updateEscapees(dt);
+        keepPirateDistance();
         /* корпус не должен упасть в ноль — это рассказ, а не игра */
         if (S.ship.hull < 18) S.ship.hull = 18;
 
@@ -8012,6 +8143,7 @@
         S.chaseWarn = false;
         S.escapeLine = false;
         S.piratesPending = false;
+        S.pirateWaves = 0;
         S.combatOutcome = null;
         S.crateTimer = 0;
         S.mined = false;
@@ -8617,7 +8749,9 @@
         combat: ['duel', 'cockpit', 'pirate-eye', 'battle', 'orbit', 'wing', 'pirate', 'ahead', 'low', 'world'],
         quiet: ['planet', 'ship', 'wide', 'sun', 'world'],
         chase: ['ship', 'wide', 'cockpit', 'planet', 'ahead', 'low'],
-        approach: ['planet', 'ship', 'station', 'low', 'ahead'],
+        /* Короткий заход целиком ведёт один план от станции: без
+           переключений и без кадров, висящих на крене корабля. */
+        approach: ['station'],
         docking: ['docking', 'slot', 'ship'],
         witchspace: ['thargoid', 'cockpit', 'ship'],
         raxxla: ['raxxla', 'planet', 'ship']
@@ -8946,19 +9080,35 @@
              портрет корпуса, а сцена: видно, как лучи идут между ними и
              как один заходит другому в хвост. */
           case 'duel': {
-            if (pir) {
-              const d = sub(pir.pos, p);
+            /* Пирата держим выбранного на план, даже если он уже сбит:
+               иначе в момент гибели камера перескакивает на другого. */
+            const dp = (S.shot && S.shot.pir) || pir;
+            if (dp) {
+              /* Ось и сторона обхода фиксируются на старте плана. Иначе
+                 на тесном проходе «наш — пират» разворачивается на 180°,
+                 side переворачивается, и камера прыгает через всю сцену. */
+              const d = sub(dp.pos, p);
               const sep = len(d);
-              const dir = sep > 0.1 ? mul(d, 1 / sep) : f;
-              let side = crs(dir, UP);
-              if (len(side) < 0.01) side = crs(dir, [1, 0, 0]);
-              side = unit(side);
-              const mid = lerp3(p, pir.pos, 0.5);
+              if (S.shot && !S.shot.duel) {
+                const dir = sep > 0.1 ? mul(d, 1 / sep) : f;
+                let side = crs(dir, UP);
+                if (len(side) < 0.01) side = crs(dir, [1, 0, 0]);
+                S.shot.duel = { dir, side: unit(side), R: Math.max(sep * 1.7 + 34, 96) };
+              }
+              const basis = S.shot && S.shot.duel;
+              const dir = basis ? basis.dir : (sep > 0.1 ? mul(d, 1 / sep) : f);
+              let side = basis ? basis.side : crs(dir, UP);
+              if (!basis && len(side) < 0.01) side = crs(dir, [1, 0, 0]);
+              if (!basis) side = unit(side);
+              const mid = lerp3(p, dp.pos, 0.5);
               const sg = (S.shot && S.shot.drift && S.shot.drift.side < 0) ? -1 : 1;
               /* Дистанция растёт вместе с разлётом пары: иначе на
                  сближении корабли занимают весь кадр и кажутся
-                 сцепившимися, а на дальнем — камера смотрит мимо них. */
-              const R = Math.max(sep * 1.7 + 34, 96);
+                 сцепившимися, а на дальнем — камера смотрит мимо них.
+                 Назад радиус не сжимается, чтобы не было рывка камеры
+                 на проходе вплотную. */
+              if (basis) basis.R = Math.max(basis.R, sep * 1.7 + 34);
+              const R = basis ? basis.R : Math.max(sep * 1.7 + 34, 96);
               const a = S.t * 0.28 * sg;
               return {
                 eye: add(mid, add(mul(side, Math.cos(a) * R),
@@ -9200,7 +9350,7 @@
       function debugCleanTransients() {
         S.pirates = []; S.thargoids = []; S.thargons = []; S.lasers = []; S.loot = [];
         S.missiles = []; S.sparks = []; S.ecmSurges = []; S.crates = [];
-        S.police = null; S.piratesPending = false; S.chase = null; S.chaseWarn = false;
+        S.police = null; S.piratesPending = false; S.pirateWaves = 0; S.chase = null; S.chaseWarn = false;
         S.escapeLine = false; S.forcePirates = false; S.forceDest = null; S.forceEvent = null;
         S.nextJumpEvent = null; S.episode = null; S.shot = null; S.jumped = false;
         S.cougar = null; S.mineRock = null; S.mine = null; S.jettison = []; S.wake = [];
@@ -9411,12 +9561,15 @@
           };
           return {
             phase: S.phase, chapter: S.chapter, galaxy: S.galaxy, jumps: S.jumps, dockSeq: S.dockSeq,
+            pirateWaves: S.pirateWaves || 0,
             debugTouched: !!S.debugTouched,
             phaseDur: S.dur, mounts: Object.assign({}, S.gear.mounts), mountSlots: mountSlots(),
             mountShots: Object.assign({}, S.mountShots),
             dockDepth: +(S.dockDepth || 0).toFixed(1), dockFade: +(S.dockFade || 0).toFixed(2),
             jumpsInGalaxy: S.jumpsInGalaxy, ship: S.playerShip, cash: Math.round(S.ship.cash),
-            shipValue: S.shipValue,
+            shipValue: S.shipValue, shipScale: +(S.shipScale || SHIP_SCALE).toFixed(2),
+            shipHull: +(hullLength(S.playerMesh || MESH.cobra) *
+              (S.shipScale || SHIP_SCALE)).toFixed(2),
             flight: { speed: +fl.speed.toFixed(3), turn: +fl.turn.toFixed(3),
               min: +shipTurnMinK(S.playerShip).toFixed(3), guns: gs },
             missiles: S.ship.missiles, missilesMax: S.missilesMax || 4,
@@ -9528,6 +9681,13 @@
           fixMounts();
           return Object.assign({}, S.gear.mounts);
         },
+        /* Только для проверки поведения на 36-й секунде: подводит
+           часы боя к таймеру, не меняя ни пиратов, ни rng. */
+        debugCombatNearlyDone() {
+          if (S.phase !== 'combat') return false;
+          S.pt = Math.max(S.pt, S.dur - 0.01);
+          return true;
+        },
         debugScene() {
           return {
             shot: S.shot && S.shot.name, camMode: S.camMode,
@@ -9547,6 +9707,8 @@
                 speed: +(p.speed || 0).toFixed(1), agility: +(p.agility || 0).toFixed(2),
                 laser: p.laser || 0, laserK: +((p.laserK == null ? 1 : p.laserK)).toFixed(2),
                 missiles: p.missiles || 0,
+                scale: p.scale || 4.2,
+                hull: +(hullLength(p.mesh) * (p.scale || 4.2)).toFixed(2),
                 energy: d ? d.energy : null, bounty: d ? d.bounty : null,
                 kills: d ? d.kills : null, canisters: d ? d.canisters : null
               };
@@ -9575,6 +9737,8 @@
             phase: S.phase, pt: +S.pt.toFixed(2),
             dist: +dot(sub(S.ship.pos, sl.p), sl.n).toFixed(1),
             angle: deg(dot(f, mul(sl.n, -1))), roll: deg(dot(up, sl.u)),
+            yaw: +((S.ship.yaw || 0) * 180 / Math.PI).toFixed(1),
+            pitch: +((S.ship.pitch || 0) * 180 / Math.PI).toFixed(1),
             rollNow: +((S.ship.roll || 0) * 180 / Math.PI).toFixed(1),
             rollWant: +(rollTarget * 180 / Math.PI).toFixed(1),
             pos: S.ship.pos.map((v) => +v.toFixed(1)),
