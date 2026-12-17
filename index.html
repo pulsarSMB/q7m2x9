@@ -1021,8 +1021,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 16.12 22:06</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v27</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 17.12 09:39</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v28</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -3241,7 +3241,7 @@
     return { v, e: facesToEdges(f), f, n: null, c: null };
   }
 
-  window.CELESTIAL = { planet, asteroid, ring, thargoid, thargon, generation, monolith, crate, graticule, meridians, billboard, fbm };
+  window.CELESTIAL = { planet, asteroid, ring, thargoid, thargon, generation, monolith, crate, graticule, meridians, billboard };
 })();
 
 </script>
@@ -3417,322 +3417,6 @@
 
 </script>
 <script>
-/* models/solids.js — платоновы тела как каркасы.
-   Вершины считаются из золотого сечения, рёбра — по минимальному расстоянию,
-   грани — как опорные плоскости выпуклой оболочки. Руками ничего не вписано. */
-(() => {
-  'use strict';
-
-  const PHI = (1 + Math.sqrt(5)) / 2;
-  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
-  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
-
-  function edgesByShortest(v, tol) {
-    let min = Infinity;
-    for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) min = Math.min(min, dist(v[i], v[j]));
-    const e = [];
-    for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) {
-      if (dist(v[i], v[j]) < min * (tol || 1.05)) e.push([i, j]);
-    }
-    return e;
-  }
-
-  /* Вершины грани — те, что лежат в её плоскости; порядок — по углу вокруг центра
-     грани. Без него веер триангуляции перекрутит пятиугольник додекаэдра. */
-  function ringOn(v, n, d, eps) {
-    const idx = [];
-    for (let i = 0; i < v.length; i++) if (Math.abs(dot(n, v[i]) - d) < eps) idx.push(i);
-    const c = [0, 0, 0];
-    for (const i of idx) for (let a = 0; a < 3; a++) c[a] += v[i][a] / idx.length;
-    const ax = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
-    const u0 = cross(ax, n), ul = Math.hypot(u0[0], u0[1], u0[2]);
-    const u = [u0[0]/ul, u0[1]/ul, u0[2]/ul];
-    const w = cross(n, u);
-    return idx
-      .map((i) => [Math.atan2(dot(sub(v[i], c), w), dot(sub(v[i], c), u)), i])
-      .sort((a, b) => a[0] - b[0])
-      .map((t) => t[1]);
-  }
-
-  /* Грани выпуклого многогранника: перебираем плоскости через тройки вершин,
-     оставляем опорные — те, по одну сторону от которых лежат все точки.
-     Нормаль тройки может смотреть внутрь, поэтому сначала разворачиваем её
-     наружу: иначе у октаэдра и икосаэдра теряется ровно половина граней. */
-  function facesOf(v) {
-    const eps = 1e-6, planes = [];
-    for (let i = 0; i < v.length; i++)
-      for (let j = i + 1; j < v.length; j++)
-        for (let k = j + 1; k < v.length; k++) {
-          const n0 = cross(sub(v[j], v[i]), sub(v[k], v[i]));
-          const l = Math.hypot(n0[0], n0[1], n0[2]);
-          if (l < 1e-9) continue;
-          let n = [n0[0]/l, n0[1]/l, n0[2]/l];
-          let d = dot(n, v[i]);
-          if (d < 0) { n = [-n[0], -n[1], -n[2]]; d = -d; }
-          if (d <= 1e-6) continue;                       /* плоскость через центр — не грань */
-          let outside = false;
-          for (const p of v) if (dot(n, p) > d + 1e-4) { outside = true; break; }
-          if (outside) continue;
-          if (planes.some((pl) => Math.abs(pl.d - d) < 1e-4 && dot(pl.n, n) > 1 - 1e-6)) continue;
-          planes.push({ n, d });
-        }
-    return planes.map((pl) => ringOn(v, pl.n, pl.d, 1e-4));
-  }
-
-  function build(label, v) {
-    return { name: label, v, e: edgesByShortest(v, 1.08), f: facesOf(v) };
-  }
-
-  /* тетраэдр */
-  const tetra = [[1,1,1], [1,-1,-1], [-1,1,-1], [-1,-1,1]];
-
-  /* куб */
-  const cube = [];
-  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) cube.push([x, y, z]);
-
-  /* октаэдр */
-  const octa = [[1,0,0], [-1,0,0], [0,1,0], [0,-1,0], [0,0,1], [0,0,-1]];
-
-  /* икосаэдр */
-  const ico = [];
-  for (const s of [1, -1]) for (const t of [1, -1]) {
-    ico.push([0, s, t * PHI], [s, t * PHI, 0], [s * PHI, 0, t]);
-  }
-
-  /* додекаэдр */
-  const dodeca = [];
-  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) dodeca.push([x, y, z]);
-  for (const s of [1, -1]) for (const t of [1, -1]) {
-    dodeca.push([0, s / PHI, t * PHI], [s / PHI, t * PHI, 0], [s * PHI, 0, t / PHI]);
-  }
-
-  window.MODEL_PACKS = window.MODEL_PACKS || {};
-  window.MODEL_PACKS.solids = {
-    title: 'Тела',
-    items: [
-      build('Тетраэдр', tetra),
-      build('Куб', cube),
-      build('Октаэдр', octa),
-      build('Икосаэдр', ico),
-      build('Додекаэдр', dodeca)
-    ]
-  };
-})();
-
-</script>
-<script>
-/* models/forms.js — постоянно перетекающие формы: икосаэдр → усечённый
-   икосаэдр → икосододекаэдр → усечённый додекаэдр → додекаэдр.
-
-   Подход не «морфинг мешей», а движение опорных плоскостей: тело — это
-   пересечение полупространств dot(n, x) <= d. Плоскости плавно едут, а меш
-   каждый кадр строится заново: вершины — пересечения троек плоскостей,
-   лежащие внутри всех остальных, грани — точки, попавшие в одну плоскость.
-   Топология меняется сама, поэтому форма не «прыгает», а именно перетекает.
-
-   Модель процедурная: у неё нет списка вершин, есть функция фазы `at(u)`.
-   Механика собрана в `makeFamily(planes, offsets)` — добавить другое семейство
-   (например, кубическое) можно, не трогая сборку меша. */
-(() => {
-  'use strict';
-
-  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
-  const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
-  const norm = (v) => {
-    const r = Math.hypot(v[0], v[1], v[2]) || 1;
-    return [v[0]/r, v[1]/r, v[2]/r];
-  };
-
-  /* ── общий механизм: 32 (или 14) опорные плоскости → меш на фазе u ── */
-
-  const EPS = 1e-6;
-  /* Вершины сливаются по РАССТОЯНИЮ, а не по квантованному ключу.
-     Квантование 1e-4 склеивало две вершины через раз: у среза появлялись
-     двойники в микронах друг от друга, а часть вершин при этом оставалась
-     раздельной. Дальше тест «вершина на плоскости» с EPS=1e-6 их уже не
-     узнавал — половина граней пропадала, и на экран вылетали осколки.
-     Отсюда и мерцание на переходе в самом начале и конце цикла. */
-  const MERGE = 1e-4;
-  const MERGE2 = MERGE * MERGE;
-
-  function makeFamily(planes, offsets) {
-    const NP = planes.length;
-
-    /* тройки плоскостей: обратная матрица считается один раз */
-    const TRIPLES = [];
-    for (let i = 0; i < NP; i++) for (let j = i + 1; j < NP; j++) for (let k = j + 1; k < NP; k++) {
-      const A = planes[i].n, B = planes[j].n, C = planes[k].n;
-      const det = A[0]*(B[1]*C[2] - B[2]*C[1]) - A[1]*(B[0]*C[2] - B[2]*C[0]) + A[2]*(B[0]*C[1] - B[1]*C[0]);
-      if (Math.abs(det) < 1e-6) continue;
-      TRIPLES.push({
-        i, j, k,
-        inv: [
-          (B[1]*C[2] - B[2]*C[1]) / det, (A[2]*C[1] - A[1]*C[2]) / det, (A[1]*B[2] - A[2]*B[1]) / det,
-          (B[2]*C[0] - B[0]*C[2]) / det, (A[0]*C[2] - A[2]*C[0]) / det, (A[2]*B[0] - A[0]*B[2]) / det,
-          (B[0]*C[1] - B[1]*C[0]) / det, (A[1]*C[0] - A[0]*C[1]) / det, (A[0]*B[1] - A[1]*B[0]) / det
-        ]
-      });
-    }
-
-    return function build(u) {
-      const off = offsets(u);
-      const pts = [];
-      const grid = new Map();                     /* ячейка сетки MERGE → индексы */
-      const onPlane = new Array(NP);              /* плоскость → её вершины, по построению */
-      for (let p = 0; p < NP; p++) onPlane[p] = new Set();
-
-      for (let t = 0; t < TRIPLES.length; t++) {
-        const T = TRIPLES[t], m = T.inv;
-        const di = off[planes[T.i].kind], dj = off[planes[T.j].kind], dk = off[planes[T.k].kind];
-        const x = m[0]*di + m[1]*dj + m[2]*dk;
-        const y = m[3]*di + m[4]*dj + m[5]*dk;
-        const z = m[6]*di + m[7]*dj + m[8]*dk;
-
-        let inside = true;
-        for (let p = 0; p < NP; p++) {
-          const pl = planes[p];
-          if (pl.n[0]*x + pl.n[1]*y + pl.n[2]*z > off[pl.kind] + EPS) { inside = false; break; }
-        }
-        if (!inside) continue;
-
-        /* уже есть точка ближе MERGE? тогда вершина у тройки общая */
-        const gx = Math.floor(x / MERGE), gy = Math.floor(y / MERGE), gz = Math.floor(z / MERGE);
-        let vi = -1;
-        for (let ax = gx - 1; ax <= gx + 1 && vi < 0; ax++)
-          for (let ay = gy - 1; ay <= gy + 1 && vi < 0; ay++)
-            for (let az = gz - 1; az <= gz + 1 && vi < 0; az++) {
-              const list = grid.get(ax + ',' + ay + ',' + az);
-              if (!list) continue;
-              for (const q of list) {
-                const p0 = pts[q];
-                const dx = p0[0]-x, dy = p0[1]-y, dz = p0[2]-z;
-                if (dx*dx + dy*dy + dz*dz <= MERGE2) { vi = q; break; }
-              }
-            }
-        if (vi < 0) {
-          vi = pts.length;
-          pts.push([x, y, z]);
-          const k = gx + ',' + gy + ',' + gz;
-          const list = grid.get(k);
-          if (list) list.push(vi); else grid.set(k, [vi]);
-        }
-        onPlane[T.i].add(vi); onPlane[T.j].add(vi); onPlane[T.k].add(vi);
-      }
-
-      const polys = [];
-      const edgeMap = new Map();
-
-      /* Грани собираются из троек, а не поиском «какая вершина легла на
-         плоскость»: принадлежность известна точно, допуск не нужен. */
-      for (let p = 0; p < NP; p++) {
-        const idx = [...onPlane[p]];
-        if (idx.length < 3) continue;
-        const n = planes[p].n;
-
-        const c = [0, 0, 0];
-        for (const v of idx) { c[0] += pts[v][0]; c[1] += pts[v][1]; c[2] += pts[v][2]; }
-        c[0] /= idx.length; c[1] /= idx.length; c[2] /= idx.length;
-
-        const ax = Math.abs(n[0]) > 0.9 ? [0, 1, 0] : [1, 0, 0];
-        let ux = ax[1]*n[2] - ax[2]*n[1], uy = ax[2]*n[0] - ax[0]*n[2], uz = ax[0]*n[1] - ax[1]*n[0];
-        const ul = Math.hypot(ux, uy, uz) || 1;
-        ux /= ul; uy /= ul; uz /= ul;
-        const wx = n[1]*uz - n[2]*uy, wy = n[2]*ux - n[0]*uz, wz = n[0]*uy - n[1]*ux;
-
-        idx.sort((a, b) => {
-          const da = [pts[a][0]-c[0], pts[a][1]-c[1], pts[a][2]-c[2]];
-          const db = [pts[b][0]-c[0], pts[b][1]-c[1], pts[b][2]-c[2]];
-          return Math.atan2(da[0]*wx + da[1]*wy + da[2]*wz, da[0]*ux + da[1]*uy + da[2]*uz)
-               - Math.atan2(db[0]*wx + db[1]*wy + db[2]*wz, db[0]*ux + db[1]*uy + db[2]*uz);
-        });
-
-        polys.push(idx);
-        for (let t = 0; t < idx.length; t++) {
-          const a = idx[t], b = idx[(t + 1) % idx.length];
-          const key = a < b ? a * 4096 + b : b * 4096 + a;
-          if (!edgeMap.has(key)) edgeMap.set(key, [a, b]);
-        }
-      }
-
-      return { v: pts, e: [...edgeMap.values()], f: polys };
-    };
-  }
-
-  /* ── семейство икосаэдра: 20 граней + 12 плоскостей двойственного додекаэдра ── */
-
-  const PHI = (1 + Math.sqrt(5)) / 2;
-  const ICO = [];
-  for (const s of [1, -1]) for (const t of [1, -1]) ICO.push([0, s, t*PHI], [s, t*PHI, 0], [s*PHI, 0, t]);
-  for (const p of ICO) {
-    const r = Math.hypot(p[0], p[1], p[2]);
-    p[0] /= r; p[1] /= r; p[2] /= r;
-  }
-  const NV = ICO.length;
-
-  let minEdge = Infinity;
-  for (let i = 0; i < NV; i++) for (let j = i + 1; j < NV; j++) minEdge = Math.min(minEdge, dist(ICO[i], ICO[j]));
-  const isEdge = (i, j) => dist(ICO[i], ICO[j]) < minEdge * 1.2;
-
-  const ICO_F = [];
-  for (let i = 0; i < NV; i++) for (let j = i + 1; j < NV; j++) {
-    if (!isEdge(i, j)) continue;
-    for (let k = j + 1; k < NV; k++) if (isEdge(i, k) && isEdge(j, k)) ICO_F.push([i, j, k]);
-  }
-
-  /* нормали граней наружу и инрадиус */
-  const ICO_N = ICO_F.map((f) => {
-    const a = ICO[f[0]], b = ICO[f[1]], c = ICO[f[2]];
-    const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
-    const wx = c[0]-a[0], wy = c[1]-a[1], wz = c[2]-a[2];
-    let nx = uy*wz - uz*wy, ny = uz*wx - ux*wz, nz = ux*wy - uy*wx;
-    const len = Math.hypot(nx, ny, nz) || 1;
-    nx /= len; ny /= len; nz /= len;
-    if (nx*(a[0]+b[0]+c[0]) + ny*(a[1]+b[1]+c[1]) + nz*(a[2]+b[2]+c[2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }
-    return [nx, ny, nz];
-  });
-
-  const D_I = ICO_N.reduce((s, n, i) => s + dot(n, ICO[ICO_F[i][0]]), 0) / ICO_N.length;
-
-  let COS_T = -1;
-  for (let i = 0; i < NV; i++) for (let j = i + 1; j < NV; j++) COS_T = Math.max(COS_T, dot(ICO[i], ICO[j]));
-  const D_D = (1 + COS_T) / 2;      /* плоскость двойственного додекаэдра в позе «ребро пополам» */
-  const R_B = D_D / D_I;            /* радиус его вершины */
-  const Q_B = 2 * D_I - R_B;        /* проекция соседней вершины на ось */
-
-  /* 32 опорные плоскости: 20 граней икосаэдра и 12 граней двойника */
-  const PLANES_ICO = [];
-  for (const n of ICO_N) PLANES_ICO.push({ n, kind: 0 });
-  for (const n of ICO) PLANES_ICO.push({ n, kind: 1 });
-
-  /* ── фаза → расстояния плоскостей ── */
-  function offsetsIco(u) {
-    if (u <= 0.5) {
-      const t = u;                                  /* 0 → 1/2: срезаем вершины икосаэдра */
-      return [D_I, 1 - t * (1 - COS_T)];
-    }
-    const s = 1 - u;                                /* 1/2 → 0: то же для двойника */
-    return [(1 - s) * R_B + s * Q_B, D_D];
-  }
-
-  const STAGES_ICO = [
-    { u: 0,     name: 'Икосаэдр' },
-    { u: 1 / 3, name: 'Усечённый икосаэдр' },
-    { u: 0.5,   name: 'Икосододекаэдр' },
-    { u: 2 / 3, name: 'Усечённый додекаэдр' },
-    { u: 1,     name: 'Додекаэдр' }
-  ];
-
-  window.MODEL_PACKS = window.MODEL_PACKS || {};
-  window.MODEL_PACKS.forms = {
-    title: 'Формы',
-    items: [{ name: 'Перетекающие формы', stages: STAGES_ICO, at: makeFamily(PLANES_ICO, offsetsIco) }]
-  };
-})();
-
-</script>
-<script>
 /* story.js — недетерминированная история во вселенной Elite.
    Наблюдатель не управляет кораблём: он только выбирает, откуда смотреть.
    Симуляция ведёт рейс сама — погрузка, старт, гиперпрыжок, пираты, бой,
@@ -3746,6 +3430,12 @@
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const SIM_STEP = 1 / 60;
+
+  /* Имена звуков, которые рейс реально попросил, — на уровне модуля, а не
+     одной story: прогон играет события в десятках временных командиров, и
+     проверка сверяет объединение с реестром `EliteAudio.EVENTS`. Иначе
+     переименование в одном файле проходит молча. */
+  const SOUND_NAMES = new Set();
 
   function mulberry32(a) {
     const f = function () {
@@ -3878,9 +3568,6 @@
     'the annual dust storms','a peculiar native species','its endless bureaucracy',
     'the smell of the sea','its old orbital docks','the songs of its miners'
   ];
-  function nameAdj(name) {
-    return name.replace(/[aeiou]+$/i, '') + 'ian';
-  }
   function descFor(sys) {
     if (DESC_OVERRIDE[sys.name]) return DESC_OVERRIDE[sys.name];
     const r = mulberry32((sys.seed[1] ^ (sys.seed[2] * 0x9e3779b1) ^ 0x51ed270b) >>> 0);
@@ -3952,8 +3639,6 @@
     { name: 'Gem-Stones',   base: 45,  factor: -1,  unit: 'г',  qty: 250, mask: 0x0f, legal: true  },
     { name: 'Alien Items',  base: 53,  factor: 15,  unit: 'т',  qty: 192, mask: 0x07, legal: true  }
   ];
-  const COMMODITIES = MARKET_ITEMS;
-
   /* Вид товара: цвет и тара. Один и тот же ящик для Food и Firearms
      превращал трюм в абстракцию; теперь груз читается глазом и в
      сцене, и в манифесте на панели командира. */
@@ -3980,14 +3665,14 @@
   function goodsOf(name) { return GOODS[name] || GOODS_DEFAULT; }
 
   /* ── мир: всё, что можно включить и покрутить ──
-     По умолчанию выключено: рейс остаётся тем, что собран в v1-base.
-     Включённый мир добавляет слухи, трафик, экономику, галактики и
-     сделки с кораблями. Каждый флаг и ползунок живёт в панели «МИР». */
+     По умолчанию включён. Выключенный мир — рейс v1-base; включённый
+     добавляет слухи, трафик, экономику, галактики и сделки с кораблями.
+     Каждый флаг и ползунок живёт в панели «МИР». */
   const WORLD_DEFAULT = {
     on: true,
     rumors: true,   rumorChance: 0.55,
     traffic: true,  trafficDensity: 0.55,
-    economy: true,  priceSpread: 0.5,
+    economy: true,
     galaxies: true, galaxyEvery: 8,
     ships: true,
     rocks: true,    beltDensity: 0.3,
@@ -4279,9 +3964,17 @@
     ];
   }
 
-  function shipMesh(name) {
+  function shipPack() {
     const packs = window.MODEL_PACKS || {};
-    const ships = packs.ships ? packs.ships.items : [];
+    return packs.ships ? packs.ships.items : [];
+  }
+  /* Имя корпуса сверяем с паком — тем же источником, что и `shipMesh`:
+     иначе неизвестное имя молча получает первый меш пака (капсулу). */
+  function hasShip(name) {
+    return typeof name === 'string' && shipPack().some((s) => s.name === name);
+  }
+  function shipMesh(name) {
+    const ships = shipPack();
     return ships.find((s) => s.name === name) || ships[0];
   }
   /* Бак — свойство корпуса (Elite-A, new_range): Боа 9, Асп 12.5, Морэй 8,
@@ -4485,7 +4178,7 @@
         light: [0.88, 0.42, 0.14],
         lights: [[0.88, 0.42, 0.14]],
         stationAngle: 0, stationSpin: 0.32,
-        lasers: [], sparks: [], wake: [], dust: [], missiles: [], loot: [], ecm: null, ecmCd: 0,
+        lasers: [], sparks: [], dust: [], missiles: [], loot: [], ecm: null, ecmCd: 0,
         mountCd: { front: 0, rear: 0, left: 0, right: 0 },
         mountShots: { front: 0, rear: 0, left: 0, right: 0 },
         laserSoundCd: 0, heatWarned: false,
@@ -4496,12 +4189,12 @@
         background: [0.012, 0.016, 0.030], starsOn: true,
         witch: false, flash: 0, shake: 0,
         seenThargoid: false, seenRaxxla: false, seenGeneration: false, seenCougar: false, seenHermit: false,
-        cougar: null, raxxlaGalaxy: 0, raxxlaDue: false, jumpsSinceRaxxla: 0,
+        cougar: null, raxxlaGalaxy: 0, jumpsSinceRaxxla: 0,
         missions: missionDefaults(), message: null, msgSeq: 0, msgQueue: [],
         page: null, pageTimer: 0, pageSeq: 0, dockNotes: null, skipPages: false,
         ecmSurges: [], episode: null, galaxyPlan: null, missionHop: null,
         jumps: 0, jumpDistance: 0, fist: 0, nextJumpEvent: null, visited: { '1:Lave': 1 }, route: ['Lave'],
-        piratesPending: false, pirateWaves: 0, combatOutcome: null,
+        piratesPending: false, pirateWaves: 0,
         title: 'Погрузка', start: true, intro: true
       };
       S.playerMesh = MESH.cobra;
@@ -4541,7 +4234,6 @@
       }
 
       function systemOf(name) {
-        const arr = GALAXIES[clamp(S.galaxy - 1, 0, GALAXIES.length - 1)];
         return SYS_INDEX[clamp(S.galaxy - 1, 0, GALAXIES.length - 1)][name] || null;
       }
       function info(name) {
@@ -4557,7 +4249,7 @@
         /* Стапель — из экономики, как в Elite-A: богатая промышленность
            (eco 0) выставляет все корпуса, бедное сельское хозяйство
            (eco 7) — только самый дешёвый. */
-        const tier = clamp(SHIP_CATALOG.length - 1 - (sys.eco || 0), 0, SHIP_CATALOG.length - 1);
+        const tier = stapelTierOf(sys);
         return {
           economy: ECO8[sys.eco], government: GOV[sys.gov], tech: sys.tech,
           pop: sys.pop.toFixed(1) + ' млрд', desc: descFor(sys),
@@ -4587,7 +4279,7 @@
          экономики: 15 − 2 × eco, то есть богатая промышленность
          предлагала все корпуса, бедное сельское хозяйство — один,
          самый дешёвый. Берём ту же логику: на каждой станции есть
-         стапель, но старший корпус на нём = 7 − eco (для наших восьми
+         стапель, но старший корпус на нём = 6 − eco (для наших семи
          корпусов). Старшие корпуса есть только в тридцати богатых
          мирах — их и видно в Data on System. */
       function stapelTierOf(sys) {
@@ -5341,7 +5033,7 @@
         S.log.push({ text, t: S.t, kind: kind || '' });
         if (S.log.length > 12) S.log.shift();
       }
-      function sound(name) { S.events.push(name); }
+      function sound(name) { S.events.push(name); SOUND_NAMES.add(name); }
 
       /* ── 1984-страницы: ставит и снимает только story ── */
       function clearPage() {
@@ -6367,7 +6059,7 @@
       }
       /* Сделка с кораблём: командир копит, сдаёт старый корпус и берёт
          следующий. Не чаще раза в три рейса; стапель станции должен
-         тянуть этот корпус (7 − eco). */
+         тянуть этот корпус (6 − eco). */
       function maybeTradeShip() {
         const W = S.world;
         if (!W.on || !W.ships) return;
@@ -6990,7 +6682,6 @@
           S.thargons.push({ pos: add(S.ship.pos, [rnd(rng,-70,70), rnd(rng,-30,30), rnd(rng,-120,-60)]),
             yaw: 0, pitch: 0, seed: rng()*TAU, hp: npcHpFor('Thargon') });
         }
-        S.tColor = [0.3, 1.0, 0.35];
       }
       function updateThargoids(dt) {
         const sf = forward(S.ship);
@@ -7027,14 +6718,12 @@
           S.ship.kills += thDef.kills;
           checkRankUp();
           say('Таргоид уничтожен. Ты видел то, что не все видят и выживают.', 'good');
-          S.combatOutcome = 'thargoid-win';
         }
       }
 
       /* ── прыжок ── */
       function chooseJumpEvent() {
         if (S.forceEvent) { const f = S.forceEvent; S.forceEvent = null; return f; }
-        if (S.raxxlaDue) { S.raxxlaDue = false; return 'raxxla'; }
         S.jumpsSinceRaxxla++;
         /* Raxxla — не каждый рейс: слух должен накопиться. Но если
            наблюдатель очень терпелив, легенда обязана случиться.
@@ -7276,8 +6965,8 @@
         sh.yaw = Math.atan2(ns.n[0], ns.n[2]);
         sh.pitch = Math.asin(clamp(-ns.n[1], -1, 1));
         sh.roll = 0;
-        S.wake = []; S.missiles = []; S.ecm = null; S.lasers = []; S.loot = []; S.police = null; S.launchRings = null;
-        S.pirates = []; S.thargoids = []; S.thargons = []; S.lasers = []; S.sparks = []; S.crates = [];
+        S.missiles = []; S.ecm = null; S.lasers = []; S.loot = []; S.police = null; S.launchRings = null;
+        S.pirates = []; S.thargoids = []; S.thargons = []; S.sparks = []; S.crates = [];
         S.traffic = []; S.trafficSpawned = false; S.trafficNear = false;
         S.mined = false; S.scooped = false;
         S.chase = null; S.chaseWarn = false;
@@ -7950,6 +7639,47 @@
       /* ── командир: снимок на станции, как commander file ──
          Сохраняем планету, трюм, средства, корабль и снаряжение.
          Положение в полёте не сохраняется: рейс продолжается со стоянки. */
+      /* Схема мира и её нормализация — одно место с двумя входами: публичный
+         `setWorld` и `load()` из слота. Раньше это жило только внутри метода,
+         и слот с мусором в мире нельзя было нормализовать при загрузке. */
+      function applyWorldPatch(patch) {
+        Object.assign(S.world, patch || {});
+        const num = (v, d, lo, hi) => (Number.isFinite(+v) ? clamp(+v, lo, hi) : d);
+        S.world.on = !!S.world.on;
+        S.world.rumors = !!S.world.rumors;
+        S.world.traffic = !!S.world.traffic;
+        S.world.economy = !!S.world.economy;
+        S.world.galaxies = !!S.world.galaxies;
+        S.world.ships = !!S.world.ships;
+        S.world.rocks = !!S.world.rocks;
+        S.world.stations = !!S.world.stations;
+        S.world.worlds = !!S.world.worlds;
+        S.world.moons = !!S.world.moons;
+        S.world.binaries = !!S.world.binaries;
+        S.world.mining = !!S.world.mining;
+        S.world.scoop = !!S.world.scoop;
+        S.world.law = !!S.world.law;
+        S.world.missions = !!S.world.missions;
+        S.world.rumorChance = num(S.world.rumorChance, 0.55, 0, 1);
+        S.world.trafficDensity = num(S.world.trafficDensity, 0.55, 0, 1);
+        S.world.galaxyEvery = Math.round(num(S.world.galaxyEvery, 8, 4, 20));
+        S.world.beltDensity = num(S.world.beltDensity, 0.3, 0, 1);
+        S.world.miningChance = num(S.world.miningChance, 0.35, 0, 1);
+        S.world.scoopAt = num(S.world.scoopAt, 3.2, 1.5, 6.5);
+        for (const k in MARKET_CACHE) delete MARKET_CACHE[k];
+        if (!S.world.on || !S.world.traffic) S.traffic = [];
+        if (!S.world.on || !S.world.rumors) S.rumor = null;
+        if (!S.world.on || !S.world.rocks) {
+          if (S.sys) S.sys.belt = [];
+          S.mineRock = null; S.mine = null;
+        }
+        if (!S.world.on || !S.world.law) {
+          S.chaseWarn = false;
+          S.chase = null;
+          S.police = null;
+        }
+      }
+
       function snapshot() {
         return {
           seed: S.seed,
@@ -7993,7 +7723,8 @@
           raxxlaGalaxy: S.raxxlaGalaxy,
           rumor: S.rumor ? JSON.parse(JSON.stringify(S.rumor)) : null,
           missions: JSON.parse(JSON.stringify(S.missions)),
-          rng: { story: rng.get(), dust: drng.get(), camera: vrng.get() }
+          world: Object.assign({}, S.world),
+          rng: { story: rng.get(), dust: drng.get(), camera: vrng.get(), mission: mrng.get() }
         };
       }
 
@@ -8003,6 +7734,12 @@
       function load(c, opts) {
         opts = opts || {};
         c = c || {};
+        /* Снимок самодостаточен: seed, позывной и мир едут в слоте, а не
+           ждут их от create(). Мир применяем до buildSystem — от флагов
+           зависит, что в системе есть. */
+        if (c.world && typeof c.world === 'object') applyWorldPatch(c.world);
+        if (typeof c.commander === 'string' && c.commander) S.commander = c.commander;
+        if (Number.isFinite(+c.seed)) S.seed = +c.seed;
         const RANDOM = !!opts.random;
         const num = (v, d) => (Number.isFinite(+v) ? +v : d);
         const g = clamp(Math.round(num(c.galaxy, 1)), 1, 8);
@@ -8042,7 +7779,7 @@
         const sh = S.ship;
         const shipDef = RANDOM ? pick(rng, SHIP_CATALOG) : null;
         const shipName = shipDef ? shipDef.name
-          : ((typeof c.ship === 'string' && c.ship) ? c.ship : 'Cobra Mk III');
+          : (hasShip(c.ship) ? c.ship : 'Cobra Mk III');
         S.fuelMax = shipRange(shipName);
         S.missilesMax = shipMissileMax(shipName);
         S.shieldMax = shipShieldMax(shipName);
@@ -8096,7 +7833,6 @@
         S.seenCougar = !!c.seenCougar;
         S.seenHermit = !!c.seenHermit;
         S.raxxlaGalaxy = Math.round(num(c.raxxlaGalaxy, 0));
-        S.raxxlaDue = false;
         S.nextJumpEvent = null;
 
         let dest = (typeof c.dest === 'string' && c.dest !== name && systemOf(c.dest)) ? c.dest : null;
@@ -8130,7 +7866,6 @@
         S.heatWarned = false;
         S.povDone = false;
         S.sparks = [];
-        S.wake = [];
         S.missiles = [];
         S.loot = [];
         S.ecm = null;
@@ -8144,7 +7879,6 @@
         S.escapeLine = false;
         S.piratesPending = false;
         S.pirateWaves = 0;
-        S.combatOutcome = null;
         S.crateTimer = 0;
         S.mined = false;
         S.scooped = false;
@@ -8179,6 +7913,7 @@
           if (c.rng.story != null) rng.set(c.rng.story);
           if (c.rng.dust != null) drng.set(c.rng.dust);
           if (c.rng.camera != null) vrng.set(c.rng.camera);
+          if (c.rng.mission != null) mrng.set(c.rng.mission);
         }
         return true;
       }
@@ -9353,7 +9088,7 @@
         S.police = null; S.piratesPending = false; S.pirateWaves = 0; S.chase = null; S.chaseWarn = false;
         S.escapeLine = false; S.forcePirates = false; S.forceDest = null; S.forceEvent = null;
         S.nextJumpEvent = null; S.episode = null; S.shot = null; S.jumped = false;
-        S.cougar = null; S.mineRock = null; S.mine = null; S.jettison = []; S.wake = [];
+        S.cougar = null; S.mineRock = null; S.mine = null; S.jettison = [];
         S.launchRings = null; S.ecm = null; S.scooped = false; S.msgQueue = [];
       }
       function debugTeleport(name) {
@@ -9512,44 +9247,7 @@
           }
         },
         getLook() { return Object.assign({}, S.look); },
-        setWorld(patch) {
-          Object.assign(S.world, patch || {});
-          const num = (v, d, lo, hi) => (Number.isFinite(+v) ? clamp(+v, lo, hi) : d);
-          S.world.on = !!S.world.on;
-          S.world.rumors = !!S.world.rumors;
-          S.world.traffic = !!S.world.traffic;
-          S.world.economy = !!S.world.economy;
-          S.world.galaxies = !!S.world.galaxies;
-          S.world.ships = !!S.world.ships;
-          S.world.rocks = !!S.world.rocks;
-          S.world.stations = !!S.world.stations;
-          S.world.worlds = !!S.world.worlds;
-          S.world.moons = !!S.world.moons;
-          S.world.binaries = !!S.world.binaries;
-          S.world.mining = !!S.world.mining;
-          S.world.scoop = !!S.world.scoop;
-          S.world.law = !!S.world.law;
-          S.world.missions = !!S.world.missions;
-          S.world.rumorChance = num(S.world.rumorChance, 0.55, 0, 1);
-          S.world.trafficDensity = num(S.world.trafficDensity, 0.55, 0, 1);
-          S.world.priceSpread = num(S.world.priceSpread, 0.5, 0, 1);
-          S.world.galaxyEvery = Math.round(num(S.world.galaxyEvery, 8, 4, 20));
-          S.world.beltDensity = num(S.world.beltDensity, 0.3, 0, 1);
-          S.world.miningChance = num(S.world.miningChance, 0.35, 0, 1);
-          S.world.scoopAt = num(S.world.scoopAt, 3.2, 1.5, 6.5);
-          for (const k in MARKET_CACHE) delete MARKET_CACHE[k];
-          if (!S.world.on || !S.world.traffic) S.traffic = [];
-          if (!S.world.on || !S.world.rumors) S.rumor = null;
-          if (!S.world.on || !S.world.rocks) {
-            if (S.sys) S.sys.belt = [];
-            S.mineRock = null; S.mine = null;
-          }
-          if (!S.world.on || !S.world.law) {
-            S.chaseWarn = false;
-            S.chase = null;
-            S.police = null;
-          }
-        },
+        setWorld(patch) { applyWorldPatch(patch); },
         getWorld() { return Object.assign({}, S.world); },
         debugState() {
           const fl = shipFlight(S.playerShip);
@@ -9619,7 +9317,8 @@
             shipPlan: S.shipPlan ? S.shipPlan.system : null,
             shipHop: S.shipPlan ? (S.shipPlan.hop || S.shipPlan.system) : null,
             shipPlanHops: S.shipPlan ? (S.shipPlan.hops || 1) : 0,
-            cougar: !!S.cougar
+            cougar: !!S.cougar,
+            soundNames: [...SOUND_NAMES].sort()
           };
         },
         debugCatalog() {
@@ -9651,7 +9350,6 @@
           for (const k of Object.keys(m)) out[k] = m[k].price;
           return out;
         },
-        debugMarketFull(name) { return Object.assign({}, marketOf(name || (S.sys && S.sys.name) || 'Lave')); },
         debugInfo(name) { return Object.assign({}, info(name)); },
         /* Для проверок редкостей: собрать систему, не трогая текущую. */
         debugSystem(name) {
@@ -9667,7 +9365,6 @@
           };
         },
         debugGalaxies() { return GALAXIES.map((g) => g.slice()); },
-        debugSetFuel(v) { S.ship.fuel = clamp(+v || 0, 0, S.fuelMax); S.scooped = false; },
         debugMessage(title, lines, dur) { showMessage(title, lines, dur); },
         debugContraband() { addCargo('Narcotics', 4, 0); },
         debugMounts(m) {
@@ -9715,15 +9412,6 @@
             })
           };
         },
-        debugCamera() {
-          const auto = S.camMode === 'auto';
-          const mode = auto ? (S.shot ? S.shot.name : 'ship') : S.camMode;
-          return {
-            mode, auto, cam: S.cam, glide: !!S.glide, camKey: S.camKey,
-            shot: S.shot ? S.shot.name : null, shotPir: S.shot && S.shot.pir ? S.shot.pir.name : null,
-            want: desiredCamera(mode)
-          };
-        },
         debugDock() {
           const sl = stationOut(0);
           const f = forward(S.ship);
@@ -9760,7 +9448,6 @@
         },
         /* Быстрые сценарии для вкладки «ОТЛАДКА»: см. debugScenario выше. */
         debugPlay(kind) { return debugScenario(kind); },
-        debugArrive(name) { return debugTeleport(name); },
         /* Тестовая стрелка: куда прилететь следующим рейсом. В обычном
            рейсе маршрут ведёт капитан; это только для проверок. */
         debugDest(name) {
@@ -9964,6 +9651,29 @@
     else if (name === 'tense') tenseTheme(bus, at);
   }
 
+  /* Один реестр: имя события и его звук рядом. `EliteAudio.EVENTS` читают
+     проверки — так список имён в story и в аудио не расходится молча. */
+  const EVENTS = {
+    laser: (t) => { tone(1250, t, 0.11, 'square', 0.05, 220); },
+    thargoidlaser: (t) => { tone(420, t, 0.16, 'sawtooth', 0.05, 90); },
+    hit: (t) => { noise(t, 0.18, 0.10, 1800, 300); },
+    explosion: (t) => { noise(t, 1.1, 0.24, 900, 60); tone(70, t, 0.8, 'sine', 0.12, 30); },
+    charge: (t) => { tone(120, t, 0.9, 'sawtooth', 0.05, 900); noise(t, 0.9, 0.05, 400, 2400); },
+    jump: (t) => { tone(900, t, 1.4, 'sine', 0.10, 40); noise(t, 1.6, 0.12, 3000, 80); },
+    witchspace: (t) => { tone(55, t, 2.2, 'sawtooth', 0.10, 38); noise(t, 2.4, 0.07, 500, 120); },
+    alert: (t) => { tone(880, t, 0.16, 'square', 0.05); tone(660, t + 0.2, 0.22, 'square', 0.05); },
+    load: (t) => { tone(520, t, 0.06, 'square', 0.03); tone(700, t + 0.1, 0.06, 'square', 0.03); },
+    undock: (t) => { tone(180, t, 0.5, 'sine', 0.06, 420); },
+    dock: () => { blueDanube(); },
+    raxxla: (t) => { tone(NOTE.D4, t, 2.4, 'sine', 0.06); tone(NOTE.A4, t + 0.2, 2.2, 'sine', 0.05); tone(NOTE['F#5'], t + 0.4, 2.0, 'triangle', 0.04); },
+    missile: (t) => { tone(1400, t, 0.12, 'square', 0.05); noise(t, 0.7, 0.09, 900, 180); },
+    ecm: (t) => { tone(280, t, 0.55, 'sawtooth', 0.09, 1500); noise(t, 0.6, 0.07, 700, 3200); },
+    scoop: (t) => { tone(520, t, 0.08, 'triangle', 0.05, 980); tone(980, t + 0.08, 0.1, 'triangle', 0.04, 1300); },
+    mining: (t) => { tone(190, t, 0.14, 'sawtooth', 0.04, 70); noise(t, 0.1, 0.03, 700, 250); },
+    crack: (t) => { noise(t, 0.9, 0.20, 1400, 120); tone(80, t, 0.55, 'sine', 0.10, 35); },
+    fuel: (t) => { tone(140, t, 1.4, 'sine', 0.05, 900); noise(t, 1.6, 0.04, 300, 2600); }
+  };
+
   window.EliteAudio = {
     init() {
       if (ctx) return;
@@ -9994,29 +9704,11 @@
       switchScene(sceneForPhase(phase));
     },
     getScene() { return sceneName; },
+    EVENTS: Object.keys(EVENTS),
     event(name) {
       if (!ctx) return;
-      const t = now();
-      switch (name) {
-        case 'laser': tone(1250, t, 0.11, 'square', 0.05, 220); break;
-        case 'thargoidlaser': tone(420, t, 0.16, 'sawtooth', 0.05, 90); break;
-        case 'hit': noise(t, 0.18, 0.10, 1800, 300); break;
-        case 'explosion': noise(t, 1.1, 0.24, 900, 60); tone(70, t, 0.8, 'sine', 0.12, 30); break;
-        case 'charge': tone(120, t, 0.9, 'sawtooth', 0.05, 900); noise(t, 0.9, 0.05, 400, 2400); break;
-        case 'jump': tone(900, t, 1.4, 'sine', 0.10, 40); noise(t, 1.6, 0.12, 3000, 80); break;
-        case 'witchspace': tone(55, t, 2.2, 'sawtooth', 0.10, 38); noise(t, 2.4, 0.07, 500, 120); break;
-        case 'alert': tone(880, t, 0.16, 'square', 0.05); tone(660, t + 0.2, 0.22, 'square', 0.05); break;
-        case 'load': tone(520, t, 0.06, 'square', 0.03); tone(700, t + 0.1, 0.06, 'square', 0.03); break;
-        case 'undock': tone(180, t, 0.5, 'sine', 0.06, 420); break;
-        case 'dock': blueDanube(); break;
-        case 'raxxla': tone(NOTE.D4, t, 2.4, 'sine', 0.06); tone(NOTE.A4, t + 0.2, 2.2, 'sine', 0.05); tone(NOTE['F#5'], t + 0.4, 2.0, 'triangle', 0.04); break;
-        case 'missile': tone(1400, t, 0.12, 'square', 0.05); noise(t, 0.7, 0.09, 900, 180); break;
-        case 'ecm': tone(280, t, 0.55, 'sawtooth', 0.09, 1500); noise(t, 0.6, 0.07, 700, 3200); break;
-        case 'scoop': tone(520, t, 0.08, 'triangle', 0.05, 980); tone(980, t + 0.08, 0.1, 'triangle', 0.04, 1300); break;
-        case 'mining': tone(190, t, 0.14, 'sawtooth', 0.04, 70); noise(t, 0.1, 0.03, 700, 250); break;
-        case 'crack': noise(t, 0.9, 0.20, 1400, 120); tone(80, t, 0.55, 'sine', 0.10, 35); break;
-        case 'fuel': tone(140, t, 1.4, 'sine', 0.05, 900); noise(t, 1.6, 0.04, 300, 2600); break;
-      }
+      const fn = EVENTS[name];
+      if (fn) fn(now());
     }
   };
 })();
@@ -10033,7 +9725,8 @@
 
 (() => {
   'use strict';
-  const $ = (id) => document.getElementById(id);
+  const byId = (id) => document.getElementById(id);
+  const $ = byId;
   const canvas = $('gl');
   const engine = Engine.create(canvas, { mode: 'scene' });
   engine.resize();
@@ -10068,8 +9761,6 @@
     } catch (e) { return null; }
   }
   let SAVE = loadSave();
-  const byId = (id) => document.getElementById(id);
-
   /* ── позывной командира ──
      Не вшит в страницу: JAMESON — канонный default, своё имя живёт
      локально и в снимке командира. Правится на титуле и в борту. */
@@ -10430,15 +10121,10 @@
   applyLook();
 
   /* ── мир: флаги и ползунки ──
-     Всё выключено по умолчанию: рейс остаётся тем, что собран в v1.
+     Значения по умолчанию — один источник, `EliteStory.WORLD_DEFAULT`.
      ?world=1 включает мир для проверки, не трогая сохранённое. */
   const WORLD_KEY = 'elite.world.v1';
-  const WORLD_DEFAULT = (window.EliteStory && window.EliteStory.WORLD_DEFAULT) || {
-    on: true, rumors: true, rumorChance: 0.55, traffic: true, trafficDensity: 0.55,
-    economy: true, priceSpread: 0.5, galaxies: true, galaxyEvery: 8, ships: true,
-    rocks: true, beltDensity: 0.3, stations: true, worlds: true, moons: true, binaries: true,
-    mining: true, miningChance: 0.35, scoop: true, scoopAt: 3.2, law: true, missions: true
-  };
+  const WORLD_DEFAULT = window.EliteStory.WORLD_DEFAULT;
   function loadWorld() {
     let out = Object.assign({}, WORLD_DEFAULT);
     try { out = Object.assign(out, JSON.parse(localStorage.getItem(WORLD_KEY) || '{}') || {}); } catch (e) {}
@@ -10452,6 +10138,10 @@
   let WORLD = loadWorld();
   function applyWorld(save) {
     story.setWorld(WORLD);
+    /* Нормализует story — единственный владелец схемы мира. Из него же берём
+       значения для панели и сохранения: иначе импорт `{"rumorChance":"x"}`
+       показывал «NaN %» и уезжал в localStorage сырым. */
+    WORLD = story.getWorld();
     window.__world = WORLD;
     if (save !== false) { try { localStorage.setItem(WORLD_KEY, JSON.stringify(WORLD)); } catch (e) {} }
     syncWorldUI();
@@ -11501,10 +11191,12 @@
   function startSaved() {
     if (!SAVE || started) return;
     startMode = 'auto';
-    if (SAVE.world) WORLD = Object.assign({}, WORLD_DEFAULT, SAVE.world);
     story = EliteStory.create({ seed: SAVE.seed >>> 0, world: WORLD, commander: COMMANDER });
     window.__story = story;
+    /* Слот сам несёт seed, позывной, мир и потоки rng; после load берём
+       нормализованный мир обратно в панель, а не собираем его руками. */
     story.load(SAVE);
+    WORLD = story.getWorld();
     $('seed').textContent = String(story.seed);
     applyLook(false);
     applyWorld();
@@ -11575,5 +11267,6 @@
   requestAnimationFrame(frame);
 })();
 </script>
+<!-- elite-build hash:95f6eb75066e80b2 sources:app.src.html,engine.js,models/celestial.js,models/ships.js,story.js,audio.js -->
 </body>
 </html>
