@@ -1021,8 +1021,8 @@
       <div class="lookrow">
         <label>СЛУЖЕБНОЕ</label>
         <label class="lkcheck"><input type="checkbox" id="lkFps"> ПОКАЗЫВАТЬ FPS</label>
-        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 17.12 09:39</div>
-        <div class="lookmeta">ВЕРСИЯ <b id="version">v28</b></div>
+        <div class="lookmeta">SEED <b id="seed">—</b> · сборка 17.12 13:47</div>
+        <div class="lookmeta">ВЕРСИЯ <b id="version">v29</b></div>
       </div>
     </div>
     <div class="lookpanel__body looktab" id="tabWorld" hidden>
@@ -7612,7 +7612,13 @@
         keepPirateDistance();
         /* корпус не должен упасть в ноль — это рассказ, а не игра */
         if (S.ship.hull < 18) S.ship.hull = 18;
-
+        /* Камера доводится шагом симуляции, а не кадром.
+           Позиция корабля меняется шагами по 1/60, а камера раньше ползла к
+           ней каждый нарисованный кадр. Пока кадров ровно 60 в секунду,
+           фаза выборки не менялась и всё было гладко; на 120 Гц, на неровных
+           кадрах и на просадках корабль оказывался то на полшага впереди
+           камеры, то на полшага позади — и дрожал в кадре (до ±35 px). */
+        updateCamera(dt);
       }
 
       function tick(dt) {
@@ -8382,7 +8388,9 @@
           }
         }
 
-        const cam = updateCamera(dt);
+        /* Камеру двигает шаг симуляции; здесь только читаем готовую, чтобы
+           корабль и объектив стояли на одном мгновении рейса. */
+        const cam = S.cam || updateCamera(dt);
         return {
           statics: S.statics, staticsVersion: S.staticsVersion,
           dynamics: dyn, sprites,
@@ -11267,6 +11275,6 @@
   requestAnimationFrame(frame);
 })();
 </script>
-<!-- elite-build hash:95f6eb75066e80b2 sources:app.src.html,engine.js,models/celestial.js,models/ships.js,story.js,audio.js -->
+<!-- elite-build hash:57ade53d0d7e1c07 sources:app.src.html,engine.js,models/celestial.js,models/ships.js,story.js,audio.js -->
 </body>
 </html>
